@@ -1145,6 +1145,7 @@ function exportMitgliederExcel(mitglieder){
     "Status": m.status === "probezeit" ? "Probezeit" : "Aktiv",
     "Funktion": m.funktion || "",
     "Eintrittsdatum": m.eintrittsdatum ? formatDate(m.eintrittsdatum) : "",
+    "Geburtsdatum": m.geburtsdatum ? formatDate(m.geburtsdatum) : "",
     "E-Mail": m.email || "",
     "Telefon": m.telefon || "",
     "Adresse": m.adresse || "",
@@ -1286,6 +1287,7 @@ function openMitgliedModal(mitglied, alleMitglieder){
     <div class="field"><label>Telefon</label><input type="tel" id="mTelefon" value="${mitglied && mitglied.telefon ? escapeHtml(mitglied.telefon) : ""}" placeholder="optional"></div>
     <div class="field"><label>Adresse</label><input type="text" id="mAdresse" value="${mitglied && mitglied.adresse ? escapeHtml(mitglied.adresse) : ""}" placeholder="optional"></div>
     <div class="field"><label>Eintrittsdatum</label><input type="date" id="mEintrittsdatum" value="${mitglied && mitglied.eintrittsdatum ? mitglied.eintrittsdatum : ""}"></div>
+    <div class="field"><label>Geburtsdatum</label><input type="date" id="mGeburtsdatum" value="${mitglied && mitglied.geburtsdatum ? mitglied.geburtsdatum : ""}" placeholder="optional"></div>
     <div class="field"><label>Funktion</label><input type="text" id="mFunktion" value="${mitglied && mitglied.funktion ? escapeHtml(mitglied.funktion) : ""}" placeholder="z.B. Schmied, Lagerkoch, optional"></div>
     <div class="field"><label>Spitzname</label><input type="text" id="mSpitzname" value="${mitglied && mitglied.spitzname ? escapeHtml(mitglied.spitzname) : ""}" placeholder="optional"></div>
     <div class="field">
@@ -1324,6 +1326,7 @@ function openMitgliedModal(mitglied, alleMitglieder){
     const telefon = document.getElementById("mTelefon").value.trim();
     const adresse = document.getElementById("mAdresse").value.trim();
     const eintrittsdatum = document.getElementById("mEintrittsdatum").value;
+    const geburtsdatum = document.getElementById("mGeburtsdatum").value;
     const funktion = document.getElementById("mFunktion").value.trim();
     const spitzname = document.getElementById("mSpitzname").value.trim();
     const abzeichen = Array.from(document.querySelectorAll(".mAbzeichenCb:checked")).map(cb => cb.value);
@@ -1340,7 +1343,7 @@ function openMitgliedModal(mitglied, alleMitglieder){
       if (mitglied){
         const vorherAbzeichen = Array.isArray(mitglied.abzeichen) ? mitglied.abzeichen : [];
         const neuVerliehen = abzeichen.filter(id => !vorherAbzeichen.includes(id));
-        await updateDoc(doc(db, COL_MITGLIEDER, mitglied.id), { name, status, email, telefon, adresse, eintrittsdatum, funktion, spitzname, abzeichen, verwaltung });
+        await updateDoc(doc(db, COL_MITGLIEDER, mitglied.id), { name, status, email, telefon, adresse, eintrittsdatum, geburtsdatum, funktion, spitzname, abzeichen, verwaltung });
         logActivity(currentAdmin.name, `hat das Mitglied „${name}" bearbeitet` + (verwaltung !== istVerwaltung ? ` (Verwaltungsrechte ${verwaltung ? "erteilt" : "entzogen"})` : "") + (neuVerliehen.length ? ` (${neuVerliehen.length} Abzeichen neu verliehen)` : ""));
         if (mitglied.id === currentAdmin.id && !verwaltung){
           closeModal();
@@ -1353,7 +1356,7 @@ function openMitgliedModal(mitglied, alleMitglieder){
         if (!pw){ alert("Bitte ein Initialpasswort angeben."); return; }
         const salt = generateSalt();
         const hash = await hashPassword(pw, salt);
-        await addDoc(collection(db, COL_MITGLIEDER), { name, password: hash, salt, status, email, telefon, adresse, eintrittsdatum, funktion, spitzname, abzeichen, verwaltung });
+        await addDoc(collection(db, COL_MITGLIEDER), { name, password: hash, salt, status, email, telefon, adresse, eintrittsdatum, geburtsdatum, funktion, spitzname, abzeichen, verwaltung });
         logActivity(currentAdmin.name, `hat das Mitglied „${name}" angelegt` + (verwaltung ? " (mit Verwaltungsrechten)" : ""));
       }
       closeModal();
