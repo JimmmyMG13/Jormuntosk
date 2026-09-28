@@ -124,6 +124,7 @@
         <div><div class="label">Mitglied seit</div><div class="wert" id="kSeit">–</div></div>
         <div><div class="label">Status</div><div class="wert" id="kStatus">–</div></div>
         <div><div class="label">Sippenjahr</div><div class="wert" id="kSippenjahr">–</div></div>
+        <div id="kJahrtierRow" style="display:none;"><div class="label">Jahrtierzeichen</div><div class="wert" id="kJahrtier">–</div></div>
         <div><div class="label">Abzeichen</div><div class="wert" id="kAbzeichenWert">–</div></div>
       </div>
     </div>
@@ -146,7 +147,7 @@
 </div>
 
 <script type="module">
-import { db, initTheme, applyBranding, requireMemberLogin, memberLogout, formatDate, berechneSippenjahr, ABZEICHEN_KATALOG } from "./common.js";
+import { db, initTheme, applyBranding, requireMemberLogin, memberLogout, formatDate, berechneSippenjahr, berechneJahrtierzeichen, ABZEICHEN_KATALOG } from "./common.js";
 
 const member = await requireMemberLogin();
 
@@ -155,6 +156,7 @@ applyBranding({ logoImgIds: ["logoImg", "karteLogoImg"], footerId: "footerText" 
 document.getElementById("logoutBtn").addEventListener("click", memberLogout);
 
 const { sippenjahr, tier } = berechneSippenjahr();
+const jahrtier = berechneJahrtierzeichen(member.geburtsdatum);
 const anzahlAbzeichen = (member.abzeichen || []).length;
 
 document.getElementById("kName").textContent = member.name || "–";
@@ -167,6 +169,10 @@ if (member.funktion){
 document.getElementById("kSeit").textContent = member.eintrittsdatum ? formatDate(member.eintrittsdatum) : "–";
 document.getElementById("kStatus").textContent = member.status === "probezeit" ? "Probezeit" : "Aktiv";
 document.getElementById("kSippenjahr").textContent = `${sippenjahr} · ${tier.emoji}`;
+if (jahrtier){
+  document.getElementById("kJahrtier").textContent = `${jahrtier.emoji} ${jahrtier.tier}`;
+  document.getElementById("kJahrtierRow").style.display = "block";
+}
 document.getElementById("kAbzeichenWert").textContent = `🏅 ${anzahlAbzeichen}`;
 
 // QR-Code: kodiert die interne Mitglieds-ID, komplett offline erzeugt (keine
@@ -262,22 +268,28 @@ document.getElementById("speichernBtn").addEventListener("click", async () => {
     ctx.fillText(member.funktion, 62, yUnterName + 7);
   }
 
-  // Untere Infozeile (4 Spalten, bleibt innerhalb der linken Textspalte,
-  // damit sie nicht mit der QR-Spalte rechts kollidiert)
+  // Untere Infozeile (bleibt innerhalb der linken Textspalte, damit sie
+  // nicht mit der QR-Spalte rechts kollidiert). Spaltenzahl/-breite passt
+  // sich an, je nachdem ob ein Jahrtierzeichen vorhanden ist.
   const zeileY = H - 70;
-  const spalten = [50, 210, 370, 530];
+  const infoSpalten = [
+    { label: "MITGLIED SEIT", wert: member.eintrittsdatum ? formatDate(member.eintrittsdatum) : "–" },
+    { label: "STATUS", wert: member.status === "probezeit" ? "Probezeit" : "Aktiv" },
+    { label: "SIPPENJAHR", wert: `${sippenjahr} · ${tier.emoji}` },
+    ...(jahrtier ? [{ label: "JAHRTIER", wert: `${jahrtier.emoji} ${jahrtier.tier}` }] : []),
+    { label: "ABZEICHEN", wert: `🏅 ${anzahlAbzeichen}` }
+  ];
+  const spaltenBreite = infoSpalten.length > 4 ? 130 : 160;
   ctx.font = "11px Arial";
-  ctx.globalAlpha = .75;
-  ctx.fillText("MITGLIED SEIT", spalten[0], zeileY - 22);
-  ctx.fillText("STATUS", spalten[1], zeileY - 22);
-  ctx.fillText("SIPPENJAHR", spalten[2], zeileY - 22);
-  ctx.fillText("ABZEICHEN", spalten[3], zeileY - 22);
-  ctx.globalAlpha = 1;
-  ctx.font = "bold 16px Arial";
-  ctx.fillText(member.eintrittsdatum ? formatDate(member.eintrittsdatum) : "–", spalten[0], zeileY);
-  ctx.fillText(member.status === "probezeit" ? "Probezeit" : "Aktiv", spalten[1], zeileY);
-  ctx.fillText(`${sippenjahr} · ${tier.emoji}`, spalten[2], zeileY);
-  ctx.fillText(`🏅 ${anzahlAbzeichen}`, spalten[3], zeileY);
+  infoSpalten.forEach((s, i) => {
+    const x = 50 + i * spaltenBreite;
+    ctx.globalAlpha = .75;
+    ctx.font = "11px Arial";
+    ctx.fillText(s.label, x, zeileY - 22);
+    ctx.globalAlpha = 1;
+    ctx.font = "bold 16px Arial";
+    ctx.fillText(s.wert, x, zeileY);
+  });
 
   // QR-Code: eigene rechte Spalte, vertikal zentriert (weisse Box, Code aus
   // einer Data-URL geladen)

@@ -620,6 +620,23 @@ export function berechneSippenjahr(heute = new Date()){
   };
 }
 
+// Liefert das persönliche Jahrtierzeichen zu einem Geburtsdatum: dasselbe
+// 9-Jahres-Tierkreis-Zyklusjahr wie berechneSippenjahr(), aber ausgewertet
+// zum Zeitpunkt der Geburt statt zum heutigen Datum. geburtsdatum ist ein
+// "YYYY-MM-DD"-String (z.B. aus einem <input type="date">). Gibt null
+// zurück, wenn kein/kein gültiges Geburtsdatum vorliegt.
+export function berechneJahrtierzeichen(geburtsdatum){
+  if (!geburtsdatum) return null;
+  const d = new Date(geburtsdatum + "T00:00:00");
+  if (isNaN(d.getTime())) return null;
+  let periodStartYear = d.getFullYear();
+  const dec21 = new Date(periodStartYear, 11, 21);
+  if (d < dec21) periodStartYear -= 1;
+  const gesamtIdx = periodStartYear - 2025;
+  const idx = ((gesamtIdx % 9) + 9) % 9;
+  return TIERKREIS[idx];
+}
+
 // =========================================================
 // Runenorakel
 // Ältere Futhark (24 Runen). Jeden Tag wird deterministisch (nicht

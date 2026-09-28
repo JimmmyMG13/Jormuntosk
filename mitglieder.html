@@ -123,6 +123,14 @@
       <label for="fAdresse">Adresse</label>
       <input type="text" id="fAdresse" placeholder="Strasse, PLZ Ort">
     </div>
+    <div class="field">
+      <label for="fGeburtsdatum">Geburtsdatum</label>
+      <input type="date" id="fGeburtsdatum">
+    </div>
+    <div class="field" id="jahrtierRow" style="display:none;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
+      <label style="margin-bottom:2px;">Dein Jahrtierzeichen</label>
+      <div id="jahrtierWert" style="font-size:15px;font-weight:bold;">–</div>
+    </div>
     <div class="field" style="display:flex;align-items:center;gap:8px;">
       <input type="checkbox" id="fVerzeichnis" style="width:auto;">
       <label for="fVerzeichnis" style="margin:0;font-size:13px;color:var(--text);">Im Mitgliederverzeichnis anzeigen (Name, Funktion, E-Mail, Telefon)</label>
@@ -201,7 +209,7 @@
 </div>
 
 <script type="module">
-import { db, initTheme, applyBranding, requireMemberLogin, memberLogout, sha256, generateSalt, hashPassword, abzeichenNachKategorie, mitgliedHatAbzeichen, COL_ANFRAGEN, ANFRAGE_KATEGORIEN, anfrageStatusLabel, escapeHtml, formatDate, zufaelligeBegruessung, requestNotificationPermission, notificationStatus, zeigeBenachrichtigung } from "./common.js";
+import { db, initTheme, applyBranding, requireMemberLogin, memberLogout, sha256, generateSalt, hashPassword, abzeichenNachKategorie, mitgliedHatAbzeichen, COL_ANFRAGEN, ANFRAGE_KATEGORIEN, anfrageStatusLabel, escapeHtml, formatDate, zufaelligeBegruessung, requestNotificationPermission, notificationStatus, zeigeBenachrichtigung, berechneJahrtierzeichen } from "./common.js";
 import { doc, updateDoc, collection, addDoc, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
 const member = await requireMemberLogin();
@@ -216,7 +224,9 @@ function fillProfile(m){
   document.getElementById("fEmail").value = m.email || "";
   document.getElementById("fTelefon").value = m.telefon || "";
   document.getElementById("fAdresse").value = m.adresse || "";
+  document.getElementById("fGeburtsdatum").value = m.geburtsdatum || "";
   document.getElementById("fVerzeichnis").checked = m.verzeichnisSichtbar !== false;
+  aktualisiereJahrtier(m.geburtsdatum);
 
   const vorstandFelder = [
     ["fEintrittsdatumRow", "fEintrittsdatum", m.eintrittsdatum ? formatDate(m.eintrittsdatum) : ""],
@@ -241,6 +251,21 @@ function fillProfile(m){
   badge.textContent = status === "probezeit" ? "Probezeit" : "Aktiv";
   badge.className = "status-badge " + (status === "probezeit" ? "status-probezeit" : "status-aktiv");
 }
+
+// Zeigt das Jahrtierzeichen passend zum eingetragenen Geburtsdatum an
+// (basiert auf demselben 9-Jahres-Tierkreis wie das Sippenjahr, siehe
+// common.js). Ohne Geburtsdatum bleibt die Zeile ausgeblendet.
+function aktualisiereJahrtier(geburtsdatum){
+  const row = document.getElementById("jahrtierRow");
+  const tier = berechneJahrtierzeichen(geburtsdatum);
+  if (tier){
+    document.getElementById("jahrtierWert").textContent = `${tier.emoji} ${tier.tier} — ${tier.bedeutung}`;
+    row.style.display = "block";
+  } else {
+    row.style.display = "none";
+  }
+}
+document.getElementById("fGeburtsdatum").addEventListener("change", e => aktualisiereJahrtier(e.target.value));
 
 fillProfile(member);
 
@@ -352,9 +377,12 @@ document.getElementById("saveProfilBtn").addEventListener("click", async () => {
   const email = document.getElementById("fEmail").value.trim();
   const telefon = document.getElementById("fTelefon").value.trim();
   const adresse = document.getElementById("fAdresse").value.trim();
+  const geburtsdatum = document.getElementById("fGeburtsdatum").value;
   const verzeichnisSichtbar = document.getElementById("fVerzeichnis").checked;
   try {
-    await updateDoc(doc(db, "mitglieder", member.id), { email, telefon, adresse, verzeichnisSichtbar });
+    await updateDoc(doc(db, "mitglieder", member.id), { email, telefon, adresse, geburtsdatum, verzeichnisSichtbar });
+    member.geburtsdatum = geburtsdatum;
+    aktualisiereJahrtier(geburtsdatum);
     msgEl.textContent = "Gespeichert.";
     msgEl.className = "msg ok";
   } catch (err) {
