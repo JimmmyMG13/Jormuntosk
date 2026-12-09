@@ -25,6 +25,7 @@ Eigenständige Seiten ohne Login. Jede Seite bindet die gemeinsamen Teile ein:
 - `wiki.css`: Leiste, Glossar-Popup, Hell-Modus
 - `wiki.js`: Sprach- und Theme-Weitergabe (URL-Hash `#<ziel>-(de|en)(-hell)`), Glossar-Hinweise, Portal-Link, PDF-Kopf
 - `wiki-logo.jpg`: Logo der Leiste
+- Bei Änderungen an `wiki.js`/`wiki.css` die Versionsnummer (`?v=…`) in allen Seiten und `CACHE_NAME` in `sw.js` erhöhen.
 
 Pro Seite wird nur die Leiste (`<nav id="wikibar" data-tool="…">`) im Block `<!--WIKI-START-->…<!--WIKI-END-->` gesetzt. `data-gl="off"` schaltet die Glossar-Hinweise ab (Glossar, Rückmeldung).
 
