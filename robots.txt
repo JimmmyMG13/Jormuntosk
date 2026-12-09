@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /wiki/
+Disallow: /admin.html
+Disallow: /mitglieder

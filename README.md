@@ -14,6 +14,7 @@ Reines HTML/JavaScript (ES-Module) mit Firebase Firestore, als PWA über GitHub 
 | `checkin.html`, `markttagebuch.html`, `ideenboard.html` | Vereins-Tools |
 | `spiele.html`, `spiel-*.html` | Minispiele |
 | `common.js` | Gemeinsame Logik (Firebase, Rollen, Sippenjahr, Jahrtierzeichen) |
+| `scripts/linkcheck.mjs` | Linkcheck (läuft bei jedem Push über `.github/workflows/linkcheck.yml`) |
 | `manifest.json`, `sw.js`, `icons/` | PWA (Service Worker: Network-first, Cache-Fallback) |
 | `wiki/` | Handwerker-Wiki (siehe unten) |
 
@@ -29,10 +30,11 @@ Pro Seite wird nur die Leiste (`<nav id="wikibar" data-tool="…">`) im Block `<
 
 Eingebettete Daten, die nach Inhaltsänderungen von Hand nachgeführt werden müssen:
 Suchindex in `wiki/index.html` und Graph in `wiki/netz.html` («Alles verbunden»).
-`wiki/ausweis.html` (Darstellungs-Ausweis) ist derzeit nirgends verlinkt.
+Das Wiki ist bewusst öffentlich zugänglich (kein Login, von Suchmaschinen indexierbar) und darf deshalb keine Mitgliederdaten enthalten.
 
 ## Betrieb
 
+- Qualität: `node scripts/linkcheck.mjs` prüft lokale Links und JS-Syntax; dasselbe läuft als GitHub Action.
 - Deployment: GitHub Pages, Branch `main`, Wurzelverzeichnis.
 - Nach Änderungen an gecachten Dateien in `sw.js` `CACHE_NAME` erhöhen (aktuell `v19`); Browser einmal hart neu laden.
 - Firestore-Sicherheitsregeln regelmässig prüfen: Das Wiki ist öffentlich, der Mitgliederbereich nicht.
