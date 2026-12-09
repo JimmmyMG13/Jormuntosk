@@ -167,7 +167,7 @@
     idleT = setTimeout(function(){
       if(document.hidden || document.querySelector(".wk-tour-card")) { wake(); return; }
       eye = document.createElement("div"); eye.className = "wk-eye"; eye.setAttribute("aria-hidden", "true");
-      eye.innerHTML = '<svg viewBox="0 0 48 28" width="56"><path d="M2 14C10 3 38 3 46 14 38 25 10 25 2 14z" fill="#0b0907" stroke="#7fb069" stroke-width="2"/><circle class="wk-eye-i" cx="24" cy="14" r="6" fill="#f0c040"/><circle cx="24" cy="14" r="2.6" fill="#000"/></svg>';
+      eye.innerHTML = '<svg viewBox="0 0 48 28" width="56"><path d="M2 14C10 3 38 3 46 14 38 25 10 25 2 14z" fill="#0b0907" stroke="#7fb069" stroke-width="2"/><g class="wk-eye-i"><circle cx="24" cy="14" r="6" fill="#f0c040"/><circle cx="24" cy="14" r="2.6" fill="#000"/></g></svg>';
       document.body.appendChild(eye);
     }, 60000);
   };
