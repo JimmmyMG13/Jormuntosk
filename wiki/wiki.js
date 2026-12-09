@@ -103,6 +103,8 @@
     var en = cur() === "en"; var a = document.getElementById("wikiHomeT"), b = document.getElementById("wikiFbT");
     if(a) a.textContent = en ? "← Craft Wiki" : "← Handwerker-Wiki"; if(b) b.textContent = en ? "Feedback" : "Rückmeldung";
     var t = document.getElementById("wikiTheme"); if(t) applyTheme(themeOn);
+    var p = document.getElementById("wikiPrint");
+    if(p){ var pt = p.querySelector("span"); if(pt) pt.textContent = en ? "Print / PDF" : "Drucken / PDF"; p.title = en ? "Print or save as PDF" : "Drucken oder als PDF speichern"; }
   };
   document.addEventListener("click", function(e){
     var a = e.target && e.target.closest ? e.target.closest('a[href*=".html"]') : null; if(!a) return;
@@ -189,6 +191,12 @@
       var b = document.createElement("button"); b.id = "wikiTheme"; b.type = "button";
       b.onclick = function(){ themeOn = !themeOn; try{ localStorage.setItem("wiki-theme", themeOn ? "hell" : "dunkel"); }catch(e){} applyTheme(themeOn); };
       bar.insertBefore(b, document.getElementById("wikiFb"));
+    }
+    if(bar && !document.getElementById("wikiPrint")){
+      var pb = document.createElement("button"); pb.id = "wikiPrint"; pb.type = "button";
+      pb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-2M7 14h10v7H7z"/></svg><span></span>';
+      pb.onclick = function(){ closePop(); window.print(); };
+      bar.insertBefore(pb, document.getElementById("wikiTheme") || document.getElementById("wikiFb"));
     }
     applyTheme(themeOn); label();
     try{ new MutationObserver(label).observe(document.documentElement, {attributes:true, attributeFilter:["lang"]}); }catch(e){}
