@@ -116,9 +116,9 @@ footer{padding:8px 18px;border-top:1px solid var(--line);color:var(--muted);font
     </div>
     <div class="timebar">
       <button id="play"></button>
-      <button class="ghost" id="back" title="−10">«</button>
+      <button class="ghost" id="back" title="−1">«</button>
       <input type="range" id="year" min="750" max="1100" step="1">
-      <button class="ghost" id="fwd" title="+10">»</button>
+      <button class="ghost" id="fwd" title="+1">»</button>
       <select id="speed"></select>
     </div>
     <div class="ticks"><span>750</span><span>800</span><span>850</span><span>900</span><span>950</span><span>1000</span><span>1050</span><span>1100</span></div>
@@ -229,7 +229,7 @@ const I18N = {
   title:"Karte der Fahrten", subtitle:"Handwerker-Wiki der Sippe Jörmuntösk",
   kindsH:"Art der Fahrt", kinds:{raid:"Raub- und Kriegszug", trade:"Handelsweg", settle:"Landnahme und Siedlung", explore:"Entdeckungsfahrt"},
   trails:"Vergangene Fahrten stehen lassen", allRoutes:"Alle Fahrten zeigen (ohne Zeit)", routesH:"Fahrten", fit:"Ganze Karte",
-  play:"▶ Abspielen", pause:"❚❚ Anhalten", speed:"{n} Jahre/s", yearVA:"Wikingerzeit", yearPre:"Vor der Wikingerzeit", yearPost:"Nach der Wikingerzeit",
+  play:"▶ Abspielen", pause:"❚❚ Anhalten", speed:"{n} Jahre/s", speed1:"1 Jahr/s", stepBack:"Zurück um {n} Jahre", stepFwd:"Vor um {n} Jahre", stepBack1:"Zurück um 1 Jahr", stepFwd1:"Vor um 1 Jahr", yearVA:"Wikingerzeit", yearPre:"Vor der Wikingerzeit", yearPost:"Nach der Wikingerzeit",
   pick:"Den Zeitregler bewegen oder <b>Abspielen</b> drücken: Die Fahrten erscheinen in ihrem Jahr auf der Karte. Eine Fahrt in der Liste oder auf der Karte anklicken, um Details zu sehen.",
   active:"Jetzt unterwegs", none:"Keine Fahrt in diesem Jahr.",
   dated:"{a}", datedR:"{a}–{b}", stations:"Stationen", onH:"Altnordisch", links:"Im Handwerker-Wiki", toFund:"{n} auf der Fundort-Karte", toZeit:"Im Zeitstrahl: {n}", jump:"Zum Jahr {y} springen",
@@ -242,7 +242,7 @@ const I18N = {
   title:"Map of Voyages", subtitle:"Craft Wiki of the Jörmuntösk kindred",
   kindsH:"Type of voyage", kinds:{raid:"Raid and campaign", trade:"Trade route", settle:"Land-taking and settlement", explore:"Voyage of discovery"},
   trails:"Keep past voyages visible", allRoutes:"Show all voyages (ignore time)", routesH:"Voyages", fit:"Whole map",
-  play:"▶ Play", pause:"❚❚ Pause", speed:"{n} years/s", yearVA:"Viking Age", yearPre:"Before the Viking Age", yearPost:"After the Viking Age",
+  play:"▶ Play", pause:"❚❚ Pause", speed:"{n} years/s", speed1:"1 year/s", stepBack:"Back {n} years", stepFwd:"Forward {n} years", stepBack1:"Back 1 year", stepFwd1:"Forward 1 year", yearVA:"Viking Age", yearPre:"Before the Viking Age", yearPost:"After the Viking Age",
   pick:"Move the time slider or press <b>Play</b>: the voyages appear on the map in their year. Click a voyage in the list or on the map for details.",
   active:"Under way now", none:"No voyage in this year.",
   dated:"{a}", datedR:"{a}–{b}", stations:"Stations", onH:"Old Norse", links:"In the Craft Wiki", toFund:"{n} on the find-site map", toZeit:"In the timeline: {n}", jump:"Jump to the year {y}",
@@ -293,8 +293,9 @@ for(const r of ROUTES){
 const $ = s=>document.querySelector(s);
 const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const STORE = "jormuntosk-fahrten-v1";
-let st = {lang:"de", year:793, kinds:{raid:true, trade:true, settle:true, explore:true}, trails:true, all:false, sel:null, speed:10};
-try{ const o = JSON.parse(localStorage.getItem(STORE)||"{}"); Object.assign(st, o); st.kinds = Object.assign({raid:true, trade:true, settle:true, explore:true}, o.kinds||{}); }catch(e){}
+const SPEEDS = [1,2,5,10,20,40];
+let st = {lang:"de", year:793, kinds:{raid:true, trade:true, settle:true, explore:true}, trails:true, all:false, sel:null, speed:1};
+try{ const o = JSON.parse(localStorage.getItem(STORE)||"{}"); Object.assign(st, o); if(!SPEEDS.includes(st.speed)) st.speed = 1; st.kinds = Object.assign({raid:true, trade:true, settle:true, explore:true}, o.kinds||{}); }catch(e){}
 if(!I18N[st.lang]) st.lang = "de";
 if(window.WIKI&&WIKI.lang) st.lang = WIKI.lang;
 { let hh = ""; try{ hh = decodeURIComponent(location.hash.slice(1)); }catch(e){} if(ROUTES.some(r=>r.id===hh)){ window.__hashSel = hh; st.sel = hh; const r = ROUTES.find(x=>x.id===hh); st.year = r.b; } }
@@ -419,9 +420,15 @@ function tick(ts){
 function updPlay(){ $("#play").textContent = playing ? t("pause") : t("play"); }
 $("#play").onclick = ()=>{ playing = !playing; if(playing){ if(st.year >= 1100) st.year = 750; last = 0; requestAnimationFrame(tick); } updPlay(); save(); };
 $("#year").oninput = e=>{ setYear(+e.target.value); };
-$("#back").onclick = ()=>setYear(Math.floor(st.year) - 10);
-$("#fwd").onclick = ()=>setYear(Math.floor(st.year) + 10);
-$("#speed").onchange = e=>{ st.speed = +e.target.value; save(); };
+// Vor/Zurück springt um so viele Jahre, wie die gewählte Geschwindigkeit pro Sekunde abspielt
+function updStep(){
+  const n = st.speed;
+  $("#back").title = t(n===1 ? "stepBack1" : "stepBack", {n}); $("#fwd").title = t(n===1 ? "stepFwd1" : "stepFwd", {n});
+  $("#back").textContent = "« " + n; $("#fwd").textContent = n + " »";
+}
+$("#back").onclick = ()=>setYear(Math.floor(st.year) - st.speed);
+$("#fwd").onclick = ()=>setYear(Math.floor(st.year) + st.speed);
+$("#speed").onchange = e=>{ st.speed = +e.target.value; updStep(); save(); };
 
 /* ================= Liste und Details ================= */
 function renderKinds(){
@@ -471,7 +478,7 @@ function render(){
   document.title = `${t("title")} – Jörmuntösk`;
   document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent = t(el.dataset.i18n));
   document.querySelectorAll(".lang button").forEach(b=>b.classList.toggle("on", b.dataset.lang===st.lang));
-  $("#speed").innerHTML = [5,10,20,40].map(n=>`<option value="${n}" ${st.speed===n?"selected":""}>${esc(t("speed",{n}))}</option>`).join("");
+  $("#speed").innerHTML = SPEEDS.map(n=>`<option value="${n}" ${st.speed===n?"selected":""}>${esc(n===1 ? t("speed1") : t("speed",{n}))}</option>`).join(""); updStep();
   $("#trails").checked = st.trails; $("#allRoutes").checked = st.all; $("#year").value = Math.floor(st.year);
   updPlay(); renderKinds(); $("#routes").dataset.h = ""; renderList(); renderInfo(); renderYear(); renderBase();
 }
