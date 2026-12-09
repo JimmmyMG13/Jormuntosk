@@ -21,3 +21,4 @@ html.wk-light #wikibar a:hover,html.wk-light #wikibar button:hover,html.wk-light
 html.wk-light .wk-pop{background:#fffaf0;color:#2b251b;border-color:#3d7a2c;box-shadow:0 8px 24px rgba(60,40,10,.18)}
 html.wk-light .wk-pop .w{color:#2b251b}
 html.wk-light .wk-pop .p,html.wk-light .wk-pop a{color:#2f6a22}
+html[lang=en] .wk-de,html:not([lang=en]) .wk-en{display:none}

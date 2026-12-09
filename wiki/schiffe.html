@@ -79,9 +79,9 @@ footer{padding:8px 18px;border-top:1px solid var(--line);color:var(--muted);font
 </head>
 <body>
 <!--WIKI-START-->
-<link rel="stylesheet" href="wiki.css?v=24">
+<link rel="stylesheet" href="wiki.css?v=25">
 <nav id="wikibar" data-tool="schiffe"><a id="wikiHome" href="index.html"><img src="wiki-logo.jpg" alt=""><span id="wikiHomeT">← Handwerker-Wiki</span></a><a id="wikiPortal" href="../uebersicht.html"><span id="wikiPortalT">Vereinsportal</span></a><span class="sp"></span><a id="wikiFb" href="rueckmeldung.html"><span id="wikiFbT">Rückmeldung</span></a></nav>
-<script src="wiki.js?v=24"></script>
+<script src="wiki.js?v=25"></script>
 <!--WIKI-END-->
 
 
@@ -106,7 +106,7 @@ footer{padding:8px 18px;border-top:1px solid var(--line);color:var(--muted);font
       <h2><span data-i18n="cmpH"></span><span style="display:flex;gap:12px;align-items:center"><label style="font:14px 'Source Sans 3',sans-serif;color:var(--text);display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="mast" style="accent-color:var(--accent)"> <span data-i18n="mastL"></span></label><span class="seg" id="view"></span></span></h2>
       <svg id="cmp" xmlns="http://www.w3.org/2000/svg"></svg>
       <p class="hint" data-i18n="cmpHint"></p>
-      <div class="btns" style="margin-top:8px"><button class="btn primary dl" id="dlPng">PNG</button><button class="btn dl" id="dlSvg">SVG</button><button class="btn dl" id="dlCsv" data-i18n="dlCsv"></button></div>
+      <div class="btns" style="margin-top:8px"><button class="btn primary dl" id="dlPng">PNG</button><button class="btn dl" id="dlSvg">SVG</button><button class="btn dl" id="dlCsv" data-i18n="dlCsv"></button><button class="btn" id="dlPdfA3"><span class="wk-de">PDF Poster A3</span><span class="wk-en">PDF poster A3</span></button><button class="btn" id="dlPdfA4"><span class="wk-de">PDF A4</span><span class="wk-en">PDF A4</span></button></div>
       <p class="hint" id="noDl" hidden data-i18n="noDownloads"></p>
       <div class="msg" id="msg"></div>
     </div>
@@ -373,6 +373,36 @@ if(window.claude && typeof window.claude.use==="function"){
 }
 const h0 = location.hash.slice(1); if(SHIPS.some(s=>s.id===h0)) st.sel = h0;
 render();
+</script>
+
+<script src="wiki-pdf.js?v=25"></script>
+<script>
+/* ================= PDF: Schiffsvergleich (Poster) + Datentabelle ================= */
+async function exportShipsPdf(format){
+  const P = await WIKI.pdf.start({format, orient:"l", margin:12, titleSize: format==="a3" ? 26 : 20});
+  const de = st.lang==="de", x = (a,b)=>de?a:b, c = compareSvg(true);
+  P.head(t("title"), `${t("cmpH")}: ${st.on.length} ${x("Schiffe","ships")} · ${st.view==="side" ? x("Seitenansicht","Side view") : x("Aufsicht","Top view")}`);
+  const svgStr = c.svg.replace(/<rect width="\d+" height="[\d.]+" fill="#17140f"\/>/, `<rect width="${c.W}" height="${c.H}" fill="#f7f2e6"/>`)
+    .replace(/#ece3d0/g, "#2a2116").replace(/#a89a80/g, "#6b5f4a").replace(/#3d3426/g, "#bfb49a")
+    .replace(/font-family="Source Sans 3, Arial, sans-serif"/, 'font-family="Helvetica"').replace(/font-family="IM Fell English, Georgia, serif"/g, 'font-family="Times"')
+    .replace(/ width="\d+" height="[\d.]+" font-family/, " font-family");
+  const aw = P.W - 2*P.m, ah = P.H - P.y - P.m - 8, sc = Math.min(aw/c.W, ah/c.H), w = c.W*sc, h = c.H*sc;
+  await P.svg(svgStr, P.m + (aw-w)/2, P.y, w, h);
+  P.doc.addPage(); P.y = P.m + 4;
+  P.h2(t("tabH"));
+  const val = (s,k) => k==="n" ? L(s).n : k==="ty" ? T().types[s.ty] : k==="lb" ? s.L/s.B : k==="wood" ? L(WOOD[s.wood]) : k==="crew" ? parseInt(String(s.crew).replace(/\D+/,"")) || 0 : s[k];
+  const rows = SHIPS.slice().sort((a,b)=>{ const p = val(a,st.sort), q = val(b,st.sort); return (typeof p==="string" ? p.localeCompare(q) : p - q) * st.dir; });
+  P.table([
+    {h:t("cName"), w:2.2}, {h:t("cType"), w:1.5}, {h:t("cYear"), w:0.9, align:"right"}, {h:t("cL"), w:0.9, align:"right"}, {h:t("cB"), w:0.9, align:"right"},
+    {h:t("cLB"), w:0.9, align:"right"}, {h:t("cOars"), w:0.8, align:"right"}, {h:t("cCrew"), w:1.0, align:"right"}, {h:t("cWood"), w:1.0}, {h:x("Fundort","Find site"), w:2.6}
+  ], rows.map(s=>[
+    {text:L(s).n, bold:true}, T().types[s.ty], ca(s,"y")+s.y, ca(s,"L")+num(s.L)+" m", ca(s,"B")+num(s.B)+" m", num(s.L/s.B)+" : 1", String(ca(s,"op")+s.op*2), String(s.crew), L(WOOD[s.wood]), L(s).place
+  ]), {size: format==="a3" ? 9.5 : 8.5, minRow:7});
+  P.p(t("footer"), 8, P.MUTED);
+  await P.save((de?"schiffsvergleich-":"ship-comparison-")+st.view+"-"+format+".pdf");
+}
+$("#dlPdfA3").onclick = e=>WIKI.pdf.run(e.currentTarget, $("#msg"), ()=>exportShipsPdf("a3"));
+$("#dlPdfA4").onclick = e=>WIKI.pdf.run(e.currentTarget, $("#msg"), ()=>exportShipsPdf("a4"));
 </script>
 </body>
 </html>

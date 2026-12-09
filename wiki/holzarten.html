@@ -96,9 +96,9 @@ footer{padding:7px 18px;border-top:1px solid var(--line);color:var(--muted);font
 </head>
 <body>
 <!--WIKI-START-->
-<link rel="stylesheet" href="wiki.css?v=24">
+<link rel="stylesheet" href="wiki.css?v=25">
 <nav id="wikibar" data-tool="holz"><a id="wikiHome" href="index.html"><img src="wiki-logo.jpg" alt=""><span id="wikiHomeT">← Handwerker-Wiki</span></a><a id="wikiPortal" href="../uebersicht.html"><span id="wikiPortalT">Vereinsportal</span></a><span class="sp"></span><a id="wikiFb" href="rueckmeldung.html"><span id="wikiFbT">Rückmeldung</span></a></nav>
-<script src="wiki.js?v=24"></script>
+<script src="wiki.js?v=25"></script>
 <!--WIKI-END-->
 
 
@@ -121,6 +121,8 @@ footer{padding:7px 18px;border-top:1px solid var(--line);color:var(--muted);font
     <div id="finder"></div>
     <h3 data-i18n="sortH"></h3>
     <select id="sort"></select>
+    <div class="btns" style="margin-top:14px"><button class="btn" id="btnPdf"><span class="wk-de">PDF Werkstattzettel</span><span class="wk-en">PDF workshop sheet</span></button></div>
+    <div class="msg" id="pdfMsg" style="font-size:13px;margin-top:6px"></div>
     <p class="hint" data-i18n="compareHint" style="margin-top:14px"></p>
   </aside>
 
@@ -384,6 +386,37 @@ $("#sort").onchange = e=>{ st.sort = e.target.value; renderAll(); };
 $("#clearCmp").onclick = ()=>{ st.cmp = []; renderAll(); };
 document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{ st.lang = b.dataset.lang; applyLang(); });
 applyLang();
+</script>
+
+<script src="wiki-pdf.js?v=25"></script>
+<script>
+/* ================= PDF: Werkstattzettel (Tabelle der angezeigten Hölzer + Holz-Finder) ================= */
+async function exportWoodPdf(){
+  const P = await WIKI.pdf.start({format:"a4", orient:"l", margin:12, titleSize:20});
+  const de = st.lang==="de", x = (a,b)=>de?a:b, list = visible();
+  const filt = [];
+  if(st.use) filt.push(`${t("useFilter")}: ${T().use[st.use]}`);
+  if(st.project) filt.push(`${x("Vorhaben","Project")}: ${T().proj[st.project]}`);
+  if(st.q.trim()) filt.push(`${x("Suche","Search")}: ${st.q.trim()}`);
+  P.head(x("Holzarten: Werkstattzettel","Wood species: workshop sheet"), `${list.length} ${x("Holzarten","woods")}${filt.length ? " · "+filt.join(" · ") : ""}`);
+  const dots = v => ({dots:v, of:5});
+  P.table([
+    {h:x("Holzart","Wood"), w:2.3}, {h:x("Altnordisch","Old Norse"), w:1.0}, {h:x("Dichte (kg/m3)","Density (kg/m3)"), w:1.0, align:"right"},
+    {h:t("hard"), w:1.0, align:"center"}, {h:t("split"), w:1.3, align:"center"}, {h:t("bend"), w:1.3, align:"center"}, {h:t("carve"), w:1.4, align:"center"}, {h:t("dur"), w:1.4, align:"center"},
+    {h:t("uses"), w:3.2}
+  ], list.map(w=>[
+    {text:`${L(w).n}\n${w.lat}`, bold:false}, w.on, fmtN(w.rho), dots(w.h), dots(w.s), dots(w.b), dots(w.c), dots(w.d), L(w).u.join(", ")
+  ]), {size:8, minRow:7});
+  P.doc.addPage(); P.y = P.m + 4;
+  P.h2(t("finderH"));
+  P.table([{h:x("Vorhaben","Project"), w:2},{h:t("finderFits"), w:6}],
+    Object.keys(PROJECTS).map(k=>[{text:T().proj[k], bold:true}, PROJECTS[k].w.map(id=>L(WOODS.find(w=>w.id===id)).n).join(", ")]), {size:9, minRow:8});
+  P.p(t("scale")+" · "+t("footer"), 8, P.MUTED);
+  P.h2(x("Werkstatt-Tipps","Workshop tips"));
+  P.table([{h:x("Holzart","Wood"), w:1.4},{h:t("tips"), w:7}], list.map(w=>[{text:L(w).n, bold:true}, L(w).t]), {size:8.5});
+  await P.save((de?"holzarten-werkstattzettel":"wood-species-sheet")+".pdf");
+}
+$("#btnPdf").onclick = e=>WIKI.pdf.run(e.currentTarget, $("#pdfMsg"), exportWoodPdf);
 </script>
 </body>
 </html>

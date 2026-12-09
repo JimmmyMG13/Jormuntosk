@@ -25,6 +25,7 @@ Eigenständige Seiten ohne Login. Jede Seite bindet die gemeinsamen Teile ein:
 - `wiki.css`: Leiste, Glossar-Popup, Hell-Modus
 - `wiki.js`: Sprach- und Theme-Weitergabe (URL-Hash `#<ziel>-(de|en)(-hell)`), Glossar-Hinweise, Portal-Link, PDF-Kopf
 - `wiki-logo.jpg`: Logo der Leiste
+- `wiki-pdf.js`: PDF-Baukasten (Kopf, Tabellen, SVG-Einbettung) für die PDF-Exporte von Lagerplaner, Holzarten, Schiffe und Fundorte
 - `wiki.js` ersetzt ausserhalb von claude.ai die Download-Schnittstelle (`claude.use("downloads")`), über die alle PDF-/SVG-/PNG-Exporte der Werkzeuge speichern.
 - Bei Änderungen an `wiki.js`/`wiki.css` die Versionsnummer (`?v=…`) in allen Seiten und `CACHE_NAME` in `sw.js` erhöhen.
 
