@@ -69,3 +69,4 @@ html.wk-rag body::after{content:"";position:fixed;inset:0;pointer-events:none;z-
 @keyframes wk-glut{from{opacity:.6}to{opacity:1}}
 @media print,(prefers-reduced-motion:reduce){html.wk-rag body::after{animation:none}}
 @media print{html.wk-rag body::after{display:none}}
+#wikiTheme{touch-action:manipulation;-webkit-tap-highlight-color:transparent}

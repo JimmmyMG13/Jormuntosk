@@ -33,7 +33,7 @@
     setTimeout(function(){ l.remove(); }, 10500);
   };
 
-  /* 2. Logo 7x anklicken: Hávamál-Spruch (eigene, kurze Wiedergabe) */
+  /* 2. Logo 7x anklicken (nur das grosse Logo der Startseite): Hávamál-Spruch (eigene, kurze Wiedergabe) */
   var SAYINGS = [
     ["Vieh stirbt, Sippen sterben, du selbst stirbst wie sie. Doch eines weiss ich, das nie stirbt: das Urteil über jeden Toten.", "Cattle die, kinsmen die, you yourself will die. But one thing I know that never dies: the verdict on each dead man."],
     ["Ein Gast braucht Wasser, ein Handtuch und freundliches Wort, wenn er ins Haus kommt.", "A guest needs water, a towel and a friendly word when he enters the house."],
@@ -45,20 +45,18 @@
     ["Mit Freunden soll man Geschenke tauschen: Wer gibt, bekommt zurück.", "Exchange gifts with friends: who gives, receives."]
   ];
   var sayIdx = -1, spin = function(el){ if(!still && el.animate) el.animate([{transform:"rotate(0)"},{transform:"rotate(720deg)"}], {duration: 1200, easing: "cubic-bezier(.3,.7,.3,1)"}); };
-  var logoClicks = 0, logoTimer = null;
-  document.addEventListener("click", function(e){
-    var img = e.target && e.target.closest && e.target.closest("#wikibar img"); if(!img) return;
-    var a = img.closest("a"); e.preventDefault(); logoClicks++;
-    clearTimeout(logoTimer);
-    if(logoClicks >= 7){
-      logoClicks = 0; spin(img);
+  var logoClicks = 0, logoLast = 0;
+  var logoImg = document.querySelector(".hero .logo img");
+  if(logoImg){
+    logoImg.style.cursor = "pointer";
+    logoImg.addEventListener("click", function(){
+      var now = Date.now(); if(now - logoLast > 1500) logoClicks = 0; logoLast = now; logoClicks++;
+      if(logoClicks < 7) return;
+      logoClicks = 0; spin(logoImg);
       var k; do { k = Math.floor(Math.random() * SAYINGS.length); } while(k === sayIdx && SAYINGS.length > 1); sayIdx = k;
       toast("„" + T(SAYINGS[k][0], SAYINGS[k][1]) + "“ (Hávamál)", 8000);
-      return;
-    }
-    /* normaler Link: kurz warten, ob weitere Klicks folgen */
-    logoTimer = setTimeout(function(){ var n = logoClicks; logoClicks = 0; if(n < 7 && a && a.href) location.href = a.href; }, 650);
-  }, true);
+    });
+  }
 
   /* 3. Wörter tippen: thor, odin, jormuntosk */
   var WORDS = {
@@ -106,22 +104,29 @@
     }
   });
 
-  /* 4. Konsole */
-  try{
-    var art = [
-      "            |    |    |",
-      "           )_)  )_)  )_)",
-      "          )___))___))___)\\",
-      "         )____)____)_____)\\\\",
-      "       _____|____|____|____\\\\\\__",
-      "  ---\\                   /---",
-      "      \\_________________/",
-      "  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
-    ].join("\n");
-    console.log("%c" + art, "color:#7fb069;font-family:monospace");
-    console.log("%cHandwerker-Wiki der Sippe Jörmuntösk", "font:600 14px Georgia;color:#7fb069");
-    console.log(T("Du suchst Fehler? Dann melde sie bei uns: ", "Looking for bugs? Report them to us: ") + new URL("rueckmeldung.html", document.baseURI).href);
-  }catch(e){}
+  /* 4. Konsole: beim Laden und erneut, sobald F12 / Strg+Umschalt+I/J/C gedrückt wird */
+  var hello = function(){
+    try{
+      var art = [
+        "            |    |    |",
+        "           )_)  )_)  )_)",
+        "          )___))___))___)\\",
+        "         )____)____)_____)\\\\",
+        "       _____|____|____|____\\\\\\__",
+        "  ---\\                   /---",
+        "      \\_________________/",
+        "  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
+      ].join("\n");
+      console.log("%c" + art, "color:#7fb069;font-family:monospace");
+      console.log("%cHandwerker-Wiki der Sippe Jörmuntösk", "font:600 14px Georgia;color:#7fb069");
+      console.log(T("Du suchst Fehler? Dann melde sie bei uns: ", "Looking for bugs? Report them to us: ") + new URL("rueckmeldung.html", document.baseURI).href);
+    }catch(e){}
+  };
+  hello();
+  document.addEventListener("keydown", function(e){
+    var dev = e.key === "F12" || ((e.ctrlKey || e.metaKey) && e.shiftKey && /^[ijc]$/i.test(e.key)) || (e.metaKey && e.altKey && /^[ijc]$/i.test(e.key));
+    if(dev){ setTimeout(hello, 400); setTimeout(hello, 1500); }
+  }, true);
 
   /* 5. Tab-Titel */
   var orig = document.title;

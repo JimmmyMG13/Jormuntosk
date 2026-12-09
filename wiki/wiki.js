@@ -235,7 +235,7 @@ var WIKI_BASE = document.currentScript && document.currentScript.src ? document.
       var b = document.createElement("button"); b.id = "wikiTheme"; b.type = "button";
       var fast = [];
       b.onclick = function(){
-        var now = Date.now(); fast = fast.filter(function(t){ return now - t < 4000; }); fast.push(now);
+        var now = Date.now(); if(fast.length && now - fast[fast.length-1] > 1500) fast = []; fast.push(now);
         if(rag){ rag = false; themeOn = false; try{ localStorage.setItem("wiki-theme", "dunkel"); }catch(e){} applyTheme(false); fast = []; return; }
         if(fast.length >= 10){
           fast = []; rag = true; themeOn = false; try{ localStorage.setItem("wiki-theme", "rag"); }catch(e){}
@@ -271,7 +271,7 @@ var WIKI_BASE = document.currentScript && document.currentScript.src ? document.
     startTour: function(){
       if(window.WIKI.tourReady){ return window.WIKI.tourReady(); }
       if(tourLoading) return; tourLoading = true;
-      var sc = document.createElement("script"); sc.src = WIKI_BASE + "wiki-tour.js?v=29";
+      var sc = document.createElement("script"); sc.src = WIKI_BASE + "wiki-tour.js?v=30";
       sc.onload = function(){ tourLoading = false; window.WIKI.tourReady = window.WIKI.startTour; window.WIKI.startTour(); };
       sc.onerror = function(){ tourLoading = false; };
       document.head.appendChild(sc);
@@ -293,6 +293,6 @@ var WIKI_BASE = document.currentScript && document.currentScript.src ? document.
     }
   };
   /* Kleine Überraschungen: erst nach dem Laden, damit nichts verzögert wird */
-  var loadEggs = function(){ var sc = document.createElement("script"); sc.src = WIKI_BASE + "wiki-eggs.js?v=29"; document.head.appendChild(sc); };
+  var loadEggs = function(){ var sc = document.createElement("script"); sc.src = WIKI_BASE + "wiki-eggs.js?v=30"; document.head.appendChild(sc); };
   if(document.readyState === "complete") setTimeout(loadEggs, 800); else window.addEventListener("load", function(){ setTimeout(loadEggs, 800); });
 })();
