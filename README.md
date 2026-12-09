@@ -42,6 +42,6 @@ Das Wiki ist bewusst öffentlich zugänglich (kein Login, von Suchmaschinen inde
 - Offline: Das Wiki braucht kein Internet. Schriften (`wiki/fonts/`) und PDF-/3D-Bibliotheken (`wiki/vendor/`) liegen im Repo, der Service Worker cacht sie vorab. Seiten werden beim ersten Besuch gecacht.
 - Deployment: GitHub Pages, Branch `main`, Wurzelverzeichnis.
 - Nach Änderungen an gecachten Dateien in `sw.js` `CACHE_NAME` erhöhen (aktuell `v19`); Browser einmal hart neu laden.
-- Wiki-Rückmeldungen (`wiki/rueckmeldung.html`) werden in der Sammlung `wiki_rueckmeldungen` gespeichert und erscheinen im Adminbereich im Tab «Wiki-Rückmeldungen». Dafür müssen die Firestore-Regeln für diese Sammlung `create` ohne Anmeldung erlauben (nur dort) und `read/update/delete` nur für Admins. Ohne diese Regel erscheint der E-Mail-Ausweg.
+- Wiki-Rückmeldungen (`wiki/rueckmeldung.html`) werden in der Sammlung `wiki_rueckmeldungen` gespeichert und erscheinen im Adminbereich im Tab «Wiki-Rückmeldungen». Dafür müssen die Firestore-Regeln für diese Sammlung `create` mit Feldprüfung erlauben. Die App nutzt kein Firebase Auth (Anmeldung nur im Browser über die Mitgliederliste), deshalb kann Firestore Admins nicht unterscheiden: `read/update/delete` laufen wie bei den übrigen Sammlungen. Ohne die Regel erscheint der E-Mail-Ausweg.
 - Hilfe und Rundgang: `wiki/wiki-tour.js` (wird über den Knopf «Hilfe» nachgeladen).
 - Firestore-Sicherheitsregeln regelmässig prüfen: Das Wiki ist öffentlich, der Mitgliederbereich nicht.
