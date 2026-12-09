@@ -57,3 +57,15 @@ html:not(.wk-light) .wk-raven{color:#000;filter:drop-shadow(0 0 3px rgba(127,176
 .wk-waves svg+svg path{fill:rgba(60,100,70,.55)}
 @keyframes wk-wv{0%{transform:translateY(100%)}25%,70%{transform:translateY(0)}100%{transform:translateY(100%)}}
 @media print{.wk-egg,.wk-egg-toast{display:none!important}}
+html.wk-rag{color-scheme:dark}
+html.wk-rag #wikibar{background:#1a0a09;border-bottom-color:#7a2616;box-shadow:0 1px 18px rgba(230,70,30,.35)}
+html.wk-rag #wikibar a:hover,html.wk-rag #wikibar button:hover,html.wk-rag .wk-gl:hover{color:#ff8a5c}
+html.wk-rag .wk-pop{background:#22100d;border-color:#c8321c;color:#f4dac6}
+html.wk-rag .wk-tour-hl{border-color:#f0623a}
+html.wk-rag .wk-tour-card{background:#22100d;border-color:#c8321c;color:#f4dac6}
+html.wk-rag .wk-tour-b button.wk-tour-next{background:#c8321c;border-color:#c8321c}
+html.wk-rag .wk-egg-toast{background:#22100d;border-color:#c8321c;color:#f4dac6}
+html.wk-rag body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:99970;background:radial-gradient(ellipse at 50% 120%,rgba(255,80,20,.22),transparent 60%);animation:wk-glut 4s ease-in-out infinite alternate}
+@keyframes wk-glut{from{opacity:.6}to{opacity:1}}
+@media print,(prefers-reduced-motion:reduce){html.wk-rag body::after{animation:none}}
+@media print{html.wk-rag body::after{display:none}}

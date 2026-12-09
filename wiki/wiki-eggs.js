@@ -14,6 +14,8 @@
     setTimeout(function(){ t.classList.remove("on"); setTimeout(function(){ t.remove(); }, 400); }, ms || 4500);
   };
 
+  if(window.WIKI) window.WIKI.toast = toast;
+
   /* 1. Konami-Code: Raben */
   var KON = ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"], kp = 0;
   var ravens = function(){

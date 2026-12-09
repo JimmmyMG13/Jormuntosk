@@ -50,21 +50,34 @@ var WIKI_BASE = document.currentScript && document.currentScript.src ? document.
     "90,70,48":"214,190,150", "214,184,132":"122,92,46", "58,38,20":"246,226,200", "242,169,104":"150,80,20",
     "217,105,43":"180,80,20", "15,15,14":"243,238,227", "26,23,18":"247,243,234", "31,27,20":"240,234,222"
   };
+  /* Ragnarök: dunkle Palette mit Glut statt Grün (Überraschung, 10x schnell auf «Hell/Dunkel» klicken) */
+  var RAG = {
+    "23,20,15":"22,10,9", "34,29,22":"34,15,13", "43,37,28":"50,21,17", "61,52,38":"98,36,26", "15,13,10":"10,5,5",
+    "236,227,208":"244,218,198", "168,154,128":"184,132,114", "127,176,105":"240,98,58", "95,143,78":"200,50,28",
+    "241,230,204":"250,226,208", "207,230,196":"255,196,160", "11,11,10":"10,5,5", "20,20,18":"26,11,10", "28,28,25":"40,17,14",
+    "44,44,39":"88,32,24", "236,235,228":"244,218,198", "163,162,149":"184,132,114", "28,42,51":"54,24,24", "74,70,54":"96,42,28",
+    "63,59,45":"84,36,26", "58,74,44":"96,40,26", "51,66,31":"110,36,20", "15,15,14":"10,5,5", "26,23,18":"30,13,11", "31,27,20":"38,16,13"
+  };
+  var curMap = MAP;
   var hex2 = function(x){ x = x.replace("#",""); if(x.length===3) x = x.split("").map(function(c){return c+c;}).join(""); return [parseInt(x.slice(0,2),16),parseInt(x.slice(2,4),16),parseInt(x.slice(4,6),16)]; };
   var remap = function(v){
     return v.replace(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*(?:,\s*[\d.]+\s*)?\)/g, function(c){
       var rgb, a = null;
       if(c[0]==="#") rgb = hex2(c); else { var n = c.match(/[\d.]+/g); rgb = [+n[0],+n[1],+n[2]]; if(n.length>3) a = n[3]; }
-      var k = rgb.join(","), t = MAP[k];
-      if(!t && k==="255,255,255" && a!==null && +a < .2) return "rgba(0,0,0,"+a+")";
+      var k = rgb.join(","), t = curMap[k];
+      if(!t && curMap===MAP && k==="255,255,255" && a!==null && +a < .2) return "rgba(0,0,0,"+a+")";
       if(!t) return c;
       return a===null ? "rgb("+t+")" : "rgba("+t+","+a+")";
     });
   };
   var saved = null;
   var PROPS = /color|background|border|shadow|fill|stroke|outline|^--/;
-  var applyTheme = function(on){
-    document.documentElement.classList.toggle("wk-light", on);
+  var applyTheme = function(on, map){
+    map = map || MAP;
+    if(on && (saved || attrObs) && curMap !== map) applyTheme(false);
+    if(on) curMap = map;
+    document.documentElement.classList.toggle("wk-light", on && map === MAP);
+    document.documentElement.classList.toggle("wk-rag", on && map === RAG);
     if(on && !saved){
       saved = [];
       for(var i=0;i<document.styleSheets.length;i++){
@@ -124,13 +137,14 @@ var WIKI_BASE = document.currentScript && document.currentScript.src ? document.
   };
   var attrBusy = false, attrObs = null;
   var themeOn = light;
-  window.addEventListener("beforeprint", function(){ if(!themeOn) applyTheme(true); });
-  window.addEventListener("afterprint", function(){ if(!themeOn) applyTheme(false); });
+  var rag = false;
+  window.addEventListener("beforeprint", function(){ if(rag) applyTheme(false); if(!themeOn) applyTheme(true); });
+  window.addEventListener("afterprint", function(){ if(rag) applyTheme(true, RAG); else if(!themeOn) applyTheme(false); });
 
   var label = function(){
     var en = cur() === "en"; var a = document.getElementById("wikiHomeT"), b = document.getElementById("wikiFbT");
     if(a) a.textContent = en ? "← Craft Wiki" : "← Handwerker-Wiki"; if(b) b.textContent = en ? "Feedback" : "Rückmeldung";
-    var t = document.getElementById("wikiTheme"); if(t) applyTheme(themeOn);
+    var t = document.getElementById("wikiTheme"); if(t){ if(rag) applyTheme(true, RAG); else applyTheme(themeOn); }
     var hb = document.getElementById("wikiHelp");
     if(hb){ var ht = hb.querySelector("span"); if(ht) ht.textContent = en ? "Help" : "Hilfe"; hb.title = en ? "Take a short tour of this page" : "Kurzer Rundgang durch diese Seite"; }
     var p = document.getElementById("wikiPrint");
@@ -219,7 +233,18 @@ var WIKI_BASE = document.currentScript && document.currentScript.src ? document.
     var bar = document.getElementById("wikibar");
     if(bar && !document.getElementById("wikiTheme")){
       var b = document.createElement("button"); b.id = "wikiTheme"; b.type = "button";
-      b.onclick = function(){ themeOn = !themeOn; try{ localStorage.setItem("wiki-theme", themeOn ? "hell" : "dunkel"); }catch(e){} applyTheme(themeOn); };
+      var fast = [];
+      b.onclick = function(){
+        var now = Date.now(); fast = fast.filter(function(t){ return now - t < 4000; }); fast.push(now);
+        if(rag){ rag = false; themeOn = false; try{ localStorage.setItem("wiki-theme", "dunkel"); }catch(e){} applyTheme(false); fast = []; return; }
+        if(fast.length >= 10){
+          fast = []; rag = true; themeOn = false; try{ localStorage.setItem("wiki-theme", "rag"); }catch(e){}
+          applyTheme(false); applyTheme(true, RAG);
+          if(window.WIKI.toast) window.WIKI.toast(cur()==="en" ? "Ragnarök has come. Click again to return." : "Ragnarök ist angebrochen. Nochmals klicken, um zurückzukehren.", 5000);
+          return;
+        }
+        themeOn = !themeOn; try{ localStorage.setItem("wiki-theme", themeOn ? "hell" : "dunkel"); }catch(e){} applyTheme(themeOn);
+      };
       bar.insertBefore(b, document.getElementById("wikiFb"));
     }
     if(bar && !document.getElementById("wikiHelp")){
@@ -234,7 +259,9 @@ var WIKI_BASE = document.currentScript && document.currentScript.src ? document.
       pb.onclick = function(){ closePop(); window.print(); };
       bar.insertBefore(pb, document.getElementById("wikiTheme") || document.getElementById("wikiFb"));
     }
-    applyTheme(themeOn); label();
+    try{ if(localStorage.getItem("wiki-theme") === "rag" && !themeOn){ rag = true; } }catch(e){}
+    if(rag) applyTheme(true, RAG); else applyTheme(themeOn);
+    label();
     try{ new MutationObserver(label).observe(document.documentElement, {attributes:true, attributeFilter:["lang"]}); }catch(e){}
   };
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
@@ -244,7 +271,7 @@ var WIKI_BASE = document.currentScript && document.currentScript.src ? document.
     startTour: function(){
       if(window.WIKI.tourReady){ return window.WIKI.tourReady(); }
       if(tourLoading) return; tourLoading = true;
-      var sc = document.createElement("script"); sc.src = WIKI_BASE + "wiki-tour.js?v=28";
+      var sc = document.createElement("script"); sc.src = WIKI_BASE + "wiki-tour.js?v=29";
       sc.onload = function(){ tourLoading = false; window.WIKI.tourReady = window.WIKI.startTour; window.WIKI.startTour(); };
       sc.onerror = function(){ tourLoading = false; };
       document.head.appendChild(sc);
@@ -266,6 +293,6 @@ var WIKI_BASE = document.currentScript && document.currentScript.src ? document.
     }
   };
   /* Kleine Überraschungen: erst nach dem Laden, damit nichts verzögert wird */
-  var loadEggs = function(){ var sc = document.createElement("script"); sc.src = WIKI_BASE + "wiki-eggs.js?v=28"; document.head.appendChild(sc); };
+  var loadEggs = function(){ var sc = document.createElement("script"); sc.src = WIKI_BASE + "wiki-eggs.js?v=29"; document.head.appendChild(sc); };
   if(document.readyState === "complete") setTimeout(loadEggs, 800); else window.addEventListener("load", function(){ setTimeout(loadEggs, 800); });
 })();

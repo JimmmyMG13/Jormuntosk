@@ -129,6 +129,22 @@ console.log(`${Object.keys(exportsTest).length} Werkzeuge mit Exporten geprüft`
   await ctx.close();
 }
 
+// 6. Ragnarök-Theme: 10 schnelle Klicks auf Hell/Dunkel, danach zurück
+{
+  const { ctx, page, errs } = await newPage();
+  await page.goto(`${base}/wiki/masse.html`);
+  await page.waitForTimeout(1500);
+  for (let i = 0; i < 10; i++) await page.click("#wikiTheme");
+  check(await page.evaluate(() => document.documentElement.classList.contains("wk-rag")), "Ragnarök-Theme startet nicht");
+  await page.reload();
+  await page.waitForTimeout(1500);
+  check(await page.evaluate(() => document.documentElement.classList.contains("wk-rag")), "Ragnarök-Theme bleibt nach Reload nicht erhalten");
+  await page.click("#wikiTheme");
+  check(await page.evaluate(() => !document.documentElement.classList.contains("wk-rag")), "Ragnarök-Theme lässt sich nicht beenden");
+  errs.forEach((e) => check(false, `Ragnarök: ${e}`));
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 if (failures.length) { console.error(`\n${failures.length} Fehler`); process.exit(1); }
