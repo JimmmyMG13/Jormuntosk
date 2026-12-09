@@ -70,3 +70,16 @@ html.wk-rag body::after{content:"";position:fixed;inset:0;pointer-events:none;z-
 @media print,(prefers-reduced-motion:reduce){html.wk-rag body::after{animation:none}}
 @media print{html.wk-rag body::after{display:none}}
 #wikiTheme{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.wk-egg-note{margin:0 0 14px;padding:14px 18px;border:1px solid #5f8f4e;border-radius:10px;background:rgba(95,143,78,.12);color:inherit;font-size:15px;line-height:1.5}
+.wk-egg-note[hidden]{display:none}
+.wk-egg-note b{display:block;margin-bottom:4px;font:400 20px "IM Fell English",Georgia,serif}
+html.wk-light .wk-egg-note{background:rgba(61,122,44,.1);border-color:#3d7a2c}
+html.wk-rag .wk-egg-note{background:rgba(200,50,28,.14);border-color:#c8321c}
+.wk-eye{position:fixed;right:18px;bottom:46px;z-index:99960;pointer-events:none;opacity:.9;animation:wk-eye-in .6s ease both}
+.wk-eye svg{display:block;transform-origin:50% 50%;animation:wk-blink 5s infinite}
+.wk-eye-i{animation:wk-look 6s ease-in-out infinite}
+@keyframes wk-eye-in{from{opacity:0;transform:translateY(8px)}to{opacity:.9;transform:none}}
+@keyframes wk-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}}
+@keyframes wk-look{0%,35%{transform:translateX(0)}45%,60%{transform:translateX(-9px)}70%,85%{transform:translateX(9px)}100%{transform:translateX(0)}}
+@media (prefers-reduced-motion:reduce){.wk-eye,.wk-eye svg,.wk-eye-i{animation:none}}
+@media print{.wk-eye,.wk-egg-note{display:none!important}}

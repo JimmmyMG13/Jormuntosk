@@ -134,4 +134,46 @@
     if(document.hidden){ orig = document.title; document.title = T("Die Sippe vermisst dich ᚠ", "The kindred misses you ᚠ"); }
     else document.title = orig;
   });
+
+  /* 6. Suche (Startseite): «Hörnerhelm» und «Sinn des Lebens» */
+  var q = document.getElementById("q"), hitsBox = document.getElementById("hits");
+  if(q && hitsBox){
+    var note = document.createElement("div"); note.className = "wk-egg-note"; note.hidden = true;
+    hitsBox.parentNode.insertBefore(note, hitsBox);
+    var NOTES = [
+      [/h[öo]e?rner\s*-?helm|horned\s*-?helm/i,
+        ["Nicht Wikinger: Hörnerhelme", "Die Wikinger trugen keine Hörnerhelme. Das Bild stammt vor allem aus den Bühnenkostümen für Wagners «Ring» (1876). Der einzige weitgehend erhaltene Helm der Wikingerzeit, der Gjermundbu-Helm aus Norwegen (10. Jahrhundert), ist eine schlichte Eisenhaube mit Brillenschutz um die Augen.",
+         "Not Vikings: horned helmets", "Vikings did not wear horned helmets. The image comes mostly from the stage costumes for Wagner's “Ring” (1876). The only largely preserved Viking-Age helmet, the Gjermundbu helmet from Norway (10th century), is a plain iron cap with a spectacle guard around the eyes."]],
+      [/sinn\s+des\s+lebens|meaning\s+of\s+life/i,
+        ["Frag Mimir", "Mimirs Brunnen kennt die Antwort, doch er kostet ein Auge. Odin hat es bezahlt. Für alle anderen gilt: gutes Handwerk, gute Gesellschaft und ein Feuer im Winter.",
+         "Ask Mimir", "Mimir's well knows the answer, but it costs an eye. Odin paid it. For everyone else: good craft, good company and a fire in winter."]]
+    ];
+    q.addEventListener("input", function(){
+      var v = q.value, hit = null;
+      for(var i = 0; i < NOTES.length; i++) if(NOTES[i][0].test(v)){ hit = NOTES[i][1]; break; }
+      if(!hit){ note.hidden = true; return; }
+      var en = !de();
+      note.innerHTML = "<b></b><span></span>";
+      note.firstChild.textContent = en ? hit[2] : hit[0]; note.lastChild.textContent = en ? hit[3] : hit[1];
+      note.hidden = false;
+    });
+  }
+
+  /* 7. Auf-der-Stelle-Zeichen: nach einer Minute ohne Eingabe blinzelt ein Rabenauge in der Ecke */
+  var idleT = null, eye = null;
+  var wake = function(){
+    if(eye){ eye.remove(); eye = null; }
+    clearTimeout(idleT);
+    idleT = setTimeout(function(){
+      if(document.hidden || document.querySelector(".wk-tour-card")) { wake(); return; }
+      eye = document.createElement("div"); eye.className = "wk-eye"; eye.setAttribute("aria-hidden", "true");
+      eye.innerHTML = '<svg viewBox="0 0 48 28" width="56"><path d="M2 14C10 3 38 3 46 14 38 25 10 25 2 14z" fill="#0b0907" stroke="#7fb069" stroke-width="2"/><circle class="wk-eye-i" cx="24" cy="14" r="6" fill="#f0c040"/><circle cx="24" cy="14" r="2.6" fill="#000"/></svg>';
+      document.body.appendChild(eye);
+    }, 60000);
+  };
+  var lastWake = 0;
+  ["mousemove","keydown","scroll","touchstart","click","wheel"].forEach(function(ev){
+    window.addEventListener(ev, function(){ var n = Date.now(); if(!eye && n - lastWake < 1000) return; lastWake = n; wake(); }, {passive:true, capture:true});
+  });
+  wake();
 })();
