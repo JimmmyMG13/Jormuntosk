@@ -84,3 +84,6 @@ html.wk-rag .wk-egg-note{background:rgba(200,50,28,.14);border-color:#c8321c}
 @media (prefers-reduced-motion:reduce){.wk-eye,.wk-eye svg,.wk-eye-i{animation:none}}
 @media print{.wk-eye,.wk-egg-note{display:none!important}}
 .wk-egg-note span{white-space:pre-line}
+h1.wk-runic{font-family:"Noto Sans Runic","Segoe UI Historic","Segoe UI Symbol",serif;letter-spacing:.08em;text-shadow:0 0 14px rgba(127,176,105,.55);transition:text-shadow .3s}
+html.wk-rag h1.wk-runic{text-shadow:0 0 14px rgba(240,98,58,.6)}
+#shield{cursor:default}

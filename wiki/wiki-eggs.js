@@ -212,4 +212,56 @@
     window.addEventListener(ev, function(){ var n = Date.now(); if(!eye && n - lastWake < 1000) return; lastWake = n; wake(); }, {passive:true, capture:true});
   });
   wake();
+
+  /* 8. Doppelklick auf den Seitentitel: kurz in Runen (älteres Futhark, rein spielerische Umschrift) */
+  var RUNE = {a:"ᚨ",b:"ᛒ",c:"ᚲ",d:"ᛞ",e:"ᛖ",f:"ᚠ",g:"ᚷ",h:"ᚺ",i:"ᛁ",j:"ᛃ",k:"ᚲ",l:"ᛚ",m:"ᛗ",n:"ᚾ",o:"ᛟ",p:"ᛈ",q:"ᚲ",r:"ᚱ",s:"ᛊ",t:"ᛏ",u:"ᚢ",v:"ᚹ",w:"ᚹ",x:"ᚲᛊ",y:"ᛃ",z:"ᛉ","ä":"ᛖ","ö":"ᛟ","ü":"ᚢ","ß":"ᛊ","é":"ᛖ","è":"ᛖ","à":"ᚨ"};
+  var runify = function(str){
+    return str.toLowerCase().replace(/th|ng|sch|ch|[a-zäöüßéèà]/g, function(m){
+      if(m === "th") return "ᚦ"; if(m === "ng") return "ᛜ"; if(m === "sch") return "ᛊᚲ"; if(m === "ch") return "ᚲᚺ"; return RUNE[m] || m;
+    });
+  };
+  var runicBusy = false;
+  document.addEventListener("dblclick", function(e){
+    var h = e.target && e.target.closest && e.target.closest("h1"); if(!h || runicBusy || h.closest("#wikibar,.wk-tour-card")) return;
+    var nodes = [], w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT, null), n;
+    while((n = w.nextNode())) if(n.nodeValue.trim()) nodes.push([n, n.nodeValue]);
+    if(!nodes.length) return;
+    runicBusy = true;
+    try{ var sel = window.getSelection(); if(sel) sel.removeAllRanges(); }catch(x){}
+    nodes.forEach(function(p){ p[0].nodeValue = runify(p[1]); });
+    h.classList.add("wk-runic");
+    setTimeout(function(){
+      nodes.forEach(function(p){ if(p[0].parentNode && p[0].nodeValue === runify(p[1])) p[0].nodeValue = p[1]; });
+      h.classList.remove("wk-runic"); runicBusy = false;
+    }, 4000);
+  });
+
+  /* 9. Rundschild: Klick auf den Buckel gibt ein «Klong» und lässt den Schild wackeln */
+  var shieldSvg = document.getElementById("shield");
+  if(shieldSvg){
+    var actx = null;
+    var klong = function(){
+      try{
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        if(actx.state === "suspended") actx.resume();
+        var t0 = actx.currentTime, out = actx.createGain(); out.gain.value = 0.35; out.connect(actx.destination);
+        [[196,1,1.6],[311,.7,1.3],[587,.5,.9],[1040,.35,.6],[1670,.2,.4]].forEach(function(p){
+          var o = actx.createOscillator(), g = actx.createGain();
+          o.type = "sine"; o.frequency.value = p[0] * (1 + (Math.random() - .5) * .01);
+          g.gain.setValueAtTime(p[1], t0); g.gain.exponentialRampToValueAtTime(.0008, t0 + p[2]);
+          o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + p[2] + .05);
+        });
+        var nb = actx.createBuffer(1, actx.sampleRate * .05, actx.sampleRate), d = nb.getChannelData(0);
+        for(var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+        var ns = actx.createBufferSource(), ng = actx.createGain(); ns.buffer = nb; ng.gain.value = .5; ns.connect(ng); ng.connect(out); ns.start(t0);
+      }catch(x){}
+    };
+    shieldSvg.addEventListener("click", function(e){
+      var c = e.target, f = c && c.getAttribute && c.getAttribute("fill");
+      if(!(c && c.tagName === "circle" && (f === "url(#bg)" || f === "#4a4a46"))) return;
+      klong();
+      toast(T("Klong! Ein Buckel aus Eisen hält manchen Hieb ab.", "Clang! An iron boss turns aside many a blow."), 2800);
+      if(!still && shieldSvg.animate) shieldSvg.animate([{transform:"rotate(0)"},{transform:"rotate(-2.2deg)"},{transform:"rotate(1.6deg)"},{transform:"rotate(-1deg)"},{transform:"rotate(.4deg)"},{transform:"rotate(0)"}], {duration: 650, easing: "ease-out"});
+    });
+  }
 })();

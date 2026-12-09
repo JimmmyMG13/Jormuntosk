@@ -271,7 +271,7 @@ var WIKI_BASE = document.currentScript && document.currentScript.src ? document.
     startTour: function(){
       if(window.WIKI.tourReady){ return window.WIKI.tourReady(); }
       if(tourLoading) return; tourLoading = true;
-      var sc = document.createElement("script"); sc.src = WIKI_BASE + "wiki-tour.js?v=33";
+      var sc = document.createElement("script"); sc.src = WIKI_BASE + "wiki-tour.js?v=34";
       sc.onload = function(){ tourLoading = false; window.WIKI.tourReady = window.WIKI.startTour; window.WIKI.startTour(); };
       sc.onerror = function(){ tourLoading = false; };
       document.head.appendChild(sc);
@@ -293,6 +293,6 @@ var WIKI_BASE = document.currentScript && document.currentScript.src ? document.
     }
   };
   /* Kleine Überraschungen: erst nach dem Laden, damit nichts verzögert wird */
-  var loadEggs = function(){ var sc = document.createElement("script"); sc.src = WIKI_BASE + "wiki-eggs.js?v=33"; document.head.appendChild(sc); };
+  var loadEggs = function(){ var sc = document.createElement("script"); sc.src = WIKI_BASE + "wiki-eggs.js?v=34"; document.head.appendChild(sc); };
   if(document.readyState === "complete") setTimeout(loadEggs, 800); else window.addEventListener("load", function(){ setTimeout(loadEggs, 800); });
 })();
