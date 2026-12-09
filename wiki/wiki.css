@@ -1,0 +1,23 @@
+#wikibar{display:flex;align-items:center;gap:14px;padding:5px 18px;background:#0f0d0a;border-bottom:1px solid #3d3426;font:13.5px/1.4 "Source Sans 3",system-ui,sans-serif;position:relative;z-index:20}
+#wikibar a,#wikibar button{color:#a89a80;text-decoration:none;display:inline-flex;align-items:center;gap:7px;min-height:26px;background:none;border:0;font:inherit;cursor:pointer;padding:0}
+#wikibar a:hover,#wikibar button:hover{color:#7fb069}
+#wikibar img{width:20px;height:20px;border-radius:50%}
+#wikibar .sp{flex:1}
+#wikiTheme svg{width:15px;height:15px}
+@media print{#wikibar,.wk-pop{display:none!important}}
+.wk-gl{border-bottom:1px dotted;border-bottom-color:color-mix(in srgb,currentColor 55%,transparent);cursor:help}
+.wk-gl:hover{color:#7fb069}
+.wk-pop{position:fixed;z-index:9999;max-width:300px;min-width:200px;background:#221d16;color:#ece3d0;border:1px solid #5f8f4e;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.45);padding:11px 13px 10px;font:14px/1.4 "Source Sans 3",system-ui,sans-serif;text-align:left}
+.wk-pop .w{font:400 21px/1.15 "IM Fell English",Georgia,serif;color:#ece3d0}
+.wk-pop .p{color:#7fb069;font-size:12.5px;margin:2px 0 6px}
+.wk-pop .m{margin-bottom:8px}
+.wk-pop a{color:#7fb069;font-size:13px;text-decoration:none}
+.wk-pop a:hover{text-decoration:underline}
+.wk-pop .x{position:absolute;top:4px;right:8px;background:none;border:0;color:#a89a80;font-size:18px;cursor:pointer;padding:0 2px}
+html.wk-light{color-scheme:light}
+html.wk-light #wikibar{background:#e8e0cf;border-bottom-color:#cfc2a6}
+html.wk-light #wikibar a,html.wk-light #wikibar button{color:#5e5242}
+html.wk-light #wikibar a:hover,html.wk-light #wikibar button:hover,html.wk-light .wk-gl:hover{color:#2f6a22}
+html.wk-light .wk-pop{background:#fffaf0;color:#2b251b;border-color:#3d7a2c;box-shadow:0 8px 24px rgba(60,40,10,.18)}
+html.wk-light .wk-pop .w{color:#2b251b}
+html.wk-light .wk-pop .p,html.wk-light .wk-pop a{color:#2f6a22}

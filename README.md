@@ -1,1 +1,38 @@
-# Jormuntosk
+# Jörmuntösk – Vereinsportal
+
+Web-Tools der Sippe Jörmuntösk (Küttigen, Schweiz): Mitgliederbereich, Schichtplanung, Spiele und das öffentliche Handwerker-Wiki.
+Reines HTML/JavaScript (ES-Module) mit Firebase Firestore, als PWA über GitHub Pages ausgeliefert. Es gibt keinen Build-Schritt.
+
+## Struktur
+
+| Pfad | Inhalt |
+|---|---|
+| `index.html` | Schichtplanung |
+| `uebersicht.html` | Portal-Startseite (Kacheln, Reihenfolge im Admin einstellbar) |
+| `mitglieder*.html`, `mitgliedskarte.html` | Mitgliederbereich, Mitgliederkarte |
+| `admin.html` | Verwaltung (Vorstand): Mitglieder, Kacheln, Export |
+| `checkin.html`, `markttagebuch.html`, `ideenboard.html` | Vereins-Tools |
+| `spiele.html`, `spiel-*.html` | Minispiele |
+| `common.js` | Gemeinsame Logik (Firebase, Rollen, Sippenjahr, Jahrtierzeichen) |
+| `manifest.json`, `sw.js`, `icons/` | PWA (Service Worker: Network-first, Cache-Fallback) |
+| `wiki/` | Handwerker-Wiki (siehe unten) |
+
+## Handwerker-Wiki (`wiki/`)
+
+Eigenständige Seiten ohne Login. Jede Seite bindet die gemeinsamen Teile ein:
+
+- `wiki.css`: Leiste, Glossar-Popup, Hell-Modus
+- `wiki.js`: Sprach- und Theme-Weitergabe (URL-Hash `#<ziel>-(de|en)(-hell)`), Glossar-Hinweise, Portal-Link, PDF-Kopf
+- `wiki-logo.jpg`: Logo der Leiste
+
+Pro Seite wird nur die Leiste (`<nav id="wikibar" data-tool="…">`) im Block `<!--WIKI-START-->…<!--WIKI-END-->` gesetzt. `data-gl="off"` schaltet die Glossar-Hinweise ab (Glossar, Rückmeldung).
+
+Eingebettete Daten, die nach Inhaltsänderungen von Hand nachgeführt werden müssen:
+Suchindex in `wiki/index.html` und Graph in `wiki/netz.html` («Alles verbunden»).
+`wiki/ausweis.html` (Darstellungs-Ausweis) ist derzeit nirgends verlinkt.
+
+## Betrieb
+
+- Deployment: GitHub Pages, Branch `main`, Wurzelverzeichnis.
+- Nach Änderungen an gecachten Dateien in `sw.js` `CACHE_NAME` erhöhen (aktuell `v19`); Browser einmal hart neu laden.
+- Firestore-Sicherheitsregeln regelmässig prüfen: Das Wiki ist öffentlich, der Mitgliederbereich nicht.

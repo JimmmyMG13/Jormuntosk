@@ -4,7 +4,7 @@
 // Anfragen, Aktivitätsprotokoll etc.) werden NIE gecacht, sondern laufen immer
 // live über das Netz — sonst würden veraltete Vereinsdaten angezeigt.
 
-const CACHE_NAME = "jormuntosk-shell-v18";
+const CACHE_NAME = "jormuntosk-shell-v19";
 
 const APP_SHELL = [
   "uebersicht.html",
@@ -64,7 +64,7 @@ self.addEventListener("fetch", (event) => {
 
   // Handwerker-Wiki (Ordner wiki/): nicht vorab gecacht (grosse Dateien), aber
   // beim ersten Aufruf zur Offline-Nutzung im Cache abgelegt.
-  const isWikiFile = url.pathname.includes("/wiki/") && url.pathname.endsWith(".html");
+  const isWikiFile = url.pathname.includes("/wiki/") && /\.(html|js|css|jpg)$/.test(url.pathname);
   const isAppShellFile = isWikiFile || APP_SHELL.some((f) => url.pathname.endsWith(f));
   if (!isAppShellFile) return;
 
