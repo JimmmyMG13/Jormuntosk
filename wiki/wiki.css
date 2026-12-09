@@ -83,3 +83,4 @@ html.wk-rag .wk-egg-note{background:rgba(200,50,28,.14);border-color:#c8321c}
 @keyframes wk-look{0%,35%{transform:translateX(0)}45%,60%{transform:translateX(-7px)}70%,85%{transform:translateX(7px)}100%{transform:translateX(0)}}
 @media (prefers-reduced-motion:reduce){.wk-eye,.wk-eye svg,.wk-eye-i{animation:none}}
 @media print{.wk-eye,.wk-egg-note{display:none!important}}
+.wk-egg-note span{white-space:pre-line}

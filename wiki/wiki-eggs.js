@@ -148,9 +148,45 @@
         ["Frag Mimir", "Mimirs Brunnen kennt die Antwort, doch er kostet ein Auge. Odin hat es bezahlt. Für alle anderen gilt: gutes Handwerk, gute Gesellschaft und ein Feuer im Winter.",
          "Ask Mimir", "Mimir's well knows the answer, but it costs an eye. Odin paid it. For everyone else: good craft, good company and a fire in winter."]]
     ];
+    /* Datum (TT.MM.JJJJ ab 1900): Mondphase und Alter in Wikingerzeit */
+    var MONTHS = [["Januar","Hartung"],["Februar","Hornung"],["März","Lenzing"],["April","Ostermond"],["Mai","Wonnemond"],["Juni","Brachet"],["Juli","Heuert"],["August","Ernting"],["September","Scheiding"],["Oktober","Gilbhart"],["November","Nebelung"],["Dezember","Julmond"]];
+    var MONTHS_EN = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    var PHASES = [[1.85,"🌑","Neumond","new moon"],[5.54,"🌒","zunehmende Sichel","waxing crescent"],[9.23,"🌓","erstes Viertel","first quarter"],[12.92,"🌔","zunehmender Mond","waxing gibbous"],[16.61,"🌕","Vollmond","full moon"],[20.30,"🌖","abnehmender Mond","waning gibbous"],[23.99,"🌗","letztes Viertel","last quarter"],[27.68,"🌘","abnehmende Sichel","waning crescent"],[99,"🌑","Neumond","new moon"]];
+    var SYN = 29.530588853;
+    var fmt = function(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u2019"); };
+    var dateNote = function(v){
+      var m = /^\s*(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})\s*$/.exec(v); if(!m) return null;
+      var d = +m[1], mo = +m[2], y = +m[3];
+      if(y < 1900 || y > 2200) return null;
+      var t = Date.UTC(y, mo - 1, d, 12);
+      var chk = new Date(t); if(chk.getUTCFullYear() !== y || chk.getUTCMonth() !== mo - 1 || chk.getUTCDate() !== d) return null;
+      var en = !de();
+      /* Mondalter nach mittlerem Mondmonat (Neumond 6.1.2000 18:14 UT), Genauigkeit etwa ± 1 Tag */
+      var jd = t / 86400000 + 2440587.5, age = (((jd - 2451550.1) % SYN) + SYN) % SYN, lit = Math.round((1 - Math.cos(2 * Math.PI * age / SYN)) / 2 * 100), ph;
+      for(var i = 0; i < PHASES.length; i++) if(age < PHASES[i][0]){ ph = PHASES[i]; break; }
+      var moon = ph[1] + " " + (en ? ph[3] : ph[2]) + " (" + lit + " %)";
+      var now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 12), days = Math.round((today - t) / 86400000);
+      var title = en ? (MONTHS_EN[mo - 1] + " " + d + ", " + y) : (d + ". " + MONTHS[mo - 1][0] + " " + y + " (" + MONTHS[mo - 1][1] + ")");
+      var head = en ? ["Moon and age: ", ""] : ["Mond und Alter: ", ""];
+      var body;
+      if(days < 0){
+        body = en ? "This day lies " + fmt(-days) + " nights ahead: the Norns have not woven it yet." : "Dieser Tag liegt noch " + fmt(-days) + " Nächte in der Zukunft: Die Nornen haben ihn noch nicht gewoben.";
+      } else if(days === 0){
+        body = en ? "Born today: welcome to Midgard!" : "Heute geboren: willkommen in Midgard!";
+      } else {
+        var ny = now.getFullYear() - y, nm = now.getMonth() - (mo - 1), nd = now.getDate() - d;
+        if(nd < 0){ nm--; nd += new Date(now.getFullYear(), now.getMonth(), 0).getDate(); }
+        if(nm < 0){ ny--; nm += 12; }
+        var rank = ny < 7 ? ["barn", "Kind", "child"] : ny < 16 ? ["sveinn / mær", "Junge oder Mädchen, noch in der Lehre", "lad or maiden, still learning"] : ny < 40 ? ["drengr", "tapfer und in der Blüte der Kraft", "valiant and in your prime"] : ny < 60 ? ["bóndi / húsfreyja", "erfahrene Hand mit eigenem Hof", "seasoned hand with a farm of your own"] : ["gamall", "Ehrwürdiger Ältester, dessen Rat man am Feuer sucht", "honoured elder whose counsel is sought by the fire"];
+        body = en
+          ? "Age in Viking terms: " + ny + " winters, " + nm + " moons and " + nd + " days, that is " + fmt(days) + " nights. Rank around the fire: " + rank[0] + " (" + rank[2] + ")."
+          : "Alter in Wikingerzeit: " + ny + " Winter, " + nm + " Monde und " + nd + " Tage, das sind " + fmt(days) + " Nächte. Rang am Feuer: " + rank[0] + " (" + rank[1] + ").";
+      }
+      return [head[0] + title, body + "\n" + (en ? "Moon that day: " : "Mond an diesem Tag: ") + moon + (en ? ", approx." : ", ungefähr."), head[0] + title, body + "\n" + (en ? "Moon that day: " : "Mond an diesem Tag: ") + moon + (en ? ", approx." : ", ungefähr.")];
+    };
     q.addEventListener("input", function(){
-      var v = q.value, hit = null;
-      for(var i = 0; i < NOTES.length; i++) if(NOTES[i][0].test(v)){ hit = NOTES[i][1]; break; }
+      var v = q.value, hit = dateNote(v);
+      if(!hit) for(var i = 0; i < NOTES.length; i++) if(NOTES[i][0].test(v)){ hit = NOTES[i][1]; break; }
       if(!hit){ note.hidden = true; return; }
       var en = !de();
       note.innerHTML = "<b></b><span></span>";
