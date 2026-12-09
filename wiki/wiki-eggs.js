@@ -1,0 +1,130 @@
+/* Kleine Überraschungen im Wiki. Wird von wiki.js nach dem Laden nachgeladen, stört nichts und druckt nichts. */
+(function(){
+  var de = function(){ return (document.documentElement.lang || "de").slice(0, 2) !== "en"; };
+  var T = function(a, b){ return de() ? a : b; };
+  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* Gemeinsame Hülle für Effekte und Sprüche */
+  var layer = function(){
+    var l = document.createElement("div"); l.className = "wk-egg"; document.body.appendChild(l); return l;
+  };
+  var toast = function(text, ms){
+    var t = document.createElement("div"); t.className = "wk-egg-toast"; t.setAttribute("role", "status"); t.textContent = text;
+    document.body.appendChild(t); requestAnimationFrame(function(){ t.classList.add("on"); });
+    setTimeout(function(){ t.classList.remove("on"); setTimeout(function(){ t.remove(); }, 400); }, ms || 4500);
+  };
+
+  /* 1. Konami-Code: Raben */
+  var KON = ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"], kp = 0;
+  var ravens = function(){
+    toast(T("Hugin und Munin haben dich gesehen.", "Huginn and Muninn have seen you."), 5000);
+    if(still) return;
+    var l = layer(), n = 9;
+    for(var i = 0; i < n; i++){
+      var r = document.createElement("div"); r.className = "wk-raven";
+      r.innerHTML = '<svg viewBox="0 0 64 40" width="' + (34 + (i % 3) * 12) + '" fill="currentColor"><path d="M2 22c8-2 14-8 20-16 2 6 6 9 12 10 6-2 12-6 18-12-1 8-5 15-12 19 4 0 8-1 12-3-4 6-11 9-19 9l-7 7-2-8C14 28 8 26 2 22z"/></svg>';
+      r.style.top = (6 + Math.random() * 62) + "vh";
+      r.style.animationDuration = (5 + Math.random() * 3) + "s";
+      r.style.animationDelay = (i * 0.35) + "s";
+      l.appendChild(r);
+    }
+    setTimeout(function(){ l.remove(); }, 10500);
+  };
+
+  /* 2. Logo 7x anklicken: Hávamál-Spruch (eigene, kurze Wiedergabe) */
+  var SAYINGS = [
+    ["Vieh stirbt, Sippen sterben, du selbst stirbst wie sie. Doch eines weiss ich, das nie stirbt: das Urteil über jeden Toten.", "Cattle die, kinsmen die, you yourself will die. But one thing I know that never dies: the verdict on each dead man."],
+    ["Ein Gast braucht Wasser, ein Handtuch und freundliches Wort, wenn er ins Haus kommt.", "A guest needs water, a towel and a friendly word when he enters the house."],
+    ["Wer weit gereist ist, weiss, welcher Geist in jedem Mann wohnt.", "He who has travelled far knows what spirit lives in each man."],
+    ["Besser ein kleines Haus als gar keines: Daheim ist man Herr.", "Better a small house than none: at home a man is master."],
+    ["Mit Waffen auf dem Feld gehe keinen Schritt vom Weg: Man weiss nie, wann der Speer nötig wird.", "Do not step a pace from your weapons in the field: you never know when the spear is needed."],
+    ["Ein kluger Mann schweigt meist, und wenn er redet, hat er etwas zu sagen.", "A wise man mostly keeps silent, and when he speaks he has something to say."],
+    ["Der Unkluge liegt wach und grübelt, der Kluge schläft und ist am Morgen frisch.", "The foolish lies awake and broods, the wise sleeps and is fresh by morning."],
+    ["Mit Freunden soll man Geschenke tauschen: Wer gibt, bekommt zurück.", "Exchange gifts with friends: who gives, receives."]
+  ];
+  var sayIdx = -1, spin = function(el){ if(!still && el.animate) el.animate([{transform:"rotate(0)"},{transform:"rotate(720deg)"}], {duration: 1200, easing: "cubic-bezier(.3,.7,.3,1)"}); };
+  var logoClicks = 0, logoTimer = null;
+  document.addEventListener("click", function(e){
+    var img = e.target && e.target.closest && e.target.closest("#wikibar img"); if(!img) return;
+    var a = img.closest("a"); e.preventDefault(); logoClicks++;
+    clearTimeout(logoTimer);
+    if(logoClicks >= 7){
+      logoClicks = 0; spin(img);
+      var k; do { k = Math.floor(Math.random() * SAYINGS.length); } while(k === sayIdx && SAYINGS.length > 1); sayIdx = k;
+      toast("„" + T(SAYINGS[k][0], SAYINGS[k][1]) + "“ (Hávamál)", 8000);
+      return;
+    }
+    /* normaler Link: kurz warten, ob weitere Klicks folgen */
+    logoTimer = setTimeout(function(){ var n = logoClicks; logoClicks = 0; if(n < 7 && a && a.href) location.href = a.href; }, 650);
+  }, true);
+
+  /* 3. Wörter tippen: thor, odin, jormuntosk */
+  var WORDS = {
+    thor: function(){
+      toast(T("Mjölnir trifft!", "Mjölnir strikes!"), 2500);
+      if(still) return;
+      var l = layer(); l.classList.add("wk-flash"); setTimeout(function(){ l.remove(); }, 900);
+      if(document.body.animate) document.body.animate([{transform:"translate(0,0)"},{transform:"translate(-6px,3px)"},{transform:"translate(5px,-4px)"},{transform:"translate(-3px,2px)"},{transform:"translate(0,0)"}], {duration: 420});
+    },
+    odin: function(){
+      toast(T("Allvater sieht mit einem Auge, doch er sieht weit.", "The Allfather sees with one eye, yet sees far."), 3500);
+      if(still) return;
+      var l = layer();
+      for(var i = 0; i < 44; i++){
+        var s = document.createElement("i"); s.className = "wk-spark";
+        s.style.left = (10 + Math.random() * 80) + "vw"; s.style.bottom = "-10px";
+        s.style.animationDuration = (2 + Math.random() * 2.5) + "s"; s.style.animationDelay = (Math.random() * 0.8) + "s";
+        s.style.setProperty("--dx", (Math.random() * 120 - 60) + "px");
+        l.appendChild(s);
+      }
+      setTimeout(function(){ l.remove(); }, 6000);
+    },
+    jormuntosk: function(){
+      toast(T("Die Welt­schlange regt sich.", "The World Serpent stirs."), 3500);
+      if(still) return;
+      var l = layer(); l.classList.add("wk-waves");
+      l.innerHTML = '<svg viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0 60c100-40 200 40 300 0s200-40 300 0 200 40 300 0 200-40 300 0v60H0z"/></svg><svg viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0 70c100 40 200-40 300 0s200 40 300 0 200-40 300 0 200 40 300 0v50H0z"/></svg>';
+      setTimeout(function(){ l.remove(); }, 4200);
+    }
+  };
+  var buf = "", maxW = 10;
+  document.addEventListener("keydown", function(e){
+    var el = e.target, tag = el && el.tagName;
+    if(tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (el && el.isContentEditable)) { buf = ""; kp = 0; return; }
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key;
+    /* Konami */
+    var want = KON[kp];
+    if(k === want || (k.length === 1 && want.length === 1 && k.toLowerCase() === want)){ kp++; if(kp === KON.length){ kp = 0; ravens(); } }
+    else kp = (k === KON[0]) ? 1 : 0;
+    /* Wörter */
+    if(k.length === 1 && /[a-z]/i.test(k)){
+      buf = (buf + k.toLowerCase()).slice(-maxW);
+      for(var w in WORDS){ if(buf.slice(-w.length) === w){ buf = ""; WORDS[w](); break; } }
+    }
+  });
+
+  /* 4. Konsole */
+  try{
+    var art = [
+      "            |    |    |",
+      "           )_)  )_)  )_)",
+      "          )___))___))___)\\",
+      "         )____)____)_____)\\\\",
+      "       _____|____|____|____\\\\\\__",
+      "  ---\\                   /---",
+      "      \\_________________/",
+      "  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
+    ].join("\n");
+    console.log("%c" + art, "color:#7fb069;font-family:monospace");
+    console.log("%cHandwerker-Wiki der Sippe Jörmuntösk", "font:600 14px Georgia;color:#7fb069");
+    console.log(T("Du suchst Fehler? Dann melde sie bei uns: ", "Looking for bugs? Report them to us: ") + new URL("rueckmeldung.html", document.baseURI).href);
+  }catch(e){}
+
+  /* 5. Tab-Titel */
+  var orig = document.title;
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden){ orig = document.title; document.title = T("Die Sippe vermisst dich ᚠ", "The kindred misses you ᚠ"); }
+    else document.title = orig;
+  });
+})();

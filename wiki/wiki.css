@@ -41,3 +41,19 @@ html.wk-light .wk-tour-n,html.wk-light .wk-tour-b button.wk-tour-skip{color:#685
 html.wk-light .wk-tour-b button{background:#efe7d4;border-color:#d3c7b0;color:#2b251b}
 html.wk-light .wk-tour-b button.wk-tour-next{background:#3d7a2c;border-color:#3d7a2c;color:#fff}
 @media print{.wk-tour-block,.wk-tour-hl,.wk-tour-card{display:none!important}}
+.wk-egg{position:fixed;inset:0;z-index:99980;pointer-events:none;overflow:hidden}
+.wk-egg-toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;transition:all .35s ease;z-index:99995;max-width:min(560px,92vw);background:#221d16;color:#ece3d0;border:1px solid #5f8f4e;border-radius:10px;padding:12px 18px;font:italic 17px/1.4 "IM Fell English",Georgia,serif;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45);pointer-events:none}
+.wk-egg-toast.on{opacity:1;transform:translate(-50%,0)}
+.wk-raven{position:absolute;left:-80px;color:#15110c;animation:wk-fly linear forwards}
+html:not(.wk-light) .wk-raven{color:#000;filter:drop-shadow(0 0 3px rgba(127,176,105,.5))}
+@keyframes wk-fly{0%{transform:translate(0,0)}25%{transform:translate(28vw,-24px)}50%{transform:translate(56vw,18px)}75%{transform:translate(84vw,-20px)}100%{transform:translate(calc(100vw + 120px),6px)}}
+.wk-flash{background:#fff;animation:wk-fl .8s ease-out forwards}
+@keyframes wk-fl{0%{opacity:.95}15%{opacity:.1}30%{opacity:.8}100%{opacity:0}}
+.wk-spark{position:absolute;width:5px;height:5px;border-radius:50%;background:#ffb347;box-shadow:0 0 8px 2px rgba(255,150,40,.8);animation:wk-up linear forwards}
+@keyframes wk-up{0%{transform:translate(0,0);opacity:1}100%{transform:translate(var(--dx),-100vh);opacity:0}}
+.wk-waves svg{position:absolute;left:0;bottom:0;width:100%;height:22vh;animation:wk-wv 4s ease-in-out forwards}
+.wk-waves svg+svg{height:16vh;animation-duration:3.4s}
+.wk-waves path{fill:rgba(95,143,78,.45)}
+.wk-waves svg+svg path{fill:rgba(60,100,70,.55)}
+@keyframes wk-wv{0%{transform:translateY(100%)}25%,70%{transform:translateY(0)}100%{transform:translateY(100%)}}
+@media print{.wk-egg,.wk-egg-toast{display:none!important}}

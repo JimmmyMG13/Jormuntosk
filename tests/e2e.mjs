@@ -114,6 +114,21 @@ console.log(`${Object.keys(exportsTest).length} Werkzeuge mit Exporten geprüft`
   await ctx.close();
 }
 
+// 5. Überraschungen: Konami-Code, Logo-Klicks, Wort-Eingabe
+{
+  const { ctx, page, errs } = await newPage();
+  await page.goto(`${base}/wiki/masse.html`);
+  await page.waitForTimeout(2000);
+  for (const k of ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"]) await page.keyboard.press(k);
+  await page.waitForTimeout(500);
+  check((await page.locator(".wk-raven").count()) > 0, "Konami-Code: keine Raben");
+  await page.keyboard.type("thor");
+  await page.waitForTimeout(200);
+  check((await page.locator(".wk-flash").count()) === 1, "Wort «thor»: kein Blitz");
+  errs.forEach((e) => check(false, `Überraschungen: ${e}`));
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 if (failures.length) { console.error(`\n${failures.length} Fehler`); process.exit(1); }
