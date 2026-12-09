@@ -79,14 +79,19 @@ mark{background:rgba(127,176,105,.35);color:inherit;border-radius:2px}
 footer{border-top:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:13px;padding:14px 20px;text-align:center}
 footer a{color:var(--accent2)}
 @media (max-width:720px){ .hero{grid-template-columns:1fr;text-align:center;justify-items:center} .hero h1{font-size:34px} .about{grid-template-columns:1fr} .guide{grid-template-columns:1fr} }
+.tourhint{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:12px 16px;margin:0 0 16px}
+.tourhint[hidden]{display:none}
+.tourhint-b{display:flex;gap:8px}
+.tourhint .btn{margin:0;min-height:38px;padding:6px 14px;font-size:15px}
+.helpbox{margin-top:20px}
 </style>
 </head>
 <body>
 <!--WIKI-START-->
-<link rel="stylesheet" href="wiki.css?v=26">
+<link rel="stylesheet" href="wiki.css?v=27">
 <style>#wikiHome{visibility:hidden}</style>
 <nav id="wikibar" data-tool="portal"><a id="wikiHome" href="index.html"><img src="wiki-logo.jpg" alt=""><span id="wikiHomeT">← Handwerker-Wiki</span></a><a id="wikiPortal" href="../uebersicht.html"><span id="wikiPortalT">Vereinsportal</span></a><span class="sp"></span><a id="wikiFb" href="rueckmeldung.html"><span id="wikiFbT">Rückmeldung</span></a></nav>
-<script src="wiki.js?v=26"></script>
+<script src="wiki.js?v=27"></script>
 <!--WIKI-END-->
 
 
@@ -143,6 +148,10 @@ footer a{color:var(--accent2)}
 </section>
 <div class="knot"></div>
 <main class="wrap">
+  <div class="tourhint" id="tourHint" hidden>
+    <span><span class="wk-de"><b>Neu hier?</b> Der Rundgang zeigt in einer Minute, wie das Wiki funktioniert.</span><span class="wk-en"><b>New here?</b> A one-minute tour shows how the wiki works.</span></span>
+    <span class="tourhint-b"><button class="btn" id="tourHintGo"><span class="wk-de">Rundgang starten</span><span class="wk-en">Start the tour</span></button><button class="btn ghost" id="tourHintNo"><span class="wk-de">Später</span><span class="wk-en">Later</span></button></span>
+  </div>
   <div class="bar">
     <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a89a80" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="q" autocomplete="off"></label>
     <div class="chips" id="cats"></div>
@@ -152,6 +161,11 @@ footer a{color:var(--accent2)}
   <div class="guide">
     <div><h2 data-i18n="guideH"></h2><p data-i18n="guideP"></p></div>
     <a class="btn" id="guideLink" data-i18n="guideBtn"></a>
+  </div>
+  <div class="guide helpbox" id="helpBox">
+    <div><h2><span class="wk-de">So nutzt du das Wiki</span><span class="wk-en">How to use the wiki</span></h2>
+      <p><span class="wk-de"><b>1. Suchen und öffnen:</b> Oben suchen oder eine Kachel wählen. <b>2. Einstellen und mitnehmen:</b> Links einstellen, in der Mitte das Ergebnis ansehen, dann über die Export-Knöpfe als PDF, Bild oder Liste mitnehmen. <b>3. Hilfe:</b> Der Knopf «Hilfe» oben führt auf jeder Seite durch die wichtigsten Teile.</span><span class="wk-en"><b>1. Search and open:</b> Search at the top or pick a tile. <b>2. Set up and take along:</b> Adjust on the left, see the result in the middle, then take it along as PDF, image or list with the export buttons. <b>3. Help:</b> The “Help” button at the top gives a tour of the main parts on every page.</span></p></div>
+    <button class="btn" id="tourBtn"><span class="wk-de">Rundgang starten</span><span class="wk-en">Start the tour</span></button>
   </div>
   <div class="about">
     <div><b data-i18n="a1h"></b><span data-i18n="a1"></span></div>
@@ -384,6 +398,17 @@ function hitsRender(){
 $("#q").addEventListener("input", e=>{ st.q = e.target.value; openGroups = {}; render(); });
 document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{ st.lang = b.dataset.lang; render(); save(); });
 render();
+</script>
+<script>
+/* Rundgang: Hinweis beim ersten Besuch, Knöpfe */
+(function(){
+  var seen = false; try{ seen = !!(localStorage.getItem("wiki-tour-seen") || localStorage.getItem("wiki-tour-hint-no")); }catch(e){}
+  var hint = document.getElementById("tourHint"); if(hint && !seen) hint.hidden = false;
+  var go = function(){ if(hint) hint.hidden = true; if(window.WIKI && WIKI.startTour) WIKI.startTour(); };
+  document.getElementById("tourBtn").onclick = go;
+  document.getElementById("tourHintGo").onclick = go;
+  document.getElementById("tourHintNo").onclick = function(){ hint.hidden = true; try{ localStorage.setItem("wiki-tour-hint-no", "1"); }catch(e){} };
+})();
 </script>
 </body>
 </html>

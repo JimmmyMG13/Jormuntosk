@@ -50,9 +50,9 @@ footer{border-top:1px solid var(--line);background:var(--panel);color:var(--mute
 </head>
 <body>
 <!--WIKI-START-->
-<link rel="stylesheet" href="wiki.css?v=26">
+<link rel="stylesheet" href="wiki.css?v=27">
 <nav id="wikibar" data-gl="off" data-tool=""><a id="wikiHome" href="index.html"><img src="wiki-logo.jpg" alt=""><span id="wikiHomeT">← Handwerker-Wiki</span></a><a id="wikiPortal" href="../uebersicht.html"><span id="wikiPortalT">Vereinsportal</span></a><span class="sp"></span><a id="wikiFb" href="rueckmeldung.html"><span id="wikiFbT">Rückmeldung</span></a></nav>
-<script src="wiki.js?v=26"></script>
+<script src="wiki.js?v=27"></script>
 <!--WIKI-END-->
 
 
@@ -76,11 +76,19 @@ footer{border-top:1px solid var(--line);background:var(--panel);color:var(--mute
     <input id="name" maxlength="80" autocomplete="name">
     <label for="contact"><span data-i18n="contactL"></span> <small data-i18n="optional"></small></label>
     <input id="contact" maxlength="120" autocomplete="email">
+    <input id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+    <p class="priv" data-i18n="privacy" style="color:var(--muted);font-size:13px;margin:14px 0 0"></p>
     <button class="btn" type="submit" data-i18n="send"></button>
     <div class="err" id="err"></div>
   </form>
+  <section class="out" id="done" hidden>
+    <h2 data-i18n="doneH"></h2>
+    <p data-i18n="doneP"></p>
+    <div class="row"><button class="btn ghost" type="button" id="again2" data-i18n="again"></button></div>
+  </section>
   <section class="out" id="out" hidden>
     <h2 data-i18n="outH"></h2>
+    <p data-i18n="failP" style="margin:0 0 6px"></p>
     <ol>
       <li data-i18n="step1"></li>
       <li><span data-i18n="step2"></span> <span class="addr" id="addr"></span></li>
@@ -101,24 +109,30 @@ footer{border-top:1px solid var(--line);background:var(--panel);color:var(--mute
 const ADDR = "jormuntosk@gmail.com";
 const I18N = {
  de:{
-  title:"Rückmeldung zum Handwerker-Wiki", lead:"Fehler entdeckt, eine Idee oder eine Frage? Schreib es hier auf – die Nachricht geht an den Vorstand der Sippe.",
+  title:"Rückmeldung zum Handwerker-Wiki", lead:"Fehler entdeckt, eine Idee oder eine Frage? Schreib es hier auf – die Nachricht landet direkt beim Vorstand der Sippe.",
   toolL:"Welches Werkzeug?", typeL:"Worum geht es?", textL:"Deine Nachricht", textHint:"– was ist passiert, was hast du erwartet?", nameL:"Dein Name", contactL:"E-Mail oder Telefon für Rückfragen", optional:"(freiwillig)",
   types:{bug:"Fehler", content:"Inhalt stimmt nicht", wish:"Wunsch / Idee", question:"Frage", praise:"Lob"},
-  general:"Allgemein / ganzes Wiki", send:"Nachricht vorbereiten", errText:"Bitte schreib eine kurze Nachricht.",
+  general:"Allgemein / ganzes Wiki", send:"Absenden", errText:"Bitte schreib eine kurze Nachricht.",
   outH:"Fast fertig", step1:"Den Text unten kopieren oder direkt das E-Mail-Programm öffnen.", step2:"Senden an:",
   copy:"Text kopieren", mail:"E-Mail öffnen", again:"Neue Rückmeldung", copied:"Kopiert – jetzt in eine E-Mail einfügen.", copyFail:"Kopieren nicht möglich – bitte den Text markieren.",
-  note:"Hier wird nichts gespeichert oder automatisch verschickt. Die Nachricht geht erst weg, wenn du sie selbst sendest.",
+  note:"Die Nachricht geht erst weg, wenn du sie selbst sendest.", sending:"Wird gesendet …", wait:"Bitte einen Moment warten, bevor du eine weitere Rückmeldung sendest.",
+  doneH:"Danke!", doneP:"Deine Rückmeldung ist angekommen und liegt jetzt beim Vorstand der Sippe.",
+  failP:"Das direkte Senden hat nicht geklappt (keine Verbindung?). Du kannst die Nachricht stattdessen per E-Mail schicken:",
+  privacy:"Mitgesendet werden: dein Text, Werkzeug, Art der Meldung, Sprache, die zuletzt besuchte Wiki-Seite, Browser-Typ und Fenstergrösse. Name und Kontakt nur, wenn du sie angibst.",
   subj:"Handwerker-Wiki: {type} – {tool}", lTool:"Werkzeug", lType:"Art", lName:"Name", lContact:"Kontakt", lLang:"Sprache",
   footer:"Handwerker-Wiki der Sippe Jörmuntösk · 5024 Küttigen"
  },
  en:{
-  title:"Feedback on the Craft Wiki", lead:"Found a mistake, have an idea or a question? Write it here – the message goes to the board of the kindred.",
+  title:"Feedback on the Craft Wiki", lead:"Found a mistake, have an idea or a question? Write it here – the message goes straight to the board of the kindred.",
   toolL:"Which tool?", typeL:"What is it about?", textL:"Your message", textHint:"– what happened, what did you expect?", nameL:"Your name", contactL:"Email or phone for questions", optional:"(optional)",
   types:{bug:"Bug", content:"Content is wrong", wish:"Wish / idea", question:"Question", praise:"Praise"},
-  general:"General / whole wiki", send:"Prepare message", errText:"Please write a short message.",
+  general:"General / whole wiki", send:"Send", errText:"Please write a short message.",
   outH:"Almost done", step1:"Copy the text below or open your email program directly.", step2:"Send to:",
   copy:"Copy text", mail:"Open email", again:"New feedback", copied:"Copied – now paste it into an email.", copyFail:"Copy not possible – please select the text.",
-  note:"Nothing is stored or sent automatically here. The message only goes out when you send it yourself.",
+  note:"The message only goes out when you send it yourself.", sending:"Sending …", wait:"Please wait a moment before sending another message.",
+  doneH:"Thank you!", doneP:"Your feedback has arrived and is now with the board of the kindred.",
+  failP:"Sending directly did not work (no connection?). You can send the message by email instead:",
+  privacy:"Sent along: your text, tool, type of message, language, the wiki page you visited last, browser type and window size. Name and contact only if you enter them.",
   subj:"Craft Wiki: {type} – {tool}", lTool:"Tool", lType:"Type", lName:"Name", lContact:"Contact", lLang:"Language",
   footer:"Craft Wiki of the Jörmuntösk kindred · 5024 Küttigen"
  }
@@ -128,7 +142,7 @@ const TOOLS = [
  ["brettchen","Brettchenweben-Musterdesigner","Tablet-Weaving Pattern Designer"],["schnitzen","Löffel- und Schalenschnitzer","Spoon and Bowl Carver"],["ornament","Ornamentstil-Lexikon","Ornament Style Lexicon"],
  ["holz","Holzarten-Lexikon","Wood Species Lexicon"],["lager","Lagerplaner","Camp Planner"],["darst","Darstellungs-Baukasten","Re-enactment Kit Builder"],["masse","Masse und Gewichte","Measures and Weights"],
  ["runen","Runen-Transliterator","Rune Transliterator"],["glossar","Glossar Altnordisch","Old Norse Glossary"],["namen","Namensgenerator","Name Generator"],["zeit","Zeitstrahl der Wikingerzeit","Viking Age Timeline"],
- ["fundorte","Fundort-Karte","Find-Site Map"],["schiffe","Schiffs-Lexikon","Ship Lexicon"],["anleitung","Anleitungen","Guides"],["portal","Startseite","Home page"]
+ ["fundorte","Fundort-Karte","Find-Site Map"],["schiffe","Schiffs-Lexikon","Ship Lexicon"],["fahrten","Karte der Fahrten","Map of Voyages"],["waffen","Schwerter, Speere und Äxte","Swords, Spears and Axes"],["messer","Messer und Sax","Knife and Seax"],["banner","Banner und Zeichen","Banners and Marks"],["netz","Alles verbunden","Everything Connected"],["anleitung","Anleitungen","Guides"],["portal","Startseite","Home page"]
 ];
 const $ = s=>document.querySelector(s);
 let lang = (window.WIKI && WIKI.lang) || "de", type = "bug";
@@ -162,13 +176,44 @@ function build(){
   $("#mail").href = `mailto:${ADDR}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
 }
 $("#tool").onchange = e=>{ tool = e.target.value; };
-$("#f").addEventListener("submit", e=>{
+const FB_CFG = {apiKey:"AIzaSyCyLmY1kfzjbs6iXBnjQd-bkc5iQXFZcDo", authDomain:"jormuntosk-81dad.firebaseapp.com", projectId:"jormuntosk-81dad", storageBucket:"jormuntosk-81dad.firebasestorage.app", messagingSenderId:"63425046416", appId:"1:63425046416:web:3e4d0e77cd35b0257c3515"};
+// Firebase wird erst beim Absenden geladen: Die Seite selbst braucht kein Internet.
+async function saveReport(){
+  const [{initializeApp}, fs] = await Promise.all([
+    import("https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js"),
+    import("https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js")
+  ]);
+  const db = fs.getFirestore(initializeApp(FB_CFG, "wiki-feedback"));
+  let seite = "";
+  try{ const r = new URL(document.referrer); if(r.origin === location.origin && !/rueckmeldung/.test(r.pathname)) seite = r.pathname; }catch(e){}
+  const rep = {
+    tool, werkzeug: tool ? TOOLS.find(x=>x[0]===tool)[1] : "Allgemein", art: type, text: $("#text").value.trim().slice(0,3000),
+    name: $("#name").value.trim().slice(0,80), kontakt: $("#contact").value.trim().slice(0,120), sprache: lang,
+    seite, browser: navigator.userAgent.slice(0,200), fenster: `${innerWidth}×${innerHeight}`,
+    status: "neu", erstelltAm: new Date().toISOString(), quelle: "wiki"
+  };
+  const timeout = new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")), 12000));
+  await Promise.race([fs.addDoc(fs.collection(db, "wiki_rueckmeldungen"), rep), timeout]);
+}
+$("#f").addEventListener("submit", async e=>{
   e.preventDefault();
   if(!$("#text").value.trim()){ $("#err").textContent = t("errText"); $("#text").focus(); return; }
-  $("#err").textContent = ""; $("#out").hidden = false; build(); $("#out").scrollIntoView({behavior:"smooth", block:"start"});
+  if($("#website").value) return; // Honigtopf: Bots füllen das versteckte Feld aus
+  let last = 0; try{ last = +localStorage.getItem("wiki-fb-last") || 0; }catch(e){}
+  if(Date.now() - last < 20000){ $("#err").textContent = t("wait"); return; }
+  const btn = $("#f button[type=submit]"); btn.disabled = true; $("#err").textContent = t("sending");
+  try{
+    await saveReport();
+    try{ localStorage.setItem("wiki-fb-last", String(Date.now())); }catch(e){}
+    $("#err").textContent = ""; $("#out").hidden = true; $("#done").hidden = false; $("#f").hidden = true;
+    $("#done").scrollIntoView({behavior:"smooth", block:"start"});
+  }catch(err){
+    $("#err").textContent = ""; $("#out").hidden = false; build(); $("#out").scrollIntoView({behavior:"smooth", block:"start"});
+  }finally{ btn.disabled = false; }
 });
 $("#copy").onclick = async ()=>{ try{ await navigator.clipboard.writeText($("#msgText").textContent + "\n\n→ " + ADDR); $("#msg").textContent = t("copied"); }catch(e){ $("#msg").textContent = t("copyFail"); } };
-$("#again").onclick = ()=>{ $("#text").value = ""; $("#out").hidden = true; $("#msg").textContent = ""; $("#text").focus(); };
+const again = ()=>{ $("#text").value = ""; $("#out").hidden = true; $("#done").hidden = true; $("#f").hidden = false; $("#msg").textContent = ""; $("#text").focus(); };
+$("#again").onclick = again; $("#again2").onclick = again;
 document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{ lang = b.dataset.lang; try{ localStorage.setItem("jormuntosk-feedback-lang", lang); }catch(e){} render(); });
 render();
 }

@@ -579,6 +579,24 @@ export function ideeStatusLabel(status){
 }
 
 // =========================================================
+// Wiki-Rückmeldungen
+// Besucher des öffentlichen Handwerker-Wikis melden Fehler, Wünsche und
+// Fragen über wiki/rueckmeldung.html. Die Meldungen landen in der
+// Collection "wiki_rueckmeldungen" und erscheinen im Admin-Bereich im Tab
+// "Wiki-Rückmeldungen". Öffentlich ist nur das Anlegen erlaubt.
+// =========================================================
+
+export const COL_WIKI_FEEDBACK = "wiki_rueckmeldungen";
+
+export const WIKI_FEEDBACK_STATUS = ["neu", "in_bearbeitung", "erledigt", "verworfen"];
+export const WIKI_FEEDBACK_ARTEN = { bug: "🐞 Fehler", content: "📖 Inhalt stimmt nicht", wish: "💡 Wunsch / Idee", question: "❓ Frage", praise: "👍 Lob" };
+
+export function wikiFeedbackStatusLabel(status){
+  const labels = { neu: "🆕 Neu", in_bearbeitung: "🔧 In Bearbeitung", erledigt: "✅ Erledigt", verworfen: "❌ Verworfen" };
+  return labels[status] || status;
+}
+
+// =========================================================
 // 9-Jahres-Tierkreis
 // Gemäss Konzeptdokument "9-Jahres-Tierkreis": Zyklus beginnt am
 // 21.12.2025 (Wintersonnenwende) mit dem Eichhörnchen und schliesst sich

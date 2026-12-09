@@ -94,6 +94,26 @@ for (const [name, ids] of Object.entries(exportsTest)) {
 }
 console.log(`${Object.keys(exportsTest).length} Werkzeuge mit Exporten geprüft`);
 
+// 4. Rundgang und Rückmeldung (ohne Internet)
+{
+  const { ctx, page, errs } = await newPage();
+  await page.goto(`${base}/wiki/schnittmuster.html`);
+  await page.waitForTimeout(800);
+  await page.click("#wikiHelp");
+  await page.waitForSelector(".wk-tour-card", { timeout: 5000 }).catch(() => {});
+  check((await page.locator(".wk-tour-card").count()) === 1, "Rundgang startet nicht");
+  for (let i = 0; i < 20 && (await page.locator(".wk-tour-card").count()); i++) await page.click(".wk-tour-next");
+  check((await page.locator(".wk-tour-card").count()) === 0, "Rundgang endet nicht");
+  await page.goto(`${base}/wiki/rueckmeldung.html#runen`);
+  await page.waitForTimeout(500);
+  await page.fill("#text", "Test");
+  await page.click("button[type=submit]");
+  await page.waitForTimeout(1500);
+  check(await page.evaluate(() => !document.getElementById("out").hidden || !document.getElementById("done").hidden), "Rückmeldung zeigt weder Erfolg noch E-Mail-Ausweg");
+  errs.forEach((e) => check(false, `Rundgang/Rückmeldung: ${e}`));
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 if (failures.length) { console.error(`\n${failures.length} Fehler`); process.exit(1); }

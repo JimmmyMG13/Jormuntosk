@@ -22,3 +22,22 @@ html.wk-light .wk-pop{background:#fffaf0;color:#2b251b;border-color:#3d7a2c;box-
 html.wk-light .wk-pop .w{color:#2b251b}
 html.wk-light .wk-pop .p,html.wk-light .wk-pop a{color:#2f6a22}
 html[lang=en] .wk-de,html:not([lang=en]) .wk-en{display:none}
+.wk-tour-block{position:fixed;inset:0;z-index:99990;background:transparent}
+.wk-tour-hl{position:fixed;z-index:99991;border:2px solid #7fb069;border-radius:8px;box-shadow:0 0 0 9999px rgba(10,8,5,.68);pointer-events:none;transition:all .18s ease}
+.wk-tour-card{position:fixed;z-index:99992;background:#221d16;color:#ece3d0;border:1px solid #5f8f4e;border-radius:10px;box-shadow:0 12px 36px rgba(0,0,0,.5);padding:14px 16px 12px;font:15px/1.45 "Source Sans 3",system-ui,sans-serif}
+.wk-tour-card h3{margin:2px 0 6px;font:400 22px/1.15 "IM Fell English",Georgia,serif;color:#ece3d0}
+.wk-tour-card p{margin:0 0 12px}
+.wk-tour-n{font-size:12px;color:#a89a80;letter-spacing:.04em;text-transform:uppercase}
+.wk-tour-b{display:flex;align-items:center;gap:8px}
+.wk-tour-sp{flex:1}
+.wk-tour-b button{font:inherit;font-size:14px;cursor:pointer;min-height:34px;padding:0 14px;border-radius:6px;border:1px solid #3d3426;background:#2b251c;color:#ece3d0}
+.wk-tour-b button.wk-tour-next{background:#5f8f4e;border-color:#5f8f4e;color:#fff}
+.wk-tour-b button.wk-tour-skip{background:none;border-color:transparent;color:#a89a80;padding:0 6px}
+.wk-tour-b button:disabled{opacity:.4;cursor:default}
+html.wk-light .wk-tour-hl{box-shadow:0 0 0 9999px rgba(40,30,15,.55);border-color:#3d7a2c}
+html.wk-light .wk-tour-card{background:#fffaf0;color:#2b251b;border-color:#3d7a2c;box-shadow:0 12px 32px rgba(60,40,10,.25)}
+html.wk-light .wk-tour-card h3{color:#2b251b}
+html.wk-light .wk-tour-n,html.wk-light .wk-tour-b button.wk-tour-skip{color:#685c4a}
+html.wk-light .wk-tour-b button{background:#efe7d4;border-color:#d3c7b0;color:#2b251b}
+html.wk-light .wk-tour-b button.wk-tour-next{background:#3d7a2c;border-color:#3d7a2c;color:#fff}
+@media print{.wk-tour-block,.wk-tour-hl,.wk-tour-card{display:none!important}}

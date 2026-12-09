@@ -185,6 +185,7 @@
       <button data-mod="mitglieder">Mitglieder &amp; Verwaltungsrechte</button>
       <button data-mod="anfragen">Anfragen <span id="anfragenBadge" class="badge-count" style="display:none;"></span></button>
       <button data-mod="ideen">Ideen-Board</button>
+      <button data-mod="wikifeedback">Wiki-Rückmeldungen <span id="wikiFbBadge" class="badge-count" style="display:none;"></span></button>
       <button id="checkinNavBtn">Check-in 📷</button>
       <button data-mod="einstellungen">Einstellungen</button>
       <button data-mod="protokoll">Protokoll</button>
@@ -202,7 +203,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script type="module">
-import { db, sha256, generateSalt, hashPassword, verifyPassword, loginGesperrtInfo, initTheme, genCode, escapeHtml, todayStr, addDays, formatDate, timeDiffHours, applyBranding, logActivity, fileToLimitedDataUrl, abzeichenNachKategorie, mitgliedHatAbzeichen, ABZEICHEN_KATALOG, COL_ANFRAGEN, ANFRAGE_KATEGORIEN, ANFRAGE_STATUS, anfrageStatusLabel, COL_RUNNER_HIGHSCORES, COL_DRACHENSCHIFF_HIGHSCORES, COL_RUNENSPIEL_HIGHSCORES, COL_SYMBOLZUORDNUNG_HIGHSCORES, COL_LANDNAHME_HIGHSCORES, COL_KARTENERKUNDUNG_HIGHSCORES, COL_YGGDRASIL_HIGHSCORES, COL_RUNENMAUER_HIGHSCORES, COL_MIDGARDSCHLANGE_HIGHSCORES, COL_RUNENVERSCHMELZUNG_HIGHSCORES, COL_DRACHENFLUG_HIGHSCORES, COL_FAFNIRSHORT_HIGHSCORES, COL_BRAUKELLER_HIGHSCORES, COL_IDEEN, IDEEN_STATUS, ideeStatusLabel } from "./common.js";
+import { db, sha256, generateSalt, hashPassword, verifyPassword, loginGesperrtInfo, initTheme, genCode, escapeHtml, todayStr, addDays, formatDate, timeDiffHours, applyBranding, logActivity, fileToLimitedDataUrl, abzeichenNachKategorie, mitgliedHatAbzeichen, ABZEICHEN_KATALOG, COL_ANFRAGEN, ANFRAGE_KATEGORIEN, ANFRAGE_STATUS, anfrageStatusLabel, COL_RUNNER_HIGHSCORES, COL_DRACHENSCHIFF_HIGHSCORES, COL_RUNENSPIEL_HIGHSCORES, COL_SYMBOLZUORDNUNG_HIGHSCORES, COL_LANDNAHME_HIGHSCORES, COL_KARTENERKUNDUNG_HIGHSCORES, COL_YGGDRASIL_HIGHSCORES, COL_RUNENMAUER_HIGHSCORES, COL_MIDGARDSCHLANGE_HIGHSCORES, COL_RUNENVERSCHMELZUNG_HIGHSCORES, COL_DRACHENFLUG_HIGHSCORES, COL_FAFNIRSHORT_HIGHSCORES, COL_BRAUKELLER_HIGHSCORES, COL_IDEEN, IDEEN_STATUS, ideeStatusLabel, COL_WIKI_FEEDBACK, WIKI_FEEDBACK_STATUS, WIKI_FEEDBACK_ARTEN, wikiFeedbackStatusLabel } from "./common.js";
 import {
   collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
@@ -374,6 +375,12 @@ function enterShell(){
     if (snap.size > 0){ badge.textContent = snap.size; badge.style.display = "inline-block"; }
     else { badge.style.display = "none"; }
   });
+  onSnapshot(query(collection(db, COL_WIKI_FEEDBACK), where("status", "==", "neu")), snap => {
+    const badge = document.getElementById("wikiFbBadge");
+    if (!badge) return;
+    if (snap.size > 0){ badge.textContent = snap.size; badge.style.display = "inline-block"; }
+    else { badge.style.display = "none"; }
+  }, () => {});
 }
 
 // ---------- Sidebar navigation ----------
@@ -394,8 +401,109 @@ function loadModule(mod){
   if (mod === "mitglieder") renderMitgliederModule(container);
   if (mod === "anfragen") renderAnfragenModule(container);
   if (mod === "ideen") renderIdeenModule(container);
+  if (mod === "wikifeedback") renderWikiFeedbackModule(container);
   if (mod === "einstellungen") renderEinstellungenModule(container);
   if (mod === "protokoll") renderProtokollModule(container);
+}
+
+/* =========================================================
+   MODUL: WIKI-RÜCKMELDUNGEN
+   Meldungen aus wiki/rueckmeldung.html (öffentlich, ohne Anmeldung)
+   ========================================================= */
+function renderWikiFeedbackModule(container){
+  container.innerHTML = `
+    <div class="toolbar">
+      <h1 style="margin:0;">Wiki-Rückmeldungen</h1>
+      <select id="wfStatus">
+        <option value="alle">Alle Status</option>
+        ${WIKI_FEEDBACK_STATUS.map(s => `<option value="${s}">${wikiFeedbackStatusLabel(s)}</option>`).join("")}
+      </select>
+      <select id="wfArt">
+        <option value="alle">Alle Arten</option>
+        ${Object.entries(WIKI_FEEDBACK_ARTEN).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}
+      </select>
+    </div>
+    <div class="card pad" id="wfList"></div>
+  `;
+  const statusEl = document.getElementById("wfStatus"), artEl = document.getElementById("wfArt");
+  let alle = [];
+  function render(){
+    const el = document.getElementById("wfList");
+    if (!el) return;
+    const rows = alle.filter(r => (statusEl.value === "alle" || (r.status || "neu") === statusEl.value) && (artEl.value === "alle" || r.art === artEl.value));
+    if (rows.length === 0){
+      el.innerHTML = `<p style="color:var(--text-muted);font-size:13px;">Keine Rückmeldungen vorhanden.</p>`;
+      return;
+    }
+    el.innerHTML = rows.map(r => {
+      const vorschau = (r.text || "").replace(/\s+/g, " ").slice(0, 110) + ((r.text || "").length > 110 ? "…" : "");
+      return `
+      <div class="list-item">
+        <span>
+          <b>${escapeHtml(WIKI_FEEDBACK_ARTEN[r.art] || r.art || "")}</b>
+          <span style="color:var(--text-muted);"> — ${escapeHtml(r.werkzeug || "Allgemein")} · ${r.erstelltAm ? new Date(r.erstelltAm).toLocaleString("de-CH") : ""}${r.name ? " · " + escapeHtml(r.name) : ""}</span>
+          <br><span style="font-size:13px;">${escapeHtml(vorschau)}</span>
+          <br><span style="display:inline-block;margin-top:4px;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);">${wikiFeedbackStatusLabel(r.status || "neu")}</span>
+        </span>
+        <span><button class="btn secondary small" data-open="${r.id}">Öffnen</button></span>
+      </div>`;
+    }).join("");
+    el.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => openWikiFeedbackModal(alle.find(r => r.id === b.dataset.open))));
+  }
+  statusEl.addEventListener("change", render);
+  artEl.addEventListener("change", render);
+  onSnapshot(query(collection(db, COL_WIKI_FEEDBACK), orderBy("erstelltAm", "desc")), snap => {
+    alle = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    render();
+  }, err => {
+    const el = document.getElementById("wfList");
+    if (el) el.innerHTML = `<p style="color:var(--text-muted);font-size:13px;">Rückmeldungen konnten nicht geladen werden: ${escapeHtml(err.message)}</p>`;
+  });
+}
+
+function openWikiFeedbackModal(r){
+  if (!r) return;
+  const zeile = (label, wert) => wert ? `<div class="field"><label>${label}</label><p style="margin:0;word-break:break-word;">${escapeHtml(wert)}</p></div>` : "";
+  showModal(`
+    <h2>${escapeHtml(WIKI_FEEDBACK_ARTEN[r.art] || r.art || "Rückmeldung")}</h2>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:-8px;">${escapeHtml(r.werkzeug || "Allgemein")} · ${r.erstelltAm ? new Date(r.erstelltAm).toLocaleString("de-CH") : ""}</p>
+    <div class="field"><label>Nachricht</label><p style="white-space:pre-wrap;margin:0;">${escapeHtml(r.text || "")}</p></div>
+    ${zeile("Name", r.name)}${zeile("Kontakt", r.kontakt)}${zeile("Sprache", (r.sprache || "").toUpperCase())}
+    ${zeile("Zuletzt besuchte Seite", r.seite)}${zeile("Browser", r.browser)}${zeile("Fenstergrösse", r.fenster)}
+    <div class="field"><label>Status</label>
+      <select id="wfModalStatus">
+        ${WIKI_FEEDBACK_STATUS.map(s => `<option value="${s}" ${(r.status || "neu") === s ? "selected" : ""}>${wikiFeedbackStatusLabel(s)}</option>`).join("")}
+      </select>
+    </div>
+    <div class="field"><label>Interne Notiz</label>
+      <textarea id="wfModalNotiz" rows="3" placeholder="Nur im Adminbereich sichtbar">${r.notiz ? escapeHtml(r.notiz) : ""}</textarea>
+    </div>
+    <div class="modal-actions">
+      <div><button class="btn danger" id="wfDeleteBtn" style="background:#c83c3c;color:#fff;border:none;">Löschen</button></div>
+      <div class="right">
+        <button class="btn secondary" id="wfCancelBtn">Abbrechen</button>
+        <button class="btn" id="wfSaveBtn">Speichern</button>
+      </div>
+    </div>
+  `);
+  document.getElementById("wfCancelBtn").addEventListener("click", closeModal);
+  document.getElementById("wfDeleteBtn").addEventListener("click", async () => {
+    if (!confirm("Diese Rückmeldung wirklich unwiderruflich löschen?")) return;
+    try {
+      await deleteDoc(doc(db, COL_WIKI_FEEDBACK, r.id));
+      logActivity(currentAdmin.name, `hat eine Wiki-Rückmeldung (${r.werkzeug || "Allgemein"}) gelöscht`);
+      closeModal();
+    } catch (err) { alert("Fehler beim Löschen: " + err.message); }
+  });
+  document.getElementById("wfSaveBtn").addEventListener("click", async () => {
+    const status = document.getElementById("wfModalStatus").value;
+    const notiz = document.getElementById("wfModalNotiz").value.trim();
+    try {
+      await updateDoc(doc(db, COL_WIKI_FEEDBACK, r.id), { status, notiz, bearbeitetVon: currentAdmin.name, bearbeitetAm: new Date().toISOString() });
+      logActivity(currentAdmin.name, `hat eine Wiki-Rückmeldung (${r.werkzeug || "Allgemein"}) auf „${wikiFeedbackStatusLabel(status)}" gesetzt`);
+      closeModal();
+    } catch (err) { alert("Fehler beim Speichern: " + err.message); }
+  });
 }
 
 // ---------- Generic modal helpers ----------
