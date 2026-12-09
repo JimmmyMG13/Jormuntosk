@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Masse und Gewichte – Jörmuntösk</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{
   --bg:#17140f; --panel:#221d16; --panel2:#2b251c; --line:#3d3426;
@@ -78,9 +77,9 @@ footer{padding:10px 18px;border-top:1px solid var(--line);color:var(--muted);fon
 </head>
 <body>
 <!--WIKI-START-->
-<link rel="stylesheet" href="wiki.css?v=25">
+<link rel="stylesheet" href="wiki.css?v=26">
 <nav id="wikibar" data-tool="masse"><a id="wikiHome" href="index.html"><img src="wiki-logo.jpg" alt=""><span id="wikiHomeT">← Handwerker-Wiki</span></a><a id="wikiPortal" href="../uebersicht.html"><span id="wikiPortalT">Vereinsportal</span></a><span class="sp"></span><a id="wikiFb" href="rueckmeldung.html"><span id="wikiFbT">Rückmeldung</span></a></nav>
-<script src="wiki.js?v=25"></script>
+<script src="wiki.js?v=26"></script>
 <!--WIKI-END-->
 
 
@@ -450,7 +449,7 @@ async function offer(filename, data){
 function loadScript(src){ return new Promise((res,rej)=>{ const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 $("#dlRuler").onclick = async ()=>{
   msg(t("working"));
-  try{ if(!window.jspdf) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"); }catch(e){ msg(t("pdfLibFail"), true); return; }
+  try{ if(!window.jspdf) await loadScript("vendor/jspdf.umd.min.js"); }catch(e){ msg(t("pdfLibFail"), true); return; }
   const {jsPDF} = window.jspdf, doc = new jsPDF({unit:"mm", format:"a4", orientation:"portrait"});
   const f = footCm()*10, th = f/12, L = LEN[st.rulerLen]*f, H = 30, M = 14, seg = 232, gap = 8;
   const pTxt = s => String(s).replace(/ǫ/g,"ö").replace(/ð/g,"d").replace(/þ/g,"th");

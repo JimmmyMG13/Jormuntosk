@@ -3,8 +3,8 @@
             P.h2("…"); P.p("…"); P.table(cols, rows); await P.svg(svgString, x, y, w, h); await P.save("datei.pdf"); */
 (function(){
   var W = window.WIKI = window.WIKI || {};
-  var JSPDF = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
-  var SVG2PDF = "https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js";
+  var JSPDF = "vendor/jspdf.umd.min.js";
+  var SVG2PDF = "vendor/svg2pdf.umd.min.js";
   var loadScript = function(src){ return new Promise(function(res, rej){ var s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); };
   var en = function(){ return (document.documentElement.lang || "de").slice(0, 2) === "en"; };
   // Standard-Schriften von jsPDF kennen nur Latin-1: typografische Zeichen ersetzen

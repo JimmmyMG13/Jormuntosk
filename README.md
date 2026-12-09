@@ -14,7 +14,9 @@ Reines HTML/JavaScript (ES-Module) mit Firebase Firestore, als PWA über GitHub 
 | `checkin.html`, `markttagebuch.html`, `ideenboard.html` | Vereins-Tools |
 | `spiele.html`, `spiel-*.html` | Minispiele |
 | `common.js` | Gemeinsame Logik (Firebase, Rollen, Sippenjahr, Jahrtierzeichen) |
-| `scripts/linkcheck.mjs` | Linkcheck (läuft bei jedem Push über `.github/workflows/linkcheck.yml`) |
+| `scripts/linkcheck.mjs` | Prüft lokale Links, Service-Worker-Dateien und dass keine externen Bibliotheken/Schriften geladen werden |
+| `scripts/wiki-data-check.mjs` | Prüft, ob Suchindex und Netz-Graph des Wikis zu den Daten der Seiten passen |
+| `tests/e2e.mjs` | Browser-Test des Wikis (Playwright): Seiten, Sprache/Theme, Popups, alle PDF-Exporte, ohne Internet |
 | `manifest.json`, `sw.js`, `icons/` | PWA (Service Worker: Network-first, Cache-Fallback) |
 | `wiki/` | Handwerker-Wiki (siehe unten) |
 
@@ -31,13 +33,13 @@ Eigenständige Seiten ohne Login. Jede Seite bindet die gemeinsamen Teile ein:
 
 Pro Seite wird nur die Leiste (`<nav id="wikibar" data-tool="…">`) im Block `<!--WIKI-START-->…<!--WIKI-END-->` gesetzt. `data-gl="off"` schaltet die Glossar-Hinweise ab (Glossar, Rückmeldung).
 
-Eingebettete Daten, die nach Inhaltsänderungen von Hand nachgeführt werden müssen:
-Suchindex in `wiki/index.html` und Graph in `wiki/netz.html` («Alles verbunden»).
+Eingebettete Daten, die nach Inhaltsänderungen von Hand nachgeführt werden müssen: Suchindex in `wiki/index.html` (`SIDX`) und Graph in `wiki/netz.html` («Alles verbunden»). `scripts/wiki-data-check.mjs` meldet fehlende oder veraltete Einträge, sobald Fundorte, Schiffe, Hölzer, Stile, Fahrten, Zeitstrahl oder Werkzeuge ergänzt werden.
 Das Wiki ist bewusst öffentlich zugänglich (kein Login, von Suchmaschinen indexierbar) und darf deshalb keine Mitgliederdaten enthalten.
 
 ## Betrieb
 
-- Qualität: `node scripts/linkcheck.mjs` prüft lokale Links und JS-Syntax; dasselbe läuft als GitHub Action.
+- Qualität: `node scripts/linkcheck.mjs`, `node scripts/wiki-data-check.mjs` und `tests/e2e.mjs` laufen bei jedem Push als GitHub Action (`.github/workflows/pruefung.yml`). Den Browser-Test lokal: `npm i --no-save playwright && npx playwright install chromium && node tests/e2e.mjs`.
+- Offline: Das Wiki braucht kein Internet. Schriften (`wiki/fonts/`) und PDF-/3D-Bibliotheken (`wiki/vendor/`) liegen im Repo, der Service Worker cacht sie vorab. Seiten werden beim ersten Besuch gecacht.
 - Deployment: GitHub Pages, Branch `main`, Wurzelverzeichnis.
 - Nach Änderungen an gecachten Dateien in `sw.js` `CACHE_NAME` erhöhen (aktuell `v19`); Browser einmal hart neu laden.
 - Firestore-Sicherheitsregeln regelmässig prüfen: Das Wiki ist öffentlich, der Mitgliederbereich nicht.

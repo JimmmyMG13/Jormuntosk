@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anleitungen – Handwerker-Wiki Jörmuntösk</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{
   --green:#2AA329; --green-d:#1f7d1e; --black:#0b0b0a; --panel:#141412; --panel2:#1c1c19; --line:#2c2c27;
@@ -84,9 +83,9 @@ footer img{width:30px;height:30px;border-radius:50%;vertical-align:middle;margin
 </head>
 <body>
 <!--WIKI-START-->
-<link rel="stylesheet" href="wiki.css?v=25">
+<link rel="stylesheet" href="wiki.css?v=26">
 <nav id="wikibar" data-tool="anleitung"><a id="wikiHome" href="index.html"><img src="wiki-logo.jpg" alt=""><span id="wikiHomeT">← Handwerker-Wiki</span></a><a id="wikiPortal" href="../uebersicht.html"><span id="wikiPortalT">Vereinsportal</span></a><span class="sp"></span><a id="wikiFb" href="rueckmeldung.html"><span id="wikiFbT">Rückmeldung</span></a></nav>
-<script src="wiki.js?v=25"></script>
+<script src="wiki.js?v=26"></script>
 <!--WIKI-END-->
 
 
@@ -1146,7 +1145,7 @@ function imgSize(src){ return new Promise(r=>{ const i = new Image(); i.onload =
 async function makePdf(){
   const U = DOC[lang].ui, msg = $("#msg");
   msg.textContent = U.working;
-  try{ if(!window.jspdf) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"); }
+  try{ if(!window.jspdf) await loadScript("vendor/jspdf.umd.min.js"); }
   catch(e){ msg.textContent = U.fail; return; }
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({unit:"mm", format:"a4"});

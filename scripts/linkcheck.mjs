@@ -25,5 +25,25 @@ for (const f of files.filter((x) => /\.(js|mjs)$/.test(x))) {
   try { execFileSync("node", ["--check", f], { stdio: "pipe" }); }
   catch (e) { errors.push(`${path.relative(root, f)}: Syntaxfehler`); }
 }
+
+// Dateien, die der Service Worker vorab cacht, müssen existieren (sonst schlägt die Installation fehl)
+const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+const shell = sw.slice(sw.indexOf("APP_SHELL = ["), sw.indexOf("];", sw.indexOf("APP_SHELL = [")));
+for (const m of shell.matchAll(/"([^"]+)"/g)) {
+  if (!fs.existsSync(path.join(root, m[1]))) errors.push(`sw.js: APP_SHELL-Datei fehlt: ${m[1]}`);
+}
+// url(...) in CSS-Dateien
+for (const f of files.filter((x) => x.endsWith(".css"))) {
+  for (const m of fs.readFileSync(f, "utf8").matchAll(/url\(([^)]+)\)/g)) {
+    const u = m[1].replace(/['"]/g, "");
+    if (/^(https?:|data:)/.test(u)) continue;
+    if (!fs.existsSync(path.resolve(path.dirname(f), u))) errors.push(`${path.relative(root, f)}: fehlende Datei ${u}`);
+  }
+}
+// Keine externen Skripte/Schriften (Offline-Betrieb)
+for (const f of files.filter((x) => x.startsWith(path.join(root, "wiki")) && /\.(html|js)$/.test(x))) {
+  const src = fs.readFileSync(f, "utf8").replace(/data:[a-z/+-]+;base64,[A-Za-z0-9+/=]+/g, "DATA");
+  if (/(?:<script[^>]+src|<link[^>]+href|loadScript\()=?["'(]?\s*["']?https?:\/\/(?:cdn|fonts)/.test(src)) errors.push(`${path.relative(root, f)}: externe Bibliothek/Schrift`);
+}
 if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
 console.log(`OK: ${files.filter((x) => x.endsWith(".html")).length} HTML-Dateien geprüft`);

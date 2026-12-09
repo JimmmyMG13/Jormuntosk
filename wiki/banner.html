@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Banner und Zeichen – Jörmuntösk</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 
 :root{
@@ -110,9 +109,9 @@ select,input[type=text]{width:100%;background:var(--bg);color:var(--text);border
 </head>
 <body>
 <!--WIKI-START-->
-<link rel="stylesheet" href="wiki.css?v=25">
+<link rel="stylesheet" href="wiki.css?v=26">
 <nav id="wikibar" data-tool="banner"><a id="wikiHome" href="index.html"><img src="wiki-logo.jpg" alt=""><span id="wikiHomeT">← Handwerker-Wiki</span></a><a id="wikiPortal" href="../uebersicht.html"><span id="wikiPortalT">Vereinsportal</span></a><span class="sp"></span><a id="wikiFb" href="rueckmeldung.html"><span id="wikiFbT">Rückmeldung</span></a></nav>
-<script src="wiki.js?v=25"></script>
+<script src="wiki.js?v=26"></script>
 <!--WIKI-END-->
 
 
@@ -709,8 +708,8 @@ async function offer(filename, data){
 }
 function loadScript(src){ return new Promise((res,rej)=>{ const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 async function libs(){
-  if(!window.jspdf) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
-  if(!window.jspdf.jsPDF.API.svg) await loadScript("https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js");
+  if(!window.jspdf) await loadScript("vendor/jspdf.umd.min.js");
+  if(!window.jspdf.jsPDF.API.svg) await loadScript("vendor/svg2pdf.umd.min.js");
 }
 const svgEl = (p, w, h) => new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg" width="${w||p.W}" height="${h||p.H}" viewBox="${p.x0} ${p.y0} ${p.W} ${p.H}">${p.inner}</svg>`, "image/svg+xml").documentElement;
 async function place(doc, holder, p, x, y, w, h){ const el = svgEl(p, w, h); holder.innerHTML = ""; holder.appendChild(el); await doc.svg(el, {x, y, width: w, height: h}); }

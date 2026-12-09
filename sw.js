@@ -4,7 +4,7 @@
 // Anfragen, Aktivitätsprotokoll etc.) werden NIE gecacht, sondern laufen immer
 // live über das Netz — sonst würden veraltete Vereinsdaten angezeigt.
 
-const CACHE_NAME = "jormuntosk-shell-v25";
+const CACHE_NAME = "jormuntosk-shell-v26";
 
 const APP_SHELL = [
   "uebersicht.html",
@@ -33,7 +33,24 @@ const APP_SHELL = [
   "common.js",
   "manifest.json",
   "icon-192.png",
-  "icon-512.png"
+  "icon-512.png",
+  "wiki/wiki.js",
+  "wiki/wiki.css",
+  "wiki/wiki-pdf.js",
+  "wiki/wiki-logo.jpg",
+  "wiki/vendor/jspdf.umd.min.js",
+  "wiki/vendor/svg2pdf.umd.min.js",
+  "wiki/fonts/fonts.css",
+  "wiki/fonts/im-fell-english-latin-400-normal.woff2",
+  "wiki/fonts/im-fell-english-latin-400-italic.woff2",
+  "wiki/fonts/im-fell-english-sc-latin-400-normal.woff2",
+  "wiki/fonts/source-sans-3-latin-400-normal.woff2",
+  "wiki/fonts/source-sans-3-latin-600-normal.woff2",
+  "wiki/fonts/source-sans-3-latin-400-italic.woff2",
+  "wiki/fonts/source-sans-3-latin-ext-400-normal.woff2",
+  "wiki/fonts/source-sans-3-latin-ext-600-normal.woff2",
+  "wiki/fonts/source-sans-3-latin-ext-400-italic.woff2",
+  "wiki/fonts/noto-sans-runic-runic-400-normal.woff2",
 ];
 
 self.addEventListener("install", (event) => {
@@ -64,7 +81,7 @@ self.addEventListener("fetch", (event) => {
 
   // Handwerker-Wiki (Ordner wiki/): nicht vorab gecacht (grosse Dateien), aber
   // beim ersten Aufruf zur Offline-Nutzung im Cache abgelegt.
-  const isWikiFile = url.pathname.includes("/wiki/") && /\.(html|js|css|jpg)$/.test(url.pathname);
+  const isWikiFile = url.pathname.includes("/wiki/") && /\.(html|js|css|jpg|woff2)$/.test(url.pathname);
   const isAppShellFile = isWikiFile || APP_SHELL.some((f) => url.pathname.endsWith(f));
   if (!isAppShellFile) return;
 
@@ -76,6 +93,6 @@ self.addEventListener("fetch", (event) => {
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );
 });
