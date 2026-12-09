@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schnittmuster-Generator – Jörmuntösk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#17140f; --panel:#221d16; --panel2:#2b251c; --line:#3d3426;
+  --text:#ece3d0; --muted:#a89a80; --accent:#5f8f4e; --accent2:#7fb069; --err:#f3b2a9; --warn:#d9692b;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.45 "Source Sans 3",system-ui,sans-serif;display:flex;flex-direction:column}
+h1,h2,h3{font-family:"IM Fell English",Georgia,serif;font-weight:400;margin:0}
+header{display:flex;align-items:center;gap:16px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:26px}
+header .sub{color:var(--muted);font-size:13px}
+header .spacer{flex:1}
+.lang button{background:none;border:1px solid var(--line);color:var(--muted);padding:4px 10px;cursor:pointer;font:inherit}
+.lang button:first-child{border-radius:4px 0 0 4px}
+.lang button:last-child{border-radius:0 4px 4px 0;border-left:none}
+.lang button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+main{flex:1;display:grid;grid-template-columns:300px 1fr 330px;min-height:0}
+aside{background:var(--panel);overflow:auto;padding:14px}
+aside.left{border-right:1px solid var(--line)}
+aside.right{border-left:1px solid var(--line)}
+aside h2{font-size:19px;color:var(--accent2);margin:0 0 8px}
+aside h3{font-size:15px;color:var(--muted);margin:16px 0 6px}
+.garments{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.garments button{background:var(--bg);border:1px solid var(--line);color:var(--muted);border-radius:5px;padding:8px 4px;cursor:pointer;font:inherit;font-size:14px}
+.garments button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.row{display:grid;grid-template-columns:1fr 84px;gap:2px 8px;align-items:center;margin:5px 0}
+.row label{font-size:14px}
+.row .hint{grid-column:1 / 3;font-size:12px;color:var(--muted)}
+.num{display:flex;align-items:center;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+.num input{width:100%;border:0;background:transparent;color:var(--text);font:600 14px "Source Sans 3",sans-serif;padding:4px 2px 4px 6px;text-align:right;min-width:0}
+.num input:focus{outline:none}
+.num span{font-size:12px;color:var(--muted);padding:0 6px 0 3px}
+.num:focus-within{border-color:var(--accent)}
+select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:5px 6px;font:inherit;font-size:14px}
+label.c{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;margin:6px 0}
+label.c input{accent-color:var(--accent);width:16px;height:16px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:5px 10px;border-radius:4px;cursor:pointer;font:inherit;font-size:14px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.hint{color:var(--muted);font-size:12.5px}
+.msg{font-size:13px;color:var(--accent2);min-height:18px;margin-top:4px}
+.msg.err{color:var(--err)}
+.stage{overflow:auto;min-width:0;background:#0f0d0a;padding:18px 22px 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:16px}
+.card h2{font-size:21px;color:var(--accent2);margin-bottom:8px}
+.card svg{display:block;max-width:100%;height:auto;margin:0 auto}
+.pieces{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.piece{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px}
+.piece h4{margin:0 0 4px;font:600 14px "Source Sans 3",sans-serif}
+.piece h4 small{color:var(--muted);font-weight:400}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-bottom:8px}
+.stat{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.stat b{font-weight:600;text-align:right}
+.big{color:var(--accent2);font-size:18px}
+table.cut{width:100%;border-collapse:collapse;font-size:13.5px}
+table.cut th,table.cut td{padding:3px 4px;border-bottom:1px solid var(--line);text-align:right}
+table.cut th:first-child,table.cut td:first-child{text-align:left}
+table.cut th{color:var(--muted);font-weight:400;font-size:12.5px}
+ol.steps{margin:4px 0;padding-left:20px;font-size:14px}
+ol.steps li{margin:4px 0}
+.history{font-size:14px;background:rgba(95,143,78,.1);border-left:3px solid var(--accent);padding:6px 10px;border-radius:0 5px 5px 0}
+.warn{background:rgba(217,105,43,.12);border-left:3px solid var(--warn);padding:5px 8px;font-size:13px;border-radius:0 4px 4px 0;margin-top:6px}
+textarea{width:100%;min-height:60px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:6px;font:12px/1.4 ui-monospace,monospace}
+footer{padding:7px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;background:var(--panel)}
+@media (max-width:1100px){
+  html,body{height:auto}
+  main{display:flex;flex-direction:column}
+  .stage{order:1}
+  aside.left{order:2;border:none;border-bottom:1px solid var(--line)}
+  aside.right{order:3;border:none}
+}
+</style>
+</head>
+<body>
+<!--WIKI-START-->
+<style id="wk-css">
+#wikibar{display:flex;align-items:center;gap:14px;padding:5px 18px;background:#0f0d0a;border-bottom:1px solid #3d3426;font:13.5px/1.4 "Source Sans 3",system-ui,sans-serif;position:relative;z-index:20}
+#wikibar a,#wikibar button{color:#a89a80;text-decoration:none;display:inline-flex;align-items:center;gap:7px;min-height:26px;background:none;border:0;font:inherit;cursor:pointer;padding:0}
+#wikibar a:hover,#wikibar button:hover{color:#7fb069}
+#wikibar img{width:20px;height:20px;border-radius:50%}
+#wikibar .sp{flex:1}
+#wikiTheme svg{width:15px;height:15px}
+@media print{#wikibar,.wk-pop{display:none!important}}
+.wk-gl{border-bottom:1px dotted;border-bottom-color:color-mix(in srgb,currentColor 55%,transparent);cursor:help}
+.wk-gl:hover{color:#7fb069}
+.wk-pop{position:fixed;z-index:9999;max-width:300px;min-width:200px;background:#221d16;color:#ece3d0;border:1px solid #5f8f4e;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.45);padding:11px 13px 10px;font:14px/1.4 "Source Sans 3",system-ui,sans-serif;text-align:left}
+.wk-pop .w{font:400 21px/1.15 "IM Fell English",Georgia,serif;color:#ece3d0}
+.wk-pop .p{color:#7fb069;font-size:12.5px;margin:2px 0 6px}
+.wk-pop .m{margin-bottom:8px}
+.wk-pop a{color:#7fb069;font-size:13px;text-decoration:none}
+.wk-pop a:hover{text-decoration:underline}
+.wk-pop .x{position:absolute;top:4px;right:8px;background:none;border:0;color:#a89a80;font-size:18px;cursor:pointer;padding:0 2px}
+html.wk-light #wikibar{background:#e8e0cf;border-bottom-color:#cfc2a6}
+html.wk-light #wikibar a,html.wk-light #wikibar button{color:#5e5242}
+html.wk-light #wikibar a:hover,html.wk-light #wikibar button:hover,html.wk-light .wk-gl:hover{color:#2f6a22}
+html.wk-light .wk-pop{background:#fffaf0;color:#2b251b;border-color:#3d7a2c;box-shadow:0 8px 24px rgba(60,40,10,.18)}
+html.wk-light .wk-pop .w{color:#2b251b}
+html.wk-light .wk-pop .p,html.wk-light .wk-pop a{color:#2f6a22}
+</style>
+<nav id="wikibar" data-tool="schnitt"><a id="wikiHome" href="index.html"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCABgAGADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDLooor5A+FCiis+x1rTr77T9lvIpBbHbKc4C/ieMcHmqUW1dIajJq6WxoUVy2teOdG05GEM322cdI4ORn3boP1rnNNvfEHi2Z5JL8aTpg7xELn2GSC31ziuiGEm488vdXmddPBVJR55+7Hu/8AI9NwfQ/lSV4Hd6he6Zq88cOp3FysMhUSpO4D4PUYNd14U8Tahf2shF9Zu0JUPHf5QjJwCJF4PPHIrWrl84R5k7o3rZZOnHnUro9CorCWw1S71ayvry5itYrcH/R7WR3WXP8AeJAH6Gt2uOcVHrc8+cVG1ncKKKKggKKKjuJo7eCSadwkUal3Y9AB1NG4JX0Ql1cw2lu89zKkUMYyzucAV5VdjS9R1JoPDugvdSStvzNM6oefvbARhevJIqxql1feKtVtoo4ysM+Xs4yytGsY3K8koByG7j0r0LRNJttHs/ItgSzHdLM/Lyt3Zj/nFehG2Ejdu8n0vp8z1I2wMbyd5PpfT52PNNbs9D0e1aHVbW2l1QjiCwkkURf77MxH4Yrm7Hw5rGoJ5lnp1w8Z6MVwD+JxXtNh4c0mxlM0FjEZi24yy5kbJ75bNa3WtFmPIrQV35/5GizV01aCbfd/ov8AgnhT+C/EKddMlP8Ausp/kauQaPLpkJ03UGEF/qjRxBOvlRhgxYnoSSAAM/XFdP4k+IkdrO9vo8KXDIcGeTOzP+yB1+tc5L47vL2MwavY2N7anrGUKEe6sDwfeuuE8TUScopL8TuhPF1YpzgkvxLnh3xC+lLPHYzXksVspeS0vAvKggNsI5RhnOORwa9L0XVbXWbBLuyfdGeGU8Mjd1I7GvNFY3Bjv7WdJ9MmDW8j3MaGa3dkIVZXxllyR8xOCOtN0XWJdBlN5cWQtCJ1t7qGNSqyIykhgp4DLtOCOCDWGIw6qpuK945sThY105RXvf1o/wCvwPW6KZDIk0SSxOHjdQysOhB6Gn1454WwVy3jcz3xstFs5YI5btjK5nbClE52n6nt7V1Ned+LpbaTxNfC7SKRbW0jJEibv3eGLBfRiWQA9a6cJHmqX7HXgoc1W/bUu+EFjsdN1LXprOMTXMxRYbNPlCqduF9AWySenGazP+E81S+M7abaWcMcfaYs7HgnqMAcA89Peux8P2UR8JafaTRo8bWqBlYZU5GTkd+TXn/iDwNqNss95bSWKwhSZEhZowFHU4YnjuRmuulKjUqS9rvfS53UJYerVn7be+l+w+HVtT1S5tNSupirbswIiZii5xkLn5m4J+Y4AGT2FdN9rvl+HV9d3E8s1xJFK6SMMNsZtqnA6fLz+Nchpto1pbWkRBu5JJMbSN0ZHB27SQSvPJwevHTn1C2ltNc0bdHh7S5jKMo6rkYKn0I6fhTxTjDlstE/6Q8a40+W0dE/wXT5ngOm2wvNStbZm2CaVY93pk4zXZXr6UuoalpZsNPtrC0WSITOcXJdQdrg5y2WA4HrXNeINFvNB1FobhGADZimA4cdiD6+3atiK90XxHcxtrrzafqDYV7qIAxynpucH7p9xxXoVHzWmtV5fmepVfPaom3G3T8yx8Kz52sXtlKgktLi1YSoehAIxn8yPxpNYt7nRLe6swq3kVpdHek67wIWQeWcdQOWGRjB+tekeGvD1hoNuy2IZ3kA3zOQWYdunAH0rmPHkP2fxJbakpYCKykkdVOPM2tgKfYl1z7A1wwxKq4h8uz/ADR5sMXGtiXy7P8AFo1fAl4gW+0kFh9iZWjVjkojjOzPfa2RXV15h4AlR/EMF9GGja9SaGeMnIMihXLAnsc5x2OfavT64sZDkq+v9M8/H0+St6/0/wAQrzrxL5Y8S6tFIygSRRyShv4oRC4bHuG2n8vSvRa4Hx4jWutLdRSpBPc2gihkf7u9JA20ntkYHPHbvTwT/eW7orL3+9a7r/Jhc3esy6H4e/sOWZWltVB2RgoXUAYY4PXHfA4PNR3PjiO88OX8LQSwaqkBEilPkByFOPz6EVqeDdRhtzqmmSfuVs5HmjUggCI8nHqA2fwIrm9d1Ow1W7mbS9AvJdRlRo2kBwGDL1ZVzk4IPOCOM11wgpT5ZQ21v+Op2QhGdTklDZ3v666/IzYDmIgworzMpkkC5VHkAI5LbxkEAlcDnHNEE0pMDu0li8sZ3SQTOHd1LYwM4bgDJPr1zT7fSdVsIYm1dZEWNQ8UQQMzFfuhmHXBOQhP5CpJYYUdGmtyGijEURlfLGJlOXIUjgfPx6nrwa7Lp7O5380Xs7+hHY+LJ5IzDema7sjwy3yrMh+pChl+oz9Kb4p0LTm0gaxogaGNXEdxbM27yy3Qqe4PGOxBGPSso6xeOXmtYAttFgdCQo7ZIIx+GKdqF/dXMMVpZR/ub2Nf3Ua5ZiHJx9Q27oOQar2TjJShp3LVFwmpQ93v2+fmeg/CrU5L3QpbWdizWbhUJ/uEZA/Ag1U+IEu3XbOUy+VBZWzPMdobcHYqIwDwS2COeMZPatf4f6DJoOjyG92pdXDCSQZ/1agcAn8ya5DU7iLVdZumu5cxakVW1t14Yqh+Ri3RN2CBwSd3Qda4KajLEynHb+r/AKnmU4xni51IfCv13/Us+DUa48W6dNAAtgLSR4I1HEY+6yn1bceT3yD7D0+uD+GKPdfa79oEggjAtbeJAcIM7m5PJOcZJrvK5sbK9W3Y5Mxletbtp+oVj+KtJ/tfSjFGFNzC4mgLdN69j7HpWxRXLCThJSXQ44TdOSlHdHkkF3N5lxcWFwftVvcCVYLvCGHcWEkTMeCpJHf8Aa7vwo+nyG7eziktLuRt9zZu5/dse4Xpg/3h14qn4r8NLdvcX1jAss8sfl3Fvu2eeuQQQezggYPfFcIlxBDbw3aDUrWfTn+zko6+bGCcruyBkZ3jt2FeraOJh7rt/XX5ntWhjKfuOz/rR+V9v+HR6/fXVraQbr6eCGFjtzMwCk+nPWvLvFt3bafrCpaSWM+l3OWKW2Mx5G1vunGeSRVmXWYtUeyk1Szn1OEgrHcWi4Y4ILJJFyM9M4PIx2pJ4PD2mRGTTp3tNUzvVtRgYMo/2Rs2g5xzg45xSw9H2L967b+7/NCwtD6u/eu2/u/zX3HKX1pNpC/ZdStJHgkImhkUmPdx1BIPUYyCMj2rtPhpphuro63L5UcMCGC3iRs7PUn04J69ck1jahNcak9l/bd5d6mWbbbwW8JhR2P+2yjr6gGpY7gTM1naXOnrYQBnexty8aysBhd8jAbxu2gkt9K6qvNUp8uze52VuepS5Nm930/p/wBM3vFvia3vba8srG5ZbOJQLq5iG4tk4EacgHPOT0wD1rl4/JmutGews57m8kQJbCWQBVKMQC4Uc4xnrjA5pQNSFmYbvT7ea6uJ0SC2Nug3KAxYgJg4GVwc45NeieFtBOnItzerD9uMYjCxLhIE67E/Ekk9zWEpQwsLL/hznnKng6dl+e+n9fkamjaeml6ZBaRnd5Y+Z/77Hlm/Ek1doorx5Nyd2eDKTk+Z7sKKKKQgrJ1bQrXUZTOGktbzbt+0QHDEejDow9jWtRVRm4O8WVCcoO8XY86vPC2uwSy5uRqlnKu14xJ5MgA6Fc8Aj64PIPWslbK/0xEg/srV72MSbx58IxF7x43fN79OOQe3rdFdkcdNK0kn+B3RzGaVpJP8Dye10/WIzcS2kOsXs0wwI7uExxjJ5L7mIY44GPrmtKy8E3dxbSRSw22lxz7fP8uQzOwBztUHhRnB6noK9GopSx038Kt/X3BLMqj+FJf1934GToHh/T9ChKWEOJGGHmfl2+p9PYcVrUUVySk5vmk7s4ZzlN80ndhRRRUkn//Z" alt=""><span id="wikiHomeT">← Handwerker-Wiki</span></a><a id="wikiPortal" href="../uebersicht.html"><span id="wikiPortalT">Vereinsportal</span></a><span class="sp"></span><a id="wikiFb" href="rueckmeldung.html"><span id="wikiFbT">Rückmeldung</span></a></nav><script>(function(){var f=function(){var a=document.getElementById("wikiPortalT");if(a)a.textContent=document.documentElement.lang==="en"?"Club portal":"Vereinsportal"};f();try{new MutationObserver(f).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]})}catch(e){}})();</script>
+<script>
+(function(){
+  var ART = "https://claude.ai/artifact/", LOGO = "data:image/jpeg;base64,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", GLURL = "glossar.html", TOOL = "schnitt";
+  var GL = {"þing":["thing","Thing, Versammlung","thing, assembly","thing","thing"],"alþingi":["althingi","Althing","Althing","AL-thin-gi","AL-thin-gi"],"lǫgsǫgumaðr":["logsogumadr","Gesetzessprecher","lawspeaker","LOG-so-gu-madhr","LAWG-saw-ghu-madhr"],"lǫg":["log","Gesetz, Recht","law","log","lawgh"],"konungr":["konungr","König","king","KO-nungr","KO-nungr"],"jarl":["jarl","Jarl, Fürst","earl, jarl","jarl","yarl"],"hersir":["hersir","Hersir, örtlicher Anführer","local chieftain","HER-sir","HER-sir"],"goði":["godi","Gode, Häuptling und Priester","chieftain-priest","GO-dhi","GO-dhi"],"bóndi":["bondi","freier Bauer, Hausherr","free farmer, householder","BOON-di","BOHN-di"],"karl":["karl","Mann, freier Mann","man, freeman","karl","karl"],"þræll":["thraell","Unfreier, Knecht","thrall, slave","thrääll","thraell"],"ambátt":["ambatt","Magd, unfreie Frau","bondwoman, female slave","AM-baatt","AM-bahtt"],"hirð":["hird","Gefolge des Königs","royal retinue","hirdh","hirdh"],"drengr":["drengr","tapferer junger Mann","valiant young man","drengr","drengr"],"félagi":["felagi","Gefährte, Partner","partner, comrade","FEE-la-gi","FAY-la-ghi"],"víkingr":["vikingr","Wikinger, Seeräuber","Viking, sea raider","WII-kingr","WEE-kingr"],"víking":["viking","Raubfahrt","Viking expedition","WII-king","WEE-king"],"skáld":["skald","Dichter, Skalde","poet, skald","skaald","skahld"],"saga":["saga","Erzählung, Geschichte","saga, story","SA-ga","SA-gha"],"hólmganga":["holmganga","Zweikampf","duel","HOOLM-gan-ga","HOHLM-gan-ga"],"útlagi":["utlagi","Geächteter","outlaw","UUT-la-gi","OOT-la-ghi"],"manngjǫld":["manngjold","Wergeld, Busse für Totschlag","wergild","MANN-gjold","MANN-gyawld"],"fé":["fe","Vieh, Besitz, Geld","cattle, property, money","fee","fay"],"ætt":["aett","Geschlecht, Familie, Sippe","family, lineage, kin","äätt","aett"],"faðir":["fadir","Vater","father","FA-dhir","FA-dhir"],"móðir":["modir","Mutter","mother","MOO-dhir","MOH-dhir"],"sonr":["sonr","Sohn","son","sonr","sonr"],"dóttir":["dottir","Tochter","daughter","DOOT-tir","DOHT-tir"],"bróðir":["brodir","Bruder","brother","BROO-dhir","BROH-dhir"],"systir":["systir","Schwester","sister","SÜ-stir","SÜ-stir"],"maðr":["madr","Mensch, Mann","person, man","madhr","madhr"],"kona":["kona","Frau, Ehefrau","woman, wife","KO-na","KO-na"],"barn":["barn","Kind","child","barn","barn"],"afi":["afi","Grossvater","grandfather","A-wi","A-vi"],"amma":["amma","Grossmutter","grandmother","AM-ma","AM-ma"],"húsfreyja":["husfreyja","Hausherrin","mistress of the house","HUUS-wröj-ja","HOOS-vroy-ya"],"vinr":["vinr","Freund","friend","winr","winr"],"kyrtill":["kyrtill","Tunika, Kittel","tunic","KÜR-till","KÜR-till"],"serkr":["serkr","Hemd","shirt","serkr","serkr"],"brœkr":["broekr","Hose","trousers, breeches","bröökr","bröökr"],"skikkja":["skikkja","Umhang, Mantel","cloak","SKIK-kja","SKIK-kya"],"feldr":["feldr","Umhang (aus Wolle oder Pelz)","cloak (of wool or fur)","feldr","feldr"],"hetta":["hetta","Kapuze","hood","HET-ta","HET-ta"],"skór":["skor","Schuh","shoe","skoor","skohr"],"belti":["belti","Gürtel","belt","BEL-ti","BEL-ti"],"vaðmál":["vadmal","Wollstoff (Köper)","homespun wool cloth","WADH-maal","WADH-mahl"],"lín":["lin","Leinen","linen","liin","leen"],"silki":["silki","Seide","silk","SIL-ki","SIL-ki"],"dúkr":["dukr","Tuch","cloth","duukr","dookr"],"nál":["nal","Nadel","needle","naal","nahl"],"sylgja":["sylgja","Spange, Fibel","brooch, clasp","SÜL-gja","SÜL-ghya"],"hringr":["hringr","Ring","ring","hringr","hringr"],"baugr":["baugr","Armring, Ring","arm ring","baugr","bowghr"],"men":["men","Halsschmuck","necklace","men","men"],"vápn":["vapn","Waffe","weapon","waapn","wahpn"],"sverð":["sverd","Schwert","sword","swerdh","swerdh"],"øx":["ox","Axt","axe","öx","öx"],"spjót":["spjot","Speer","spear","spjoot","spyoht"],"skjǫldr":["skjoldr","Schild","shield","skjoldr","skyawldr"],"hjálmr":["hjalmr","Helm","helmet","hjaalmr","hyahlmr"],"brynja":["brynja","Kettenhemd","mail shirt, byrnie","BRÜ-nja","BRÜ-nya"],"bogi":["bogi","Bogen","bow","BO-gi","BO-ghi"],"ǫr":["or","Pfeil","arrow","or","awr"],"sax":["sax","Hiebmesser, Sax","seax","sax","sax"],"knífr":["knifr","Messer","knife","kniiwr","kneevr"],"skjaldborg":["skjaldborg","Schildwall","shield wall","SKJALD-borg","SKYALD-borgh"],"orrosta":["orrosta","Schlacht","battle","OR-ro-sta","OR-ro-sta"],"berserkr":["berserkr","Berserker","berserker","BER-serkr","BER-serkr"],"úlfheðinn":["ulfhedinn","Wolfspelz-Krieger","wolf-skin warrior","UULW-he-dhinn","OOLV-he-dhinn"],"skip":["skip","Schiff","ship","skip","skip"],"langskip":["langskip","Langschiff","longship","LANG-skip","LANG-skip"],"knǫrr":["knorr","Handelsschiff","cargo ship","knorr","knawrr"],"snekkja":["snekkja","schmales Kriegsschiff","slender warship","SNEK-kja","SNEK-kya"],"dreki":["dreki","Drache, Drachenschiff","dragon, dragon ship","DRE-ki","DRE-ki"],"stafn":["stafn","Steven","stem, prow","stawn","stavn"],"kjǫlr":["kjolr","Kiel","keel","kjolr","kyawlr"],"segl":["segl","Segel","sail","segl","seghl"],"ár":["ar-schiff","Ruder (Riemen) / Jahr","oar / year","aar","ahr"],"stýri":["styri","Steuerruder","rudder","STÜÜ-ri","STÜÜ-ri"],"stjórnborði":["stjornbordi","Steuerbord, rechte Seite","starboard","STJOORN-bor-dhi","STYOHRN-bor-dhi"],"bakborði":["bakbordi","Backbord, linke Seite","port side","BAK-bor-dhi","BAK-bor-dhi"],"stýrimaðr":["styrimadr","Steuermann, Schiffsführer","helmsman, skipper","STÜÜ-ri-madhr","STÜÜ-ri-madhr"],"hǫfn":["hofn","Hafen","harbour","hown","hawvn"],"haf":["haf","Meer, hohe See","sea, open ocean","haw","hav"],"kista":["kista","Kiste, Truhe","chest","KI-sta","KI-sta"],"ferð":["ferd","Reise, Fahrt","journey","ferdh","ferdh"],"hús":["hus","Haus","house","huus","hoos"],"skáli":["skali","Halle, Langhaus","hall, longhouse","SKAA-li","SKAH-li"],"bœr":["boer","Hof, Gehöft","farmstead","böör","böör"],"garðr":["gardr","Einfriedung, Hof","enclosure, yard","gardhr","gardhr"],"eldr":["eldr","Feuer","fire","eldr","eldr"],"arinn":["arinn","Herd, Feuerstelle","hearth","A-rinn","A-rinn"],"dyrr":["dyrr","Tür","door","dürr","dürr"],"bekkr":["bekkr","Bank","bench","bekkr","bekkr"],"tjald":["tjald","Zelt, Wandbehang","tent, wall hanging","tjald","tyald"],"búð":["bud","Bude, Hütte","booth","buudh","boodh"],"vefstaðr":["vefstadr","Webstuhl","loom","WEF-stadhr","WEF-stadhr"],"smiðr":["smidr","Handwerker, Schmied","craftsman, smith","smidhr","smidhr"],"smiðja":["smidja","Schmiede, Werkstatt","smithy, workshop","SMIDH-ja","SMIDH-ya"],"hamarr":["hamarr","Hammer","hammer","HA-marr","HA-marr"],"járn":["jarn","Eisen","iron","jaarn","yahrn"],"silfr":["silfr","Silber","silver","silwr","silvr"],"gull":["gull","Gold","gold","gull","gull"],"tré":["tre","Baum, Holz","tree, wood","tree","tray"],"eik":["eik","Eiche","oak","ejk","ayk"],"askr":["askr","Esche","ash tree","askr","askr"],"lind":["lind","Linde","lime tree, linden","lind","lind"],"fura":["fura","Kiefer, Föhre","pine","FU-ra","FU-ra"],"bjǫrk":["bjork","Birke","birch","bjork","byawrk"],"skinn":["skinn","Fell, Haut","skin, hide","skinn","skinn"],"leðr":["ledr","Leder","leather","ledhr","ledhr"],"kambr":["kambr","Kamm","comb","kambr","kambr"],"snælda":["snaelda","Spindel","spindle","SNÄÄL-da","SNAEL-da"],"spjald":["spjald","Brettchen, Täfelchen","tablet, small board","spjald","spyald"],"rún":["run","Rune, Geheimnis","rune, secret","ruun","roon"],"steinn":["steinn","Stein","stone","stejnn","staynn"],"matr":["matr","Essen, Speise","food","matr","matr"],"brauð":["braud","Brot","bread","braudh","browdh"],"kjǫt":["kjot","Fleisch","meat","kjot","kyawt"],"fiskr":["fiskr","Fisch","fish","fiskr","fiskr"],"salt":["salt","Salz","salt","salt","salt"],"mjólk":["mjolk","Milch","milk","mjoolk","myohlk"],"skyr":["skyr","Skyr","skyr","skür","skür"],"hunang":["hunang","Honig","honey","HU-nang","HU-nang"],"mjǫðr":["mjodr","Met","mead","mjodhr","myawdhr"],"ǫl":["ol","Bier, Ale","ale","ol","awl"],"vín":["vin","Wein","wine","wiin","ween"],"horn":["horn","Horn, Trinkhorn","horn, drinking horn","horn","horn"],"skál":["skal-essen","Schale, Trinkschale","bowl","skaal","skahl"],"veizla":["veizla","Fest, Gelage","feast","WEJZ-la","WAYTS-la"],"Óðinn":["odinn","Odin","Odin","OO-dhinn","OH-dhinn"],"Þórr":["thorr","Thor","Thor","thoorr","thohrr"],"Freyja":["freyja","Freya","Freyja","FRÖJ-ja","FROY-ya"],"Freyr":["freyr","Freyr","Freyr","fröjr","froyr"],"Frigg":["frigg","Frigg","Frigg","frigg","frigg"],"Týr":["tyr","Tyr","Týr","tüür","tüür"],"Loki":["loki","Loki","Loki","LO-ki","LO-ki"],"Heimdallr":["heimdallr","Heimdall","Heimdallr","HEJM-dallr","HAYM-dallr"],"Baldr":["baldr","Balder","Baldr","baldr","baldr"],"áss":["ass","Ase (Gott)","god of the Æsir","aass","ahss"],"vanir":["vanir","Wanen","the Vanir","WA-nir","WA-nir"],"Ásgarðr":["asgardr","Asgard","Asgard","AAS-gardhr","AHS-gardhr"],"Miðgarðr":["midgardr","Midgard","Midgard","MIDH-gardhr","MIDH-gardhr"],"Valhǫll":["valholl","Walhall","Valhalla","WAL-holl","WAL-hawll"],"Yggdrasill":["yggdrasill","Yggdrasil, Weltenbaum","Yggdrasil, the world tree","ÜGG-dra-sill","ÜGG-dra-sill"],"Jǫrmungandr":["jormungandr","Midgardschlange","Midgard Serpent","JOR-mun-gandr","YAWR-mun-gandr"],"Mjǫllnir":["mjollnir","Mjölnir, Thors Hammer","Mjölnir, Thor's hammer","MJOLL-nir","MYAWLL-nir"],"Ragnarǫk":["ragnarok","Ragnarök, Schicksal der Götter","Ragnarök, doom of the gods","RAG-na-rok","RAGH-na-rawk"],"valkyrja":["valkyrja","Walküre","valkyrie","WAL-kü-rja","WAL-kü-rya"],"norn":["norn","Norne, Schicksalsfrau","norn","norn","norn"],"vǫlva":["volva","Seherin","seeress","WOL-wa","WAWL-wa"],"seiðr":["seidr","Seid, Zauber","seiðr, magic","sejdhr","saydhr"],"blót":["blot","Opfer, Opferfest","sacrifice, sacrificial feast","bloot","bloht"],"jǫtunn":["jotunn","Riese","giant","JO-tunn","YAW-tunn"],"dvergr":["dvergr","Zwerg","dwarf","dwergr","dwerghr"],"álfr":["alfr","Alb, Elf","elf","aalwr","ahlvr"],"dagr":["dagr","Tag","day","dagr","daghr"],"nótt":["nott","Nacht","night","noott","nohtt"],"vetr":["vetr","Winter","winter","wetr","wetr"],"sumar":["sumar","Sommer","summer","SU-mar","SU-mar"],"sól":["sol","Sonne","sun","sool","sohl"],"máni":["mani","Mond","moon","MAA-ni","MAH-ni"],"vindr":["vindr","Wind","wind","windr","windr"],"snjór":["snjor","Schnee","snow","snjoor","snyohr"],"fjall":["fjall","Berg","mountain","fjall","fyall"],"fjǫrðr":["fjordr","Fjord, Förde","fjord, firth","fjordhr","fyawrdhr"],"ey":["ey","Insel","island","öj","oy"],"skógr":["skogr","Wald","forest","skoogr","skohghr"],"úlfr":["ulfr","Wolf","wolf","uulwr","oolvr"],"hrafn":["hrafn","Rabe","raven","hrawn","hravn"],"ormr":["ormr","Schlange, Wurm","serpent, worm","ormr","ormr"],"hestr":["hestr","Pferd","horse","hestr","hestr"],"bjǫrn":["bjorn","Bär","bear","bjorn","byawrn"],"ǫrn":["orn","Adler","eagle","orn","awrn"],"Mánadagr":["manadagr","Montag","Monday","MAA-na-dagr","MAH-na-daghr"],"Týsdagr":["tysdagr","Dienstag","Tuesday","TÜÜS-dagr","TÜÜS-daghr"],"Óðinsdagr":["odinsdagr","Mittwoch","Wednesday","OO-dhins-dagr","OH-dhins-daghr"],"Þórsdagr":["thorsdagr","Donnerstag","Thursday","THOORS-dagr","THOHRS-daghr"],"Frjádagr":["frjadagr","Freitag","Friday","FRJAA-dagr","FRYAH-daghr"],"Laugardagr":["laugardagr","Samstag","Saturday","LAU-gar-dagr","LOW-ghar-daghr"],"Sunnudagr":["sunnudagr","Sonntag","Sunday","SUN-nu-dagr","SUN-nu-daghr"],"heill":["heill","heil, gesund; als Gruss «Heil!»","whole, hale; as a greeting “Hail!”","hejll","hayll"],"sæll":["saell","glücklich, gesegnet; Gruss","happy, blessed; greeting","sääll","saell"],"velkominn":["velkominn","willkommen","welcome","WEL-ko-minn","WEL-ko-minn"],"já":["ja","ja","yes","jaa","yah"],"nei":["nei","nein","no","nej","nay"],"þǫkk":["thokk","Dank","thanks","thokk","thawkk"],"Skál":["skal-gruss","Prost!","Cheers!","skaal","skahl"],"skyrta":["skyrta","Hemd, Untergewand","shirt","SKÜR-ta","SKÜR-ta"],"kápa":["kapa","Mantel mit Kapuze","hooded cloak","KAA-pa","KAH-pa"],"hǫttr":["hottr","Hut, Kapuze","hat, hood","hottr","hawttr"],"vǫttr":["vottr","Handschuh, Fäustling","mitten, glove","wottr","wawttr"],"hosa":["hosa","Strumpf, Beinling","stocking, hose","HO-sa","HO-sa"],"hlað":["hlad","Borte, gewebtes Band","woven band, braid","hladh","hladh"],"nisti":["nisti","Spange, Schliesse","clasp, brooch","NI-sti","NI-sti"],"ull":["ull","Wolle","wool","ull","ull"],"garn":["garn","Garn","yarn","garn","garn"],"rǫnd":["rond","Schildrand; dichterisch auch Schild","shield rim; poetically a shield","rond","rawnd"],"mundriði":["mundridi","Schildgriff","shield grip","MUN-dri-dhi","MUN-dri-dhi"],"bóla":["bola","Buckel, Wölbung","boss, bulge","BOO-la","BOH-la"],"eldhús":["eldhus","Küche, Feuerhaus","kitchen, fire-house","ELD-huus","ELD-hoos"],"seyðir":["seydir","Kochgrube","cooking pit","SÖJ-dhir","SOY-dhir"],"pottr":["pottr","Topf","pot","pottr","pottr"],"ketill":["ketill","Kessel","cauldron, kettle","KE-till","KE-till"],"sæng":["saeng","Bett","bed","sääng","saeng"],"ljós":["ljos","Licht, Lampe","light, lamp","ljoos","lyohs"],"borð":["bord","Tisch; Bordwand eines Schiffes","table; side of a ship","bordh","bordh"],"vefr":["vefr","Gewebe","woven cloth, web","wewr","wevr"],"litr":["litr","Farbe","colour, dye","litr","litr"],"nafarr":["nafarr","Bohrer","auger","NA-warr","NA-varr"],"spónn":["sponn-werk","Span; Löffel","chip, shaving; spoon","spoonn","spohnn"],"bolli":["bolli","Schale, Becher","bowl, cup","BOL-li","BOL-li"],"trog":["trog","Trog, Mulde","trough","trog","trogh"],"siglutré":["siglutre","Mast","mast","SI-glu-tree","SI-ghlu-tray"],"rá":["ra","Rah, Segelstange","yard (spar)","raa","rah"],"naust":["naust","Bootshaus","boathouse","naust","nowst"],"alin":["alin","Elle","ell","A-lin","A-lin"],"fet":["fet","Fuss (Längenmass)","foot (measure)","fet","fet"],"faðmr":["fadmr","Klafter; Umarmung","fathom; embrace","fadhmr","fadhmr"],"þumlungr":["thumlungr","Daumen, Zoll","thumb, inch","THUM-lungr","THUM-lungr"],"spǫnn":["sponn-mass","Spanne","span","sponn","spawnn"],"mǫrk":["mork","Mark (Gewicht)","mark (weight)","mork","mawrk"],"eyrir":["eyrir","Öre, Unze","ounce","ÖJ-rir","OY-rir"],"ørtug":["ortug","Örtug","ørtug","ÖR-tug","ÖR-tugh"],"penningr":["penningr","Pfennig, Münze","penny, coin","PEN-ningr","PEN-ningr"],"kaupmaðr":["kaupmadr","Kaufmann, Händler","merchant","KAUP-madhr","KOWP-madhr"],"kaup":["kaup","Kauf, Handel","purchase, trade","kaup","kowp"],"verð":["verd","Preis, Wert","price, value","werdh","werdh"],"gjald":["gjald","Zahlung, Abgabe","payment, tax","gjald","gyald"],"hǫfuð":["hofud","Kopf, Haupt","head","HO-wudh","HAW-vudh"],"auga":["auga","Auge","eye","AU-ga","OW-gha"],"eyra":["eyra","Ohr","ear","ÖJ-ra","OY-ra"],"munnr":["munnr","Mund","mouth","munnr","munnr"],"nef":["nef","Nase","nose","new","nev"],"tǫnn":["tonn","Zahn","tooth","tonn","tawnn"],"hár":["har-koerper","Haar / hoch","hair / high, tall","haar","hahr"],"skegg":["skegg","Bart","beard","skegg","skegg"],"hǫnd":["hond","Hand","hand","hond","hawnd"],"fótr":["fotr","Fuss","foot","footr","fohtr"],"armr":["armr","Arm","arm","armr","armr"],"fingr":["fingr","Finger","finger","fingr","fingr"],"hjarta":["hjarta","Herz","heart","HJAR-ta","HYAR-ta"],"blóð":["blod","Blut","blood","bloodh","blohdh"],"bein":["bein","Knochen; Bein","bone; leg","bejn","bayn"],"háls":["hals","Hals; Bug eines Schiffes","neck; bow of a ship","haals","hahls"],"bak":["bak","Rücken","back","bak","bak"],"sár":["sar","Wunde","wound","saar","sahr"],"hugr":["hugr","Sinn, Gedanke, Mut","mind, thought, courage","hugr","hughr"],"minni":["minni","Gedächtnis; Gedenktrunk","memory; memorial toast","MIN-ni","MIN-ni"],"einn":["einn","eins, ein","one","ejnn","aynn"],"tveir":["tveir","zwei","two","twejr","twayr"],"þrír":["thrir","drei","three","thriir","threer"],"fjórir":["fjorir","vier","four","FJOO-rir","FYOH-rir"],"fimm":["fimm","fünf","five","fimm","fimm"],"sex":["sex","sechs","six","sex","sex"],"sjau":["sjau","sieben","seven","sjau","syow"],"átta":["atta","acht","eight","AAT-ta","AHT-ta"],"níu":["niu","neun","nine","NII-u","NEE-u"],"tíu":["tiu","zehn","ten","TII-u","TEE-u"],"tólf":["tolf","zwölf","twelve","toolw","tohlv"],"hundrað":["hundrad","hundert; Grosshundert (120)","hundred; long hundred (120)","HUN-dradh","HUN-dradh"],"þúsund":["thusund","tausend","thousand","THUU-sund","THOO-sund"],"rauðr":["raudr","rot","red","raudhr","rowdhr"],"svartr":["svartr","schwarz","black","swartr","swartr"],"hvítr":["hvitr","weiss","white","hwiitr","hweetr"],"grœnn":["groenn","grün","green","gröönn","gröönn"],"blár":["blar","blau; dunkel, blauschwarz","blue; dark, blue-black","blaar","blahr"],"gulr":["gulr","gelb","yellow","gulr","gulr"],"grár":["grar","grau","grey","graar","grahr"],"vera":["vera","sein","to be","WE-ra","WE-ra"],"hafa":["hafa","haben","to have","HA-wa","HA-va"],"fara":["fara","fahren, gehen, reisen","to go, travel","FA-ra","FA-ra"],"koma":["koma","kommen","to come","KO-ma","KO-ma"],"sigla":["sigla","segeln","to sail","SI-gla","SI-ghla"],"róa":["roa","rudern","to row","ROO-a","ROH-a"],"berjask":["berjask","kämpfen","to fight","BE-rjask","BE-ryask"],"drekka":["drekka","trinken","to drink","DREK-ka","DREK-ka"],"eta":["eta","essen","to eat","E-ta","E-ta"],"sofa":["sofa","schlafen","to sleep","SO-wa","SO-va"],"smíða":["smida","schmieden, bauen, zimmern","to forge, build, make","SMII-dha","SMEE-dha"],"vefa":["vefa","weben","to weave","WE-wa","WE-va"],"spinna":["spinna","spinnen","to spin","SPIN-na","SPIN-na"],"rísta":["rista","ritzen, schnitzen (Runen)","to carve (runes)","RII-sta","REE-sta"],"skera":["skera","schneiden, schnitzen","to cut, carve","SKE-ra","SKE-ra"],"kaupa":["kaupa","kaufen, handeln","to buy, trade","KAU-pa","KOW-pa"],"selja":["selja","verkaufen; übergeben","to sell; hand over","SE-lja","SE-lya"],"gefa":["gefa","geben, schenken","to give","GE-wa","GE-va"],"segja":["segja","sagen, erzählen","to say, tell","SE-gja","SE-ghya"],"kveða":["kveda","sprechen, Verse vortragen","to speak, recite verse","KWE-dha","KWE-dha"],"heita":["heita","heissen; versprechen","to be called; to promise","HEJ-ta","HAY-ta"],"vita":["vita","wissen","to know","WI-ta","WI-ta"],"sjá":["sja","sehen","to see","sjaa","syah"],"heyra":["heyra","hören","to hear","HÖJ-ra","HOY-ra"],"dómr":["domr","Urteil, Gericht","judgement, court","doomr","dohmr"],"vitni":["vitni","Zeuge, Zeugnis","witness, testimony","WIT-ni","WIT-ni"],"eiðr":["eidr","Eid","oath","ejdhr","aydhr"],"sætt":["saett","Vergleich, Versöhnung","settlement, reconciliation","säätt","saett"],"sekt":["sekt","Ächtung, Busse","outlawry, fine","sekt","sekt"],"hefnd":["hefnd","Rache","revenge","hewnd","hevnd"],"frelsi":["frelsi","Freiheit","freedom","FREL-si","FREL-si"],"leysingi":["leysingi","Freigelassener","freedman","LÖJ-sin-gi","LOY-sin-gi"],"hǫfðingi":["hofdingi","Häuptling, Anführer","chieftain","HOW-dhin-gi","HAWV-dhin-gi"],"dróttinn":["drottinn","Herr, Gefolgsherr","lord, liege","DROOT-tinn","DROHT-tinn"],"kván":["kvan","Ehefrau","wife","kwaan","kwahn"],"brúðr":["brudr","Braut","bride","bruudhr","broodhr"],"brúðkaup":["brudkaup","Hochzeit","wedding","BRUUDH-kaup","BROODH-kowp"],"frændi":["fraendi","Verwandter","kinsman","FRÄÄN-di","FRAEN-di"],"fóstri":["fostri","Ziehvater; Ziehsohn","foster-father; foster-son","FOO-stri","FOH-stri"],"sveinn":["sveinn","Junge, Bursche","boy, lad","swejnn","swaynn"],"mær":["maer","Mädchen, Jungfrau","maiden","määr","maer"],"gestr":["gestr","Gast","guest","gestr","gestr"],"erfi":["erfi","Erbmahl, Totenfeier","funeral feast","ER-wi","ER-vi"],"arfr":["arfr","Erbe","inheritance","arwr","arvr"],"ermr":["ermr","Ärmel","sleeve","ermr","ermr"],"hǫfuðdúkr":["hofuddukr","Kopftuch","headscarf","HO-wudh-duukr","HAW-vudh-dookr"],"sørvi":["sorvi","Perlenkette","string of beads","SÖR-wi","SÖR-wi"],"fingrgull":["fingrgull","Fingerring","finger ring","FINGR-gull","FINGR-ghull"],"egg":["egg-waffe","Schneide / Ei","edge (of a blade) / egg","egg","egg"],"oddr":["oddr","Spitze","point","oddr","oddr"],"hjalt":["hjalt","Parierstange, Knauf","hilt guard, pommel","hjalt","hyalt"],"brandr":["brandr","Klinge; Feuerbrand","blade; firebrand","brandr","brandr"],"skeggøx":["skeggox","Bartaxt","bearded axe","SKEG-göx","SKEG-göx"],"atgeirr":["atgeirr","Stangenwaffe","halberd-like polearm","AT-gejrr","AT-gayrr"],"slǫngva":["slongva","Schleuder","sling","SLONG-wa","SLAWNG-wa"],"fylking":["fylking","Schlachtreihe","battle line","FÜL-king","FÜL-king"],"herr":["herr","Heer, Kriegerschar","army, host","herr","herr"],"víg":["vig","Totschlag, Kampf","killing, fight","wiig","weegh"],"háseti":["haseti","Ruderer, Schiffsmann","oarsman, crew member","HAA-se-ti","HAH-se-ti"],"akkeri":["akkeri","Anker","anchor","AK-ke-ri","AK-ke-ri"],"reip":["reip","Seil, Tau","rope","rejp","rayp"],"austr":["austr","Schöpfen (Lenzen); Osten","bailing; east","austr","owstr"],"byrr":["byrr","Fahrwind","fair wind","bürr","bürr"],"bára":["bara","Welle","wave","BAA-ra","BAH-ra"],"strǫnd":["strond","Strand, Küste","shore, coast","strond","strawnd"],"vík":["vik","Bucht","bay, inlet","wiik","week"],"hamla":["hamla","Ruderstropp","oar loop, grommet","HAM-la","HAM-la"],"húfr":["hufr","Rumpf","hull","huuwr","hoovr"],"fjós":["fjos","Kuhstall","cowshed","fjoos","fyohs"],"hlaða":["hlada","Scheune","barn","HLA-dha","HLA-dha"],"skemma":["skemma","Vorratshaus","storehouse","SKEM-ma","SKEM-ma"],"vindauga":["vindauga","Fenster","window","WIN-dau-ga","WIN-dow-gha"],"þak":["thak","Dach","roof","thak","thak"],"gólf":["golf","Boden, Fussboden","floor","goolw","gohlv"],"lykill":["lykill","Schlüssel","key","LÜ-kill","LÜ-kill"],"lás":["las","Schloss","lock","laas","lahs"],"akr":["akr","Acker","field","akr","akr"],"tún":["tun","eingezäuntes Hofland","home-field","tuun","toon"],"kol":["kol","Holzkohle","charcoal","kol","kol"],"afl":["afl","Esse","forge hearth","awl","avl"],"steðji":["stedji","Amboss","anvil","STEDH-ji","STEDH-yi"],"tǫng":["tong","Zange","tongs","tong","tawng"],"belgr":["belgr","Blasebalg; Tierbalg","bellows; animal skin","belgr","belghr"],"stál":["stal","Stahl","steel","staal","stahl"],"eir":["eir","Kupfer, Bronze","copper, bronze","ejr","ayr"],"tin":["tin","Zinn","tin","tin","tin"],"gler":["gler","Glas","glass","gler","gler"],"raf":["raf","Bernstein","amber","raw","rav"],"lím":["lim","Leim","glue","liim","leem"],"grautr":["grautr","Brei, Grütze","porridge","grautr","growtr"],"ostr":["ostr","Käse","cheese","ostr","ostr"],"smjǫr":["smjor","Butter","butter","smjor","smyawr"],"laukr":["laukr","Lauch, Zwiebel","leek, onion","laukr","lowkr"],"baun":["baun","Bohne","bean","baun","bown"],"korn":["korn","Korn, Getreide","grain","korn","korn"],"bygg":["bygg","Gerste","barley","bügg","bügg"],"hafri":["hafri","Hafer","oats","HA-wri","HA-vri"],"vatn":["vatn","Wasser","water","watn","watn"],"epli":["epli","Apfel","apple","E-pli","E-pli"],"hof":["hof","Tempel, Kulthaus","temple","how","hov"],"hǫrgr":["horgr","Steinaltar","stone altar","horgr","hawrghr"],"haugr":["haugr","Grabhügel","burial mound","haugr","howghr"],"draugr":["draugr","Wiedergänger","undead, revenant","draugr","drowghr"],"fylgja":["fylgja","Folgegeist","fetch, guardian spirit","FÜL-gja","FÜL-ghya"],"hamingja":["hamingja","Glück, Schutzgeist","luck, guardian spirit","HA-min-gja","HA-min-gya"],"landvættir":["landvaettir","Landgeister","land spirits","LAN-dwäät-tir","LAN-dwaet-tir"],"galdr":["galdr","Zauberlied","spell, incantation","galdr","galdr"],"Bifrǫst":["bifrost","Regenbogenbrücke","rainbow bridge","BI-wrost","BI-vrawst"],"Sleipnir":["sleipnir","Odins achtbeiniges Pferd","Odin's eight-legged horse","SLEJP-nir","SLAYP-nir"],"Huginn":["huginn","Odins Rabe «Gedanke»","Odin's raven “thought”","HU-ginn","HU-ghinn"],"Muninn":["muninn","Odins Rabe «Erinnerung»","Odin's raven “memory”","MU-ninn","MU-ninn"],"Fenrir":["fenrir","Fenriswolf","Fenrir the wolf","FEN-rir","FEN-rir"],"Hel":["hel","Totenreich und seine Herrin","realm of the dead and its ruler","hel","hel"],"regn":["regn","Regen","rain","regn","reghn"],"íss":["iss","Eis","ice","iiss","eess"],"himinn":["himinn","Himmel","sky, heaven","HI-minn","HI-minn"],"jǫrð":["jord","Erde","earth","jordh","yawrdh"],"sjór":["sjor","See, Meer","sea","sjoor","syohr"],"á":["a","Fluss","river","aa","ah"],"vár":["var","Frühling","spring","waar","wahr"],"haust":["haust","Herbst","autumn","haust","howst"],"morginn":["morginn","Morgen","morning","MOR-ginn","MOR-ghinn"],"kveld":["kveld","Abend","evening","kweld","kweld"],"stjarna":["stjarna","Stern","star","STJAR-na","STYAR-na"],"hjǫrtr":["hjortr","Hirsch","stag","hjortr","hyawrtr"],"refr":["refr","Fuchs","fox","rewr","revr"],"svín":["svin","Schwein","pig","swiin","sween"],"kýr":["kyr","Kuh","cow","küür","küür"],"sauðr":["saudr","Schaf","sheep","saudhr","sowdhr"],"geit":["geit","Ziege","goat","gejt","gayt"],"hundr":["hundr","Hund","dog","hundr","hundr"],"kǫttr":["kottr","Katze","cat","kottr","kawttr"],"vara":["vara","Ware","goods","WA-ra","WA-ra"],"markaðr":["markadr","Markt","market","MAR-kadhr","MAR-kadhr"],"skuld":["skuld","Schuld","debt","skuld","skuld"],"vág":["vag","Waage","scales","waag","wahgh"],"Noregr":["noregr","Norwegen","Norway","NO-regr","NO-reghr"],"Danmǫrk":["danmork","Dänemark","Denmark","DAN-mork","DAN-mawrk"],"Svíþjóð":["svithjod","Schweden","Sweden","SWII-thjoodh","SWEE-thyohdh"],"Ísland":["island","Island","Iceland","II-sland","EE-sland"],"Grœnland":["groenland","Grönland","Greenland","GRÖÖN-land","GRÖÖN-land"],"Vínland":["vinland","Vinland (Nordamerika)","Vinland (North America)","WIIN-land","WEEN-land"],"Garðaríki":["gardariki","Rus, Gebiet um Nowgorod und Kiew","Rus, lands around Novgorod and Kyiv","GAR-dha-rii-ki","GAR-dha-ree-ki"],"Miklagarðr":["miklagardr","Konstantinopel","Constantinople","MI-kla-gardhr","MI-kla-ghardhr"],"Serkland":["serkland","Land der Sarazenen, muslimische Welt","land of the Saracens, Muslim world","SER-kland","SER-kland"],"Bjarmaland":["bjarmaland","Bjarmaland am Weissen Meer","Bjarmaland on the White Sea","BJAR-ma-land","BYAR-ma-land"],"Írland":["irland","Irland","Ireland","IIR-land","EER-land"],"Skotland":["skotland","Schottland","Scotland","SKOT-land","SKOT-land"],"Frakkland":["frakkland","Frankenreich","Frankish realm","FRAK-kland","FRAK-kland"],"Rúmaborg":["rumaborg","Rom","Rome","RUU-ma-borg","ROO-ma-borgh"],"Jórvík":["jorvik","York","York","JOOR-wiik","YOHR-week"],"Dyflinn":["dyflinn","Dublin","Dublin","DÜ-wlinn","DÜ-vlinn"],"Heiðabýr":["heidabyr","Haithabu","Hedeby","HEJ-dha-büür","HAY-dha-büür"],"Uppsalir":["uppsalir","Uppsala","Uppsala","UPP-sa-lir","UPP-sa-lir"],"Niðaróss":["nidaross","Trondheim","Trondheim","NI-dha-rooss","NI-dha-rohss"],"Bjǫrgvin":["bjorgvin","Bergen","Bergen","BJORG-win","BYAWRGH-win"],"Orkneyjar":["orkneyjar","Orkney-Inseln","Orkney Islands","OR-knöj-jar","OR-knoy-yar"],"Hjaltland":["hjaltland","Shetland","Shetland","HJALT-land","HYALT-land"],"Færeyjar":["faereyjar","Färöer","Faroe Islands","FÄÄ-röj-jar","FAE-roy-yar"],"Suðreyjar":["sudreyjar","Hebriden","Hebrides","SUDH-röj-jar","SUDH-roy-yar"],"Gotland":["gotland","Gotland","Gotland","GOT-land","GOT-land"],"Austrvegr":["austrvegr","der Ostweg (Baltikum, Russland)","the eastern route (Baltic, Russia)","AUSTR-wegr","OWSTR-weghr"],"Vestrvegr":["vestrvegr","der Westweg (Britische Inseln)","the western route (British Isles)","WESTR-wegr","WESTR-weghr"],"Norðmandí":["nordmandi","Normandie","Normandy","NORDH-man-dii","NORDH-man-dee"],"góðr":["godr","gut","good","goodhr","gohdhr"],"illr":["illr","schlecht, böse","bad, evil","illr","illr"],"stórr":["storr","gross","big, great","stoorr","stohrr"],"lítill":["litill","klein","small, little","LII-till","LEE-till"],"langr":["langr","lang","long","langr","langr"],"skammr":["skammr","kurz","short","skammr","skammr"],"gamall":["gamall","alt","old","GA-mall","GA-mall"],"ungr":["ungr","jung","young","ungr","ungr"],"nýr":["nyr","neu","new","nüür","nüür"],"sterkr":["sterkr","stark","strong","sterkr","sterkr"],"hvass":["hvass","scharf","sharp","hwass","hwass"],"breiðr":["breidr","breit","broad","brejdhr","braydhr"],"djúpr":["djupr","tief","deep","djuupr","dyoopr"],"kaldr":["kaldr","kalt","cold","kaldr","kaldr"],"heitr":["heitr","heiss","hot","hejtr","haytr"],"ríkr":["rikr","mächtig, reich","powerful, rich","riikr","reekr"],"fagr":["fagr","schön","fair, beautiful","fagr","faghr"],"spakr":["spakr","weise","wise","spakr","spakr"],"frœkn":["froekn","kühn","bold","fröökn","fröökn"],"hraustr":["hraustr","tapfer, kräftig","brave, hardy","hraustr","hrowstr"],"dauðr":["daudr","tot","dead","daudhr","dowdhr"],"kvikr":["kvikr","lebendig","alive, quick","kwikr","kwikr"],"sannr":["sannr","wahr","true","sannr","sannr"],"glaðr":["gladr","froh","glad","gladhr","gladhr"],"reiðr":["reidr","zornig","angry","rejdhr","raydhr"],"fullr":["fullr","voll","full","fullr","fullr"],"ganga":["ganga","gehen","to walk, go","GAN-ga","GAN-ga"],"ríða":["rida","reiten","to ride","RII-dha","REE-dha"],"synda":["synda","schwimmen","to swim","SÜN-da","SÜN-da"],"standa":["standa","stehen","to stand","STAN-da","STAN-da"],"sitja":["sitja","sitzen","to sit","SI-tja","SI-tya"],"liggja":["liggja","liegen","to lie","LIG-gja","LIG-gya"],"taka":["taka","nehmen","to take","TA-ka","TA-ka"],"halda":["halda","halten","to hold","HAL-da","HAL-da"],"bera":["bera","tragen","to carry, bear","BE-ra","BE-ra"],"vinna":["vinna","arbeiten; gewinnen","to work; to win","WIN-na","WIN-na"],"búa":["bua","wohnen, einen Hof bewirtschaften","to dwell, farm","BUU-a","BOO-a"],"byggja":["byggja","bauen, besiedeln","to build, settle","BÜG-gja","BÜG-gya"],"deyja":["deyja","sterben","to die","DÖJ-ja","DOY-ya"],"lifa":["lifa","leben","to live","LI-wa","LI-va"],"elska":["elska","lieben","to love","EL-ska","EL-ska"],"hata":["hata","hassen","to hate","HA-ta","HA-ta"],"hlæja":["hlaeja","lachen","to laugh","HLÄÄ-ja","HLAE-ya"],"gráta":["grata","weinen","to weep","GRAA-ta","GRAH-ta"],"syngja":["syngja","singen","to sing","SÜN-gja","SÜN-gya"],"leika":["leika","spielen","to play","LEJ-ka","LAY-ka"],"veiða":["veida","jagen, fischen","to hunt, fish","WEJ-dha","WAY-dha"],"hǫggva":["hoggva","hauen, schlagen","to hew, strike","HOGG-wa","HAWGG-wa"],"skjóta":["skjota","schiessen, werfen","to shoot","SKJOO-ta","SKYOH-ta"],"verja":["verja","verteidigen","to defend","WE-rja","WE-rya"],"ráða":["rada","raten; herrschen","to advise; to rule","RAA-dha","RAH-dha"],"nema":["nema","nehmen; lernen","to take; to learn","NE-ma","NE-ma"],"kenna":["kenna","kennen; lehren","to know; to teach","KEN-na","KEN-na"],"spyrja":["spyrja","fragen","to ask","SPÜ-rja","SPÜ-rya"],"svara":["svara","antworten","to answer","SWA-ra","SWA-ra"],"kalla":["kalla","rufen, nennen","to call","KAL-la","KAL-la"],"tálga":["talga","schnitzen","to whittle","TAAL-ga","TAHL-gha"],"sauma":["sauma","nähen","to sew","SAU-ma","SOW-ma"],"landnám":["landnam","Landnahme","land-taking, settlement","LAND-naam","LAND-nahm"],"þingvǫllr":["thingvollr","Thingplatz","assembly field","THING-wollr","THING-wawllr"],"lǫgrétta":["logretta","gesetzgebender Rat am Allthing","legislative council of the Althing","LO-greet-ta","LAW-ghrayt-ta"],"bót":["bot","Busse, Wiedergutmachung","compensation, remedy","boot","boht"],"gísl":["gisl","Geisel","hostage","giisl","geesl"],"skattr":["skattr","Steuer, Tribut","tax, tribute","skattr","skattr"],"gjǫf":["gjof","Gabe, Geschenk","gift","gjow","gyawv"],"vinátta":["vinatta","Freundschaft","friendship","WI-naat-ta","WI-naht-ta"],"fóstbróðir":["fostbrodir","Schwurbruder","sworn brother","FOOST-broo-dhir","FOHST-broh-dhir"],"grið":["grid","Frieden, Schutz","truce, sanctuary","gridh","gridh"],"ríki":["riki","Reich, Macht","realm, power","RII-ki","REE-ki"],"sendimaðr":["sendimadr","Bote, Gesandter","messenger, envoy","SEN-di-madhr","SEN-di-madhr"],"hirðmaðr":["hirdmadr","Gefolgsmann","retainer","HIRDH-madhr","HIRDH-madhr"],"barnabarn":["barnabarn","Enkelkind","grandchild","BAR-na-barn","BAR-na-barn"],"mágr":["magr","Schwager, angeheirateter Verwandter","in-law","maagr","mahghr"],"stjúpmóðir":["stjupmodir","Stiefmutter","stepmother","STJUUP-moo-dhir","STYOOP-moh-dhir"],"ekkja":["ekkja","Witwe","widow","EK-kja","EK-kya"],"tvíburi":["tviburi","Zwilling","twin","TWII-bu-ri","TWEE-bu-ri"],"nábúi":["nabui","Nachbar","neighbour","NAA-buu-i","NAH-boo-i"],"óvinr":["ovinr","Feind","enemy","OO-winr","OH-winr"],"fǫrunautr":["forunautr","Begleiter, Reisegefährte","companion","FO-ru-nautr","FAW-ru-nowtr"],"kerling":["kerling","alte Frau","old woman","KER-ling","KER-ling"],"ǫldungr":["oldungr","Greis, alter Mann","old man","OL-dungr","AWL-dungr"],"unglingr":["unglingr","Jüngling","youth","UN-glingr","UN-glingr"],"strútr":["strutr","Kapuze mit Zipfel","pointed hood","struutr","strootr"],"skart":["skart","Schmuck, Pracht","finery","skart","skart"],"dálkr":["dalkr","Gewandnadel","cloak pin","daalkr","dahlkr"],"skóþvengr":["skothvengr","Schuhriemen","shoe thong","SKOO-thwengr","SKOH-thwengr"],"litklæði":["litklaedi","farbige Kleidung","coloured clothes","LIT-klää-dhi","LIT-klae-dhi"],"spegill":["spegill","Spiegel","mirror","SPE-gill","SPE-ghill"],"armbaugr":["armbaugr","Armring","arm ring","ARM-baugr","ARM-bowghr"],"sokkr":["sokkr","Socke","sock","sokkr","sokkr"],"faldr":["faldr","Kopfputz der Frau","woman's headdress","faldr","faldr"],"linda":["linda","Gürtelband","sash, belt band","LIN-da","LIN-da"],"kesja":["kesja","Spiess","pike, spear","KE-sja","KE-sya"],"hǫggspjót":["hoggspjot","Hiebspeer","cutting spear","HOGGSP-joot","HAWGGSP-yoht"],"skotspjót":["skotspjot","Wurfspeer","throwing spear","SKOTSP-joot","SKOTSP-yoht"],"gaflak":["gaflak","Wurfspiess","javelin","GA-wlak","GA-vlak"],"skálpr":["skalpr","Schwertscheide","scabbard","skaalpr","skahlpr"],"meðalkafli":["medalkafli","Griff des Schwertes","sword grip","ME-dhal-ka-wli","ME-dhal-ka-vli"],"hlíf":["hlif","Schutz, Deckung","protection, cover","hliiw","hleev"],"skjaldmær":["skjaldmaer","Schildmaid","shield-maiden","SKJALD-määr","SKYALD-maer"],"vígi":["vigi","Befestigung, Kampfstellung","stronghold, fighting position","WII-gi","WEE-ghi"],"virki":["virki","Festung, Wall","fortification","WIR-ki","WIR-ki"],"valr":["valr","die Gefallenen","the slain","walr","walr"],"sigr":["sigr","Sieg","victory","sigr","sighr"],"flótti":["flotti","Flucht","flight, rout","FLOOT-ti","FLOHT-ti"],"bardagi":["bardagi","Schlacht, Kampf","battle","BAR-da-gi","BAR-da-ghi"],"herskip":["herskip","Kriegsschiff","warship","HER-skip","HER-skip"],"byrðingr":["byrdingr","Frachtschiff, Küstenfrachter","cargo ship","BÜR-dhingr","BÜR-dhingr"],"karfi":["karfi","kleines Kriegs- oder Prunkschiff","small warship","KAR-wi","KAR-vi"],"skeið":["skeid","langes Kriegsschiff","long warship","skejdh","skaydh"],"ferja":["ferja","Fähre","ferry","FE-rja","FE-rya"],"bátr":["batr","Boot","boat","baatr","bahtr"],"róðr":["rodr","Rudern, Ruderfahrt","rowing","roodhr","rohdhr"],"rúm":["rum","Ruderplatz; Raum","rowing station; room","ruum","room"],"þopta":["thopta","Ruderbank, Ducht","thwart","THOP-ta","THOP-ta"],"sund":["sund","Meerenge, Sund","strait, sound","sund","sund"],"nes":["nes","Landzunge","headland, ness","nes","nes"],"sker":["sker","Schäre, Klippe","skerry","sker","sker"],"stormr":["stormr","Sturm","storm","stormr","stormr"],"logn":["logn","Windstille","calm","logn","loghn"],"flóð":["flod","Flut","flood tide","floodh","flohdh"],"fjara":["fjara","Ebbe; Strand","ebb tide; foreshore","FJA-ra","FYA-ra"],"stofa":["stofa","Wohnstube","living room","STO-wa","STO-va"],"pallr":["pallr","Bank, Podest","platform, bench","pallr","pallr"],"ǫndvegi":["ondvegi","Hochsitz","high seat","ON-dwe-gi","AWN-dwe-ghi"],"ǫndvegissúlur":["ondvegissulur","Hochsitzpfeiler","high-seat pillars","ON-dwe-gis-suu-lur","AWN-dwe-ghis-soo-lur"],"veggr":["veggr","Wand","wall","weggr","weggr"],"stoð":["stod","Pfosten","post","stodh","stodh"],"torf":["torf","Torf, Rasensoden","turf","torw","torv"],"brunnr":["brunnr","Brunnen, Quelle","well, spring","brunnr","brunnr"],"kvern":["kvern","Handmühle","quern","kwern","kwern"],"kerti":["kerti","Kerze","candle","KER-ti","KER-ti"],"kerald":["kerald","Gefäss, Fass","vessel, tub","KE-rald","KE-rald"],"tunna":["tunna","Tonne, Fass","barrel","TUN-na","TUN-na"],"diskr":["diskr","Teller","plate","diskr","diskr"],"hurð":["hurd","Tür (Türblatt)","door","hurdh","hurdh"],"hjallr":["hjallr","Trockengestell","drying rack","hjallr","hyallr"],"smíð":["smid","Schmiede- oder Bauarbeit","smith's work, construction","smiidh","smeedh"],"sǫg":["sog","Säge","saw","sog","sawgh"],"skafa":["skafa","Schabeisen","scraper","SKA-wa","SKA-va"],"þjǫl":["thjol","Feile","file","thjol","thyawl"],"hefill":["hefill","Hobel","plane","HE-will","HE-vill"],"sleggja":["sleggja","Vorschlaghammer","sledgehammer","SLEG-gja","SLEG-gya"],"nagli":["nagli","Nagel","nail","NA-gli","NA-ghli"],"saumr":["saumr","Nieten (Schiffsnägel); Naht","rivets; seam","saumr","sowmr"],"tjara":["tjara","Teer","tar","TJA-ra","TYA-ra"],"vax":["vax","Wachs","wax","wax","wax"],"bast":["bast","Bast","bast","bast","bast"],"hampr":["hampr","Hanf","hemp","hampr","hampr"],"rauði":["raudi","Raseneisenerz","bog iron ore","RAU-dhi","ROW-dhi"],"blástr":["blastr","Schmelzen im Rennofen; Blasen","smelting; blowing","blaastr","blahstr"],"leirr":["leirr","Ton, Lehm","clay","lejrr","layrr"],"kljásteinn":["kljasteinn","Webgewicht","loom weight","KLJAA-stejnn","KLYAH-staynn"],"rokkr":["rokkr","Spinnrocken","distaff","rokkr","rokkr"],"hǫrr":["horr","Flachs, Leinen","flax, linen","horr","hawrr"],"kál":["kal","Kohl","cabbage","kaal","kahl"],"næpa":["naepa","Rübe","turnip","NÄÄ-pa","NAE-pa"],"ertr":["ertr","Erbsen","peas","ertr","ertr"],"hnot":["hnot","Nuss","nut","hnot","hnot"],"ber":["ber","Beere","berry","ber","ber"],"lax":["lax","Lachs","salmon","lax","lax"],"síld":["sild","Hering","herring","siild","seeld"],"þorskr":["thorskr","Dorsch, Kabeljau","cod","thorskr","thorskr"],"skreið":["skreid","Stockfisch","stockfish","skrejdh","skraydh"],"slátr":["slatr","Schlachtfleisch","slaughter meat","slaatr","slahtr"],"blóðmǫrr":["blodmorr","Blutwurst","blood sausage","BLOODH-morr","BLOHDH-mawrr"],"mysa":["mysa","Molke","whey","MÜ-sa","MÜ-sa"],"drykkr":["drykkr","Trank, Getränk","drink","drükkr","drükkr"],"bjórr":["bjorr","Bier, starkes Getränk","beer, strong drink","bjoorr","byohrr"],"kaka":["kaka","Fladen, Kuchen","cake, flatbread","KA-ka","KA-ka"],"deig":["deig","Teig","dough","dejg","daygh"],"hveiti":["hveiti","Weizen","wheat","HWEJ-ti","HWAY-ti"],"rúgr":["rugr","Roggen","rye","ruugr","rooghr"],"dǫgurðr":["dogurdr","Hauptmahlzeit am Vormittag","day-meal","DO-gurdhr","DAW-ghurdhr"],"náttverðr":["nattverdr","Abendessen","evening meal","NAAT-twerdhr","NAHT-twerdhr"],"matsveinn":["matsveinn","Koch","cook","MAT-swejnn","MAT-swaynn"],"Niflheimr":["niflheimr","Nebelheim, Welt der Kälte","world of mist and cold","NIWL-hejmr","NIVL-haymr"],"Múspellsheimr":["muspellsheimr","Welt des Feuers","world of fire","MUU-spells-hejmr","MOO-spells-haymr"],"Jǫtunheimar":["jotunheimar","Riesenwelt","land of the giants","JO-tun-hej-mar","YAW-tun-hay-mar"],"Álfheimr":["alfheimr","Welt der Lichtalben","world of the elves","AALW-hejmr","AHLV-haymr"],"Vanaheimr":["vanaheimr","Welt der Wanen","world of the Vanir","WA-na-hejmr","WA-na-haymr"],"Ginnungagap":["ginnungagap","gähnende Leere vor der Schöpfung","yawning void before creation","GIN-nun-ga-gap","GIN-nun-ga-ghap"],"Ymir":["ymir","Urriese","primeval giant","Ü-mir","Ü-mir"],"Auðumbla":["audumbla","Urkuh","primeval cow","AU-dhum-bla","OW-dhum-bla"],"Surtr":["surtr","Feuerriese","fire giant","surtr","surtr"],"Urðr":["urdr","Norne des Gewordenen","Norn of what has been","urdhr","urdhr"],"Verðandi":["verdandi","Norne des Werdenden","Norn of what is becoming","WER-dhan-di","WER-dhan-di"],"Sif":["sif","Göttin, Thors Frau","goddess, Thor's wife","siw","siv"],"Iðunn":["idunn","Göttin der Äpfel der Jugend","goddess of the apples of youth","I-dhunn","I-dhunn"],"Bragi":["bragi","Gott der Dichtkunst","god of poetry","BRA-gi","BRA-ghi"],"Njǫrðr":["njordr","Gott des Meeres und der Schifffahrt","god of sea and seafaring","njordhr","nyawrdhr"],"Skaði":["skadi","Göttin der Jagd und des Winters","goddess of hunting and winter","SKA-dhi","SKA-dhi"],"Ullr":["ullr","Gott der Jagd und des Bogens","god of hunting and the bow","ullr","ullr"],"Hǫðr":["hodr","blinder Gott, Baldrs Bruder","blind god, Baldr's brother","hodhr","hawdhr"],"Víðarr":["vidarr","schweigsamer Gott, Rächer Odins","silent god, Odin's avenger","WII-dharr","WEE-dharr"],"Gungnir":["gungnir","Odins Speer","Odin's spear","GUNG-nir","GUNG-nir"],"Draupnir":["draupnir","Odins Ring","Odin's ring","DRAUP-nir","DROWP-nir"],"Brísingamen":["brisingamen","Freyjas Halsschmuck","Freyja's necklace","BRII-sin-ga-men","BREE-sin-ga-men"],"Gjallarhorn":["gjallarhorn","Heimdalls Horn","Heimdallr's horn","GJAL-lar-horn","GYAL-lar-horn"],"einherjar":["einherjar","Gefallene Krieger in Walhall","fallen warriors in Valhalla","EJN-he-rjar","AYN-he-ryar"],"Fólkvangr":["folkvangr","Freyjas Halle und Feld","Freyja's hall and field","FOOL-kwangr","FOHL-kwangr"],"spá":["spa","Weissagung","prophecy","spaa","spah"],"hamr":["hamr","Gestalt, Haut","shape, skin","hamr","hamr"],"jól":["jol","Julfest, Mittwinterfest","Yule","jool","yohl"],"selr":["selr","Robbe","seal","selr","selr"],"hvalr":["hvalr","Wal","whale","hwalr","hwalr"],"fugl":["fugl","Vogel","bird","fugl","fughl"],"gás":["gas","Gans","goose","gaas","gahs"],"hœns":["hoens","Hühner","hens","hööns","hööns"],"hani":["hani","Hahn","rooster","HA-ni","HA-ni"],"ǫnd":["ond","Ente","duck","ond","awnd"],"svanr":["svanr","Schwan","swan","swanr","swanr"],"haukr":["haukr","Habicht, Falke","hawk","haukr","howkr"],"uxi":["uxi","Ochse","ox","U-xi","U-xi"],"naut":["naut","Rind","cattle","naut","nowt"],"lamb":["lamb","Lamm","lamb","lamb","lamb"],"mús":["mus","Maus","mouse","muus","moos"],"elgr":["elgr","Elch","elk, moose","elgr","elghr"],"otr":["otr","Otter","otter","otr","otr"],"gras":["gras","Gras","grass","gras","gras"],"blóm":["blom","Blume, Blüte","flower","bloom","blohm"],"lauf":["lauf","Laub","leaves","lauw","lowv"],"mosi":["mosi","Moos","moss","MO-si","MO-si"],"vǫllr":["vollr","Feld, Ebene","field, plain","wollr","wawllr"],"dalr":["dalr","Tal","valley","dalr","dalr"],"heiðr":["heidr","Heide","heath","hejdhr","haydhr"],"mýrr":["myrr","Moor, Sumpf","bog, marsh","müürr","müürr"],"jǫkull":["jokull","Gletscher","glacier","JO-kull","YAW-kull"],"hraun":["hraun","Lavafeld","lava field","hraun","hrown"],"hverr":["hverr","heisse Quelle","hot spring","hwerr","hwerr"],"þoka":["thoka","Nebel","fog","THO-ka","THO-ka"],"þruma":["thruma","Donner","thunder","THRU-ma","THRU-ma"],"elding":["elding","Blitz","lightning","EL-ding","EL-ding"],"skuggi":["skuggi","Schatten","shadow","SKUG-gi","SKUG-gi"],"vika":["vika","Woche","week","WI-ka","WI-ka"],"mánuðr":["manudr","Monat","month","MAA-nudhr","MAH-nudhr"],"stund":["stund","Weile, Zeit","while, time","stund","stund"],"skippund":["skippund","Schiffspfund","ship-pound","SKIP-pund","SKIP-pund"],"pund":["pund","Pfund","pound","pund","pund"],"mælir":["maelir","Scheffel, Hohlmass","bushel measure","MÄÄ-lir","MAE-lir"],"vætt":["vaett","Gewichtsmass für Waren","weight measure for goods","wäätt","waett"],"kaupstaðr":["kaupstadr","Handelsplatz, Stadt","market town","KAUP-stadhr","KOWP-stadhr"],"kaupangr":["kaupangr","Marktort","trading place","KAU-pangr","KOW-pangr"],"skipti":["skipti","Tausch, Teilung","exchange, division","SKIP-ti","SKIP-ti"],"lán":["lan","Darlehen, Leihgabe","loan","laan","lahn"],"tollr":["tollr","Zoll, Abgabe","toll, duty","tollr","tollr"],"landaurar":["landaurar","Landungsabgabe in Norwegen","landing tax in Norway","LAN-dau-rar","LAN-dow-rar"],"andlit":["andlit","Gesicht","face","AND-lit","AND-lit"],"enni":["enni","Stirn","forehead","EN-ni","EN-ni"],"kinn":["kinn","Wange","cheek","kinn","kinn"],"tunga":["tunga","Zunge; Sprache","tongue; language","TUN-ga","TUN-ga"],"kné":["kne","Knie","knee","knee","knay"],"leggr":["leggr","Unterschenkel; Stiel","lower leg; shaft","leggr","leggr"],"herðar":["herdar","Schultern","shoulders","HER-dhar","HER-dhar"],"brjóst":["brjost","Brust","breast, chest","brjoost","bryohst"],"magi":["magi","Magen, Bauch","stomach","MA-gi","MA-ghi"],"húð":["hud","Haut","skin, hide","huudh","hoodh"],"nagl":["nagl","Finger- oder Zehennagel","fingernail, toenail","nagl","naghl"],"rǫdd":["rodd","Stimme","voice","rodd","rawdd"],"sótt":["sott","Krankheit","sickness","soott","sohtt"],"læknir":["laeknir","Arzt, Heiler","physician, healer","LÄÄ-knir","LAE-knir"],"svefn":["svefn","Schlaf","sleep","swewn","swevn"],"draumr":["draumr","Traum","dream","draumr","drowmr"],"ótti":["otti","Furcht","fear","OOT-ti","OHT-ti"],"reiði":["reidi","Zorn","anger","REJ-dhi","RAY-dhi"],"ellifu":["ellifu","elf","eleven","EL-li-wu","EL-li-vu"],"þrettán":["threttan","dreizehn","thirteen","THRET-taan","THRET-tahn"],"tuttugu":["tuttugu","zwanzig","twenty","TUT-tu-gu","TUT-tu-ghu"],"tigr":["tigr","Zehner, Zehnergruppe","a group of ten, decade","tigr","tighr"],"fyrstr":["fyrstr","erster","first","fürstr","fürstr"],"annarr":["annarr","zweiter; anderer","second; other","AN-narr","AN-narr"],"hálfr":["halfr","halb","half","haalwr","hahlvr"],"brúnn":["brunn","braun","brown","bruunn","broonn"],"bleikr":["bleikr","blass, hellgelb","pale, fair","blejkr","blaykr"],"rjóðr":["rjodr","rötlich","ruddy","rjoodhr","ryohdhr"],"fǫlr":["folr","bleich, fahl","pale, wan","folr","fawlr"],"jarpr":["jarpr","braun (Haar)","brown (of hair)","jarpr","yarpr"],"fránn":["frann","glänzend, funkelnd","gleaming","fraann","frahnn"]};
+  var SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>', MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+  var lang = null, light = null, h = "";
+  try{ h = decodeURIComponent(location.hash.slice(1)); }catch(e){}
+  var m = h.match(/^(?:(.*)-)?(de|en)(-hell)?$/);
+  if(m){ lang = m[2]; light = !!m[3]; try{ history.replaceState(null, "", m[1] ? "#" + m[1] : location.pathname + location.search); }catch(e){} }
+  if(light === null){ try{ light = localStorage.getItem("wiki-theme") === "hell"; }catch(e){ light = false; } }
+  var cur = function(){ return (document.documentElement.lang || "de").slice(0,2) === "en" ? "en" : "de"; };
+
+  /* ---------- Hell-Modus: Farbtabelle der dunklen Sippen-Palette ---------- */
+  var MAP = {
+    "23,20,15":"243,238,227", "34,29,22":"251,248,241", "43,37,28":"236,229,214", "61,52,38":"211,199,176",
+    "15,13,10":"232,224,207", "236,227,208":"43,37,27", "168,154,128":"104,92,74", "127,176,105":"47,106,34",
+    "95,143,78":"61,122,44", "241,230,204":"43,37,27", "243,178,169":"160,48,32", "236,210,166":"122,86,24",
+    "207,230,196":"44,90,30", "11,11,10":"243,238,227", "20,20,18":"251,248,241", "28,28,25":"236,229,214",
+    "44,44,39":"211,199,176", "236,235,228":"43,37,27", "163,162,149":"104,92,74", "28,42,51":"207,223,230",
+    "74,70,54":"230,220,196", "63,59,45":"221,209,181", "58,74,44":"199,214,178", "51,66,31":"186,204,160",
+    "90,70,48":"214,190,150", "214,184,132":"122,92,46", "58,38,20":"246,226,200", "242,169,104":"150,80,20",
+    "217,105,43":"180,80,20", "15,15,14":"243,238,227", "26,23,18":"247,243,234", "31,27,20":"240,234,222"
+  };
+  var hex2 = function(x){ x = x.replace("#",""); if(x.length===3) x = x.split("").map(function(c){return c+c;}).join(""); return [parseInt(x.slice(0,2),16),parseInt(x.slice(2,4),16),parseInt(x.slice(4,6),16)]; };
+  var remap = function(v){
+    return v.replace(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*(?:,\s*[\d.]+\s*)?\)/g, function(c){
+      var rgb, a = null;
+      if(c[0]==="#") rgb = hex2(c); else { var n = c.match(/[\d.]+/g); rgb = [+n[0],+n[1],+n[2]]; if(n.length>3) a = n[3]; }
+      var k = rgb.join(","), t = MAP[k];
+      if(!t && k==="255,255,255" && a!==null && +a < .2) return "rgba(0,0,0,"+a+")";
+      if(!t) return c;
+      return a===null ? "rgb("+t+")" : "rgba("+t+","+a+")";
+    });
+  };
+  var saved = null;
+  var PROPS = /color|background|border|shadow|fill|stroke|outline|^--/;
+  var applyTheme = function(on){
+    document.documentElement.classList.toggle("wk-light", on);
+    if(on && !saved){
+      saved = [];
+      for(var i=0;i<document.styleSheets.length;i++){
+        var sh = document.styleSheets[i], rules; try{ rules = sh.cssRules; }catch(e){ continue; }
+        if(sh.ownerNode && sh.ownerNode.id === "wk-css") continue;
+        (function walk(rs){
+          for(var j=0;j<rs.length;j++){
+            var r = rs[j];
+            if(r.cssRules && !r.style){ walk(r.cssRules); continue; }
+            if(!r.style) continue;
+            if(r.selectorText && /#wikibar|\.wk-/.test(r.selectorText)) continue;
+            for(var k=0;k<r.style.length;k++){
+              var p = r.style[k]; if(!PROPS.test(p)) continue;
+              var v = r.style.getPropertyValue(p), nv = remap(v);
+              if(nv !== v){ saved.push([r.style, p, v, r.style.getPropertyPriority(p)]); r.style.setProperty(p, nv, r.style.getPropertyPriority(p)); }
+            }
+          }
+        })(rules);
+      }
+    } else if(!on && saved){
+      for(var s=saved.length-1;s>=0;s--){ var x = saved[s]; x[0].setProperty(x[1], x[2], x[3]); }
+      saved = null;
+    }
+    if(document.body){
+      remapEl(document.body, on);
+      if(on && !attrObs){
+        try{ attrObs = new MutationObserver(function(ms){
+          if(attrBusy || !themeOn) return;
+          for(var i=0;i<ms.length;i++){ var mu = ms[i];
+            if(mu.type === "childList"){ for(var j=0;j<mu.addedNodes.length;j++) remapEl(mu.addedNodes[j], true); }
+            else if(mu.type === "attributes" && mu.target.getAttribute){ var tg = mu.target, an = mu.attributeName, cv = tg.getAttribute(an); if(cv === tg.getAttribute("data-wkn-" + an)) continue; tg.removeAttribute("data-wk-" + an); remapEl(tg, true); }
+          }
+        }); attrObs.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:["fill","stroke","style","stop-color"]}); }catch(e){}
+      } else if(!on && attrObs){ attrObs.disconnect(); attrObs = null; }
+    }
+    var b = document.getElementById("wikiTheme");
+    if(b){ var en = cur()==="en"; b.innerHTML = (on ? MOON : SUN) + "<span>" + (on ? (en?"Dark":"Dunkel") : (en?"Light":"Hell")) + "</span>"; b.title = on ? (en?"Switch to dark mode":"Dunklen Modus einschalten") : (en?"Switch to light mode (for sun and print)":"Hellen Modus einschalten (für Sonne und Druck)"); }
+    try{ window.dispatchEvent(new CustomEvent("wikitheme", {detail:{light:on}})); }catch(e){}
+  };
+  var ATTRS = ["fill","stroke","stop-color","style","color","flood-color"];
+  var remapEl = function(el, on){
+    if(el.nodeType !== 1) return;
+    var list = el.querySelectorAll ? [el].concat([].slice.call(el.querySelectorAll("[fill],[stroke],[stop-color],[style]"))) : [el];
+    for(var i=0;i<list.length;i++){
+      var e = list[i]; if(e.closest && e.closest("#wikibar,.wk-pop")) continue;
+      for(var j=0;j<ATTRS.length;j++){
+        var at = ATTRS[j], ok = "data-wk-" + at;
+        if(on){
+          if(!e.hasAttribute(at) || e.hasAttribute(ok)) continue;
+          var v = e.getAttribute(at), nv = remap(v);
+          if(nv !== v){ e.setAttribute(ok, v); e.setAttribute("data-wkn-" + at, nv); e.setAttribute(at, nv); }
+        } else if(e.hasAttribute(ok)){
+          e.setAttribute(at, e.getAttribute(ok)); e.removeAttribute(ok); e.removeAttribute("data-wkn-" + at);
+        }
+      }
+    }
+  };
+  var attrBusy = false, attrObs = null;
+  var themeOn = light;
+  window.addEventListener("beforeprint", function(){ if(!themeOn) applyTheme(true); });
+  window.addEventListener("afterprint", function(){ if(!themeOn) applyTheme(false); });
+
+  var label = function(){
+    var en = cur() === "en"; var a = document.getElementById("wikiHomeT"), b = document.getElementById("wikiFbT");
+    if(a) a.textContent = en ? "← Craft Wiki" : "← Handwerker-Wiki"; if(b) b.textContent = en ? "Feedback" : "Rückmeldung";
+    var t = document.getElementById("wikiTheme"); if(t) applyTheme(themeOn);
+  };
+  document.addEventListener("click", function(e){
+    var a = e.target && e.target.closest ? e.target.closest('a[href*=".html"]') : null; if(!a) return;
+    var parts = a.href.split("#"), base = (parts[1] || "").replace(/-(de|en)(-hell)?$/, "");
+    if(a.id === "wikiFb"){ base = TOOL || ""; }
+    a.href = parts[0] + "#" + (base ? base + "-" : "") + cur() + (themeOn ? "-hell" : "");
+  }, true);
+
+  /* ---------- Glossar-Hinweise ---------- */
+  var pop = null;
+  var closePop = function(){ if(pop){ pop.remove(); pop = null; } };
+  var showPop = function(el){
+    closePop(); var w = el.getAttribute("data-w"), d = GL[w]; if(!d) return;
+    var en = cur()==="en";
+    pop = document.createElement("div"); pop.className = "wk-pop"; pop.setAttribute("role","dialog");
+    var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); };
+    pop.innerHTML = '<button class="x" aria-label="×">×</button><div class="w">'+esc(w)+'</div><div class="p">'+esc(en?d[4]:d[3])+'</div><div class="m">'+esc(en?d[2]:d[1])+'</div><a href="'+GLURL+'#'+encodeURIComponent(d[0])+'">'+(en?"Open in the glossary →":"Im Glossar öffnen →")+'</a>';
+    document.body.appendChild(pop);
+    var r = el.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+    var x = Math.min(Math.max(8, r.left), innerWidth - pw - 8), y = r.bottom + 6;
+    if(y + ph > innerHeight - 8) y = Math.max(8, r.top - ph - 6);
+    pop.style.left = x + "px"; pop.style.top = y + "px";
+    pop.querySelector(".x").onclick = closePop;
+  };
+  if(GL){
+    var SPECIAL = /[áéíóúýǫǪøØœŒæÆþÞðÐÁÉÍÓÚÝ]/;
+    var SKIP = "a,button,label,summary,select,option,textarea,input,svg,canvas,script,style,code,pre,[contenteditable],[role=button],#wikibar,.wk-pop,.wk-gl,title,noscript";
+    var ONSEL = ".on-name,[lang=non],.wk-on";
+    var busy = false;
+    var scan = function(root){
+      if(!root || busy) return; busy = true;
+      try{
+        var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n, list = [];
+        while((n = tw.nextNode())){ if(SPECIAL.test(n.nodeValue) || (n.parentElement && n.parentElement.closest(ONSEL))) list.push(n); }
+        for(var i=0;i<list.length;i++){
+          var t = list[i], p = t.parentElement; if(!p || p.closest(SKIP)) continue;
+          var cs; try{ cs = getComputedStyle(p); }catch(e){ continue; }
+          if(cs.cursor === "pointer" || cs.visibility === "hidden") continue;
+          var txt = t.nodeValue, re = /[\p{L}\p{M}]+/gu, mm, last = 0, frag = null;
+          var inOn = !!p.closest(ONSEL);
+          while((mm = re.exec(txt))){
+            var w = mm[0]; if(w.length < 2 || (!inOn && !SPECIAL.test(w))) continue;
+            var lw = w.charAt(0).toLowerCase() + w.slice(1), key = GL[w] ? w : (GL[lw] ? lw : null); if(!key) continue;
+            if(!frag) frag = document.createDocumentFragment();
+            frag.appendChild(document.createTextNode(txt.slice(last, mm.index)));
+            var sp = document.createElement("span"); sp.className = "wk-gl"; sp.setAttribute("data-w", key); sp.textContent = w; frag.appendChild(sp);
+            last = mm.index + w.length;
+          }
+          if(frag){ frag.appendChild(document.createTextNode(txt.slice(last))); t.parentNode.replaceChild(frag, t); }
+        }
+      }catch(e){}
+      busy = false;
+    };
+    var pend = [], timer = null;
+    var flush = function(){ timer = null; var l = pend; pend = []; for(var i=0;i<l.length;i++) if(l[i].isConnected) scan(l[i]); };
+    var start = function(){
+      scan(document.body);
+      try{ new MutationObserver(function(ms){
+        if(busy) return;
+        for(var i=0;i<ms.length;i++){ var mu = ms[i];
+          for(var j=0;j<mu.addedNodes.length;j++){ var nd = mu.addedNodes[j];
+            if(nd.nodeType===1 && !nd.classList.contains("wk-gl") && !nd.classList.contains("wk-pop")) pend.push(nd);
+            else if(nd.nodeType===3 && nd.parentElement && !nd.parentElement.classList.contains("wk-gl")) pend.push(nd.parentElement);
+          }
+          if(mu.type==="characterData" && mu.target.parentElement) pend.push(mu.target.parentElement);
+        }
+        if(pend.length && !timer) timer = setTimeout(flush, 200);
+      }).observe(document.body, {childList:true, subtree:true, characterData:true}); }catch(e){}
+    };
+    document.addEventListener("click", function(e){
+      var g = e.target.closest && e.target.closest(".wk-gl");
+      if(g){ e.preventDefault(); e.stopPropagation(); showPop(g); return; }
+      if(pop && !(e.target.closest && e.target.closest(".wk-pop"))) closePop();
+    }, true);
+    document.addEventListener("keydown", function(e){ if(e.key==="Escape") closePop(); });
+    window.addEventListener("scroll", closePop, true);
+    window.addEventListener("resize", closePop);
+    if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ setTimeout(start, 50); }); else setTimeout(start, 50);
+  }
+
+  var init = function(){
+    var bar = document.getElementById("wikibar");
+    if(bar && !document.getElementById("wikiTheme")){
+      var b = document.createElement("button"); b.id = "wikiTheme"; b.type = "button";
+      b.onclick = function(){ themeOn = !themeOn; try{ localStorage.setItem("wiki-theme", themeOn ? "hell" : "dunkel"); }catch(e){} applyTheme(themeOn); };
+      bar.insertBefore(b, document.getElementById("wikiFb"));
+    }
+    applyTheme(themeOn); label();
+    try{ new MutationObserver(label).observe(document.documentElement, {attributes:true, attributeFilter:["lang"]}); }catch(e){}
+  };
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+
+  window.WIKI = {
+    lang: lang,
+    get light(){ return themeOn; },
+    decoratePdf: function(doc){
+      try{
+        var n = doc.getNumberOfPages(), en = cur() === "en";
+        for(var i = 1; i <= n; i++){
+          doc.setPage(i);
+          var W = doc.internal.pageSize.getWidth();
+          doc.addImage(LOGO, "JPEG", W - 13, 3.5, 8, 8);
+          doc.setFont("helvetica", "normal"); doc.setFontSize(6.5); doc.setTextColor(120, 110, 95);
+          doc.text((en ? "Craft Wiki" : "Handwerker-Wiki") + " · Jörmuntösk", W - 14.5, 8.6, {align: "right"});
+          doc.setTextColor(0);
+        }
+      }catch(e){}
+    }
+  };
+})();
+</script>
+<!--WIKI-END-->
+
+
+
+
+
+
+<header>
+  <div><h1 data-i18n="title"></h1><div class="sub" data-i18n="subtitle"></div></div>
+  <div class="spacer"></div>
+  <div class="lang"><button data-lang="de">DE</button><button data-lang="en">EN</button></div>
+</header>
+<main>
+  <aside class="left">
+    <h2 data-i18n="garment"></h2>
+    <div class="garments" id="garments"></div>
+    <h3 data-i18n="measures"></h3>
+    <p class="hint" data-i18n="measureHint" style="margin:0 0 6px"></p>
+    <div id="fBody"></div>
+    <h3 data-i18n="design"></h3>
+    <div id="fDesign"></div>
+    <h3 data-i18n="sewing"></h3>
+    <div id="fSew"></div>
+    <label class="c" id="oneRow"><input type="checkbox" id="onePiece"> <span data-i18n="onePiece"></span></label>
+    <div class="btns"><button class="btn" id="reset" data-i18n="reset"></button></div>
+  </aside>
+
+  <section class="stage">
+    <div class="card">
+      <h2 data-i18n="flat"></h2>
+      <svg id="flat" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <div class="card">
+      <h2 data-i18n="piecesH"></h2>
+      <div class="legend"><span data-i18n="legCut"></span><span data-i18n="legSew"></span><span data-i18n="legGrain"></span></div>
+      <div class="pieces" id="pieces"></div>
+    </div>
+    <div class="card">
+      <h2 data-i18n="layout"></h2>
+      <p class="hint" id="layoutInfo" style="margin:0 0 8px"></p>
+      <svg id="layoutSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </section>
+
+  <aside class="right">
+    <h2 data-i18n="overview"></h2>
+    <div id="stats"></div>
+    <div id="warns"></div>
+    <h3 data-i18n="cutList"></h3>
+    <table class="cut" id="cut"></table>
+    <h3 data-i18n="steps"></h3>
+    <ol class="steps" id="stepsList"></ol>
+    <h3 data-i18n="history"></h3>
+    <div class="history" id="historyText"></div>
+
+    <h3 data-i18n="export"></h3>
+    <div class="btns" style="margin-top:0">
+      <button class="btn primary dl" id="dlPdf" data-i18n="dlPdf"></button>
+      <button class="btn dl" id="dlSvg" data-i18n="dlSvg"></button>
+      <button class="btn dl" id="dlJson" data-i18n="dlJson"></button>
+      <button class="btn" id="copyJson" data-i18n="copyJson"></button>
+    </div>
+    <p class="hint" id="noDl" hidden data-i18n="noDownloads"></p>
+    <h3 data-i18n="load"></h3>
+    <textarea id="importText" spellcheck="false"></textarea>
+    <div class="btns"><button class="btn" id="importBtn" data-i18n="importBtn"></button></div>
+    <div class="msg" id="msg"></div>
+  </aside>
+</main>
+<footer data-i18n="footer"></footer>
+
+<script>
+/* ================= Sprachdateien / Language files ================= */
+const I18N = {
+  de:{
+    title:"Schnittmuster-Generator", subtitle:"Handwerker-Wiki der Sippe Jörmuntösk",
+    garment:"Kleidungsstück", g_tunic:"Tunika", g_trousers:"Hose", g_dress:"Schürzenkleid", g_cloak:"Umhang",
+    measures:"Körpermasse", measureHint:"Am Körper messen, über leichter Unterkleidung, Massband locker.", design:"Schnitt", sewing:"Nähen und Stoff",
+    chest:"Brustumfang", neck:"Halsumfang", shoulder:"Schulterbreite", armLen:"Armlänge (Schulter–Handgelenk)", upperArm:"Oberarmumfang", wrist:"Handgelenkumfang", hand:"Handumfang (über Knöchel)",
+    hip:"Hüftumfang", outseam:"Seitenlänge (Taille–Knöchel)", crotch:"Schritttiefe (Taille–Sitzfläche)", thigh:"Oberschenkelumfang", calf:"Wadenumfang", foot:"Fussdurchlass (Ferse–Rist)",
+    bust:"Brustumfang", lenT:"Länge (Schulter–Saum)", lenD:"Länge (Achsel–Saum)", lenC:"Länge (Schulter–Saum)", widthC:"Breite",
+    armhole:"Armlochtiefe", hem:"Saumweite", gusset:"Zwickel (Seitenlänge)", crotchG:"Schrittkeil (Seitenlänge)", ease:"Bewegungszugabe", strap:"Trägerlänge",
+    seam:"Nahtzugabe", fabric:"Stoffbreite", tunnel:"Tunnelzug am Bund",
+    hHem:"Weite unten rundum; mehr Weite = mehr Keile.", hEase:"Zusätzliche Weite für Bewegung.", hFoot:"Die Hose muss über die Ferse passen.", hHand:"Der Ärmel muss über die Hand passen.",
+    onePiece:"Vorder- und Rückenteil in einem Stück (Schulter im Stoffbruch)",
+    reset:"Standardmasse",
+    flat:"Flachansicht", piecesH:"Schnittteile", legCut:"— Schnittlinie (mit Nahtzugabe)", legSew:"- - - Nahtlinie", legGrain:"↕ Fadenlauf",
+    layout:"Zuschnittplan", layoutInfo:"Stoffbreite {w} cm · alle Teile im Fadenlauf · Masse in cm",
+    overview:"Übersicht", fabricNeed:"Stoffbedarf", fabricNeedNote:"inkl. 10 % Reserve", pieceCount:"Schnittteile", circum:"Weite am Saum", finished:"Fertige Länge",
+    cutList:"Zuschnittliste", cPiece:"Teil", cN:"Anz.", cSize:"Zuschnitt (cm)",
+    steps:"Nähanleitung", history:"Historischer Hintergrund",
+    export:"Export", dlPdf:"PDF (Schnittbogen)", dlSvg:"SVG (Zuschnittplan)", dlJson:"Masse (.json)", copyJson:"Masse kopieren",
+    noDownloads:"Herunterladen ist in dieser Ansicht nicht verfügbar – «Masse kopieren» funktioniert trotzdem.",
+    load:"Masse laden", importPh:"Kopierte Masse hier einfügen", importBtn:"Laden",
+    loaded:"Masse geladen.", badJson:"Ungültige Daten.", saved:"Gespeichert.", saveFail:"Speichern nicht möglich.", copied:"Kopiert.", copyFail:"Kopieren nicht möglich.", working:"Wird erstellt …", pdfLibFail:"PDF-Funktion konnte nicht geladen werden.",
+    p_body:"Vorder-/Rückenteil", p_bodyOne:"Rumpf (Vorder- und Rückenteil)", p_sleeve:"Ärmel", p_gore:"Seitenkeil", p_gusset:"Achselzwickel", p_leg:"Hosenbein", p_crotch:"Schrittkeil", p_panel:"Bahn", p_strap:"Trägerschlaufe", p_cloak:"Umhang", p_cloakHalf:"Umhanghälfte",
+    fold:"Stoffbruch / Schulter", neckHole:"Halsausschnitt Ø {d}, Schlitz {s}", tunnelL:"Tunnel {t}",
+    wGore:"Die Saumweite ist kleiner als der Rumpf – es werden keine Keile gebraucht.", wWide:"Ein Teil ist breiter als der Stoff ({p}). Breiteren Stoff wählen oder das Teil teilen.", wHand:"Die Ärmelöffnung ist enger als die Hand – sie wurde auf {v} cm erweitert.", wFoot:"Die Beinöffnung wurde auf den Fussdurchlass von {v} cm erweitert.",
+    steps_tunic:["Alle Teile mit Nahtzugabe zuschneiden; Schnittkanten von Leinen oder lockerer Wolle sofort versäubern.","Halsausschnitt und Schlitz ausschneiden, mit einem Stoffstreifen einfassen oder schmal umnähen.","Achselzwickel an einer Seite an die Ärmelnaht nähen.","Ärmel mittig an die Schulterlinie des Rumpfs nähen.","Seitenkeile von unten in die Seitennähte setzen: Spitze nach oben.","Ärmel- und Seitennaht in einem Zug schliessen, dabei die zweite Zwickelseite einnähen.","Nahtzugaben umlegen und flach annähen (Kappnaht oder Saumstich).","Ärmel und Saum umnähen."],
+    steps_trousers:["Beide Hosenbeine und den Schrittkeil zuschneiden und versäubern.","Innere Beinnaht jedes Beins vom Saum bis zur Markierung schliessen.","Schrittkeil mit je zwei Seiten an die offenen Schrittkanten der Beine nähen.","Vordere und hintere Mittelnaht vom Keil bis zum Bund schliessen.","Tunnel am Bund umlegen und nähen, Öffnung für die Kordel lassen.","Beinsäume umnähen; Wickelbänder oder Schlaufen nach Wunsch."],
+    steps_dress:["Bahnen und Keile zuschneiden und versäubern.","Keile zwischen die Bahnen setzen, Spitze nach oben, bis ein geschlossener Schlauch entsteht.","Oberkante umlegen und nähen.","Trägerschlaufen falten, nähen und wenden.","Je zwei Schlaufen vorne und hinten ansetzen; vorne werden sie mit den Ovalfibeln gefasst.","Saum anpassen und umnähen."],
+    steps_cloak:["Stoff zuschneiden; bei geteiltem Umhang die Bahnen mit einer flachen Naht verbinden.","Alle Kanten umnähen oder mit Brettchenborte einfassen.","Anprobe: Umhang über die linke Schulter legen, auf der rechten Schulter mit einer Fibel schliessen.","Ecken bei Bedarf leicht abrunden."],
+    hist_tunic:"Rechteckig-geometrischer Zuschnitt mit Keilen und Achselzwickeln, wie er aus Funden des frühen Mittelalters bekannt ist – etwa dem Hemd von Viborg (Dänemark, frühes 11. Jh.) und Textilresten aus Haithabu. Jedes Teil nutzt den Stoff fast ohne Verschnitt.",
+    hist_trousers:"Vereinfacht nach der Thorsberger Hose (3./4. Jh., also vor der Wikingerzeit) mit Schrittkeil und eng anliegenden Beinen. Viele Rekonstruktionen der Wikingerzeit stützen sich auf diesen Fund, weil wikingerzeitliche Hosen nur in Fragmenten erhalten sind.",
+    hist_dress:"Trägerkleid nach Fragmenten aus Haithabu und Gräbern in Birka, getragen über einem Unterkleid und vorne mit zwei Ovalfibeln an den Trägerschlaufen gehalten. Schnitt und Weite sind in der Forschung umstritten; dies ist eine einfache, verbreitete Rekonstruktion.",
+    hist_cloak:"Rechteckiger Mantel aus Wolle, auf der rechten Schulter mit einer Fibel geschlossen, damit der Schwertarm frei bleibt. Bekannt aus Bildquellen und Fibelfunden in Gräbern.",
+    pdfTitle:"Schnittbogen", pdfMeasures:"Masse", pdfPieces:"Schnittteile", pdfSteps:"Nähanleitung", pdfLayout:"Zuschnittplan",
+    footer:"Richtwerte für geometrische Schnitte. Vor dem Zuschneiden ein Probestück aus günstigem Stoff nähen. Masse in cm."
+  },
+  en:{
+    title:"Pattern Generator", subtitle:"Craft Wiki of the Jörmuntösk kindred",
+    garment:"Garment", g_tunic:"Tunic", g_trousers:"Trousers", g_dress:"Apron dress", g_cloak:"Cloak",
+    measures:"Body measurements", measureHint:"Measure on the body over light underwear, tape loose.", design:"Cut", sewing:"Sewing and fabric",
+    chest:"Chest", neck:"Neck", shoulder:"Shoulder width", armLen:"Arm length (shoulder–wrist)", upperArm:"Upper arm", wrist:"Wrist", hand:"Hand (over knuckles)",
+    hip:"Hip", outseam:"Outseam (waist–ankle)", crotch:"Crotch depth (waist–seat)", thigh:"Thigh", calf:"Calf", foot:"Foot passage (heel–instep)",
+    bust:"Bust", lenT:"Length (shoulder–hem)", lenD:"Length (armpit–hem)", lenC:"Length (shoulder–hem)", widthC:"Width",
+    armhole:"Armhole depth", hem:"Hem circumference", gusset:"Gusset (side)", crotchG:"Crotch gusset (side)", ease:"Ease", strap:"Strap length",
+    seam:"Seam allowance", fabric:"Fabric width", tunnel:"Waist casing",
+    hHem:"Width at the hem all round; more width = more gores.", hEase:"Extra width for movement.", hFoot:"The trousers must pass over the heel.", hHand:"The sleeve must pass over the hand.",
+    onePiece:"Front and back in one piece (shoulder on the fold)",
+    reset:"Standard measurements",
+    flat:"Flat view", piecesH:"Pattern pieces", legCut:"— Cutting line (with seam allowance)", legSew:"- - - Seam line", legGrain:"↕ Grain",
+    layout:"Cutting layout", layoutInfo:"Fabric width {w} cm · all pieces on grain · dimensions in cm",
+    overview:"Overview", fabricNeed:"Fabric required", fabricNeedNote:"incl. 10 % reserve", pieceCount:"Pattern pieces", circum:"Hem circumference", finished:"Finished length",
+    cutList:"Cutting list", cPiece:"Piece", cN:"Qty", cSize:"Cut size (cm)",
+    steps:"Sewing instructions", history:"Historical background",
+    export:"Export", dlPdf:"PDF (pattern sheet)", dlSvg:"SVG (cutting layout)", dlJson:"Measurements (.json)", copyJson:"Copy measurements",
+    noDownloads:"Downloading is not available in this view – “Copy measurements” still works.",
+    load:"Load measurements", importPh:"Paste copied measurements here", importBtn:"Load",
+    loaded:"Measurements loaded.", badJson:"Invalid data.", saved:"Saved.", saveFail:"Could not save.", copied:"Copied.", copyFail:"Copy not possible.", working:"Creating …", pdfLibFail:"Could not load the PDF function.",
+    p_body:"Front/back", p_bodyOne:"Body (front and back)", p_sleeve:"Sleeve", p_gore:"Side gore", p_gusset:"Underarm gusset", p_leg:"Trouser leg", p_crotch:"Crotch gusset", p_panel:"Panel", p_strap:"Strap loop", p_cloak:"Cloak", p_cloakHalf:"Cloak half",
+    fold:"Fold / shoulder", neckHole:"Neck opening Ø {d}, slit {s}", tunnelL:"Casing {t}",
+    wGore:"The hem circumference is smaller than the body – no gores are needed.", wWide:"A piece is wider than the fabric ({p}). Choose wider fabric or split the piece.", wHand:"The sleeve opening was narrower than the hand – it has been widened to {v} cm.", wFoot:"The leg opening has been widened to the foot passage of {v} cm.",
+    steps_tunic:["Cut all pieces with seam allowance; finish the raw edges of linen or loose wool straight away.","Cut the neck opening and slit; bind with a fabric strip or hem narrowly.","Sew one side of each underarm gusset to the sleeve seam.","Sew the sleeves centred to the shoulder line of the body.","Set the side gores into the side seams from below, point upwards.","Close sleeve and side seam in one go, sewing in the second gusset side.","Fold the seam allowances and sew them down flat (felled seam or hem stitch).","Hem the sleeves and the bottom edge."],
+    steps_trousers:["Cut both legs and the crotch gusset and finish the edges.","Close the inner leg seam of each leg from the hem to the mark.","Sew two sides of the crotch gusset to the open crotch edges of each leg.","Close the front and back centre seams from the gusset to the waist.","Fold and sew the waist casing, leaving an opening for the cord.","Hem the legs; add leg wraps or loops as desired."],
+    steps_dress:["Cut and finish the panels and gores.","Set the gores between the panels, point upwards, until a closed tube forms.","Fold and sew the top edge.","Fold, sew and turn the strap loops.","Attach two loops at the front and two at the back; the front ones are held by the oval brooches.","Adjust and hem the bottom edge."],
+    steps_cloak:["Cut the fabric; for a split cloak join the panels with a flat seam.","Hem all edges or bind them with tablet-woven braid.","Fitting: lay the cloak over the left shoulder and close it on the right shoulder with a brooch.","Round the corners slightly if desired."],
+    hist_tunic:"Rectangular, geometric cut with gores and underarm gussets as known from early medieval finds – such as the Viborg shirt (Denmark, early 11th c.) and textile remains from Hedeby. Each piece uses the fabric with almost no waste.",
+    hist_trousers:"Simplified after the Thorsberg trousers (3rd/4th c., i.e. before the Viking Age) with a crotch gusset and close-fitting legs. Many Viking Age reconstructions rely on this find, as Viking Age trousers survive only in fragments.",
+    hist_dress:"Strap dress after fragments from Hedeby and graves at Birka, worn over an underdress and held at the front by two oval brooches on the strap loops. Cut and width are debated; this is a simple, widespread reconstruction.",
+    hist_cloak:"Rectangular wool cloak, closed on the right shoulder with a brooch so the sword arm stays free. Known from pictorial sources and brooch finds in graves.",
+    pdfTitle:"Pattern sheet", pdfMeasures:"Measurements", pdfPieces:"Pattern pieces", pdfSteps:"Sewing instructions", pdfLayout:"Cutting layout",
+    footer:"Guide values for geometric cuts. Sew a test piece from cheap fabric before cutting. Dimensions in cm."
+  }
+};
+
+/* ================= Felder ================= */
+const GARMENTS = ["tunic","trousers","dress","cloak"];
+const FIELDS = {
+  tunic:{body:["chest","neck","shoulder","armLen","upperArm","wrist","hand"], design:["lenT","armhole","hem","gusset","ease"]},
+  trousers:{body:["hip","outseam","crotch","thigh","calf","foot"], design:["crotchG","ease","tunnel"]},
+  dress:{body:["bust"], design:["lenD","hem","ease","strap"]},
+  cloak:{body:[], design:["lenC","widthC"]}
+};
+const DEF = {garment:"tunic", chest:100, neck:40, shoulder:46, armLen:62, upperArm:32, wrist:18, hand:24,
+  hip:102, outseam:104, crotch:28, thigh:58, calf:38, foot:32,
+  bust:96, lenT:95, lenD:110, lenC:110, widthC:140, armhole:22, hem:200, hemD:240, gusset:10, crotchG:18, easeT:12, easeH:10, easeD:8, tunnel:4, strap:30,
+  seam:1.5, fabric:150, onePiece:true};
+const SPEC = {
+  chest:[60,160,1], neck:[30,55,0.5], shoulder:[30,60,0.5], armLen:[40,80,0.5], upperArm:[20,50,0.5], wrist:[12,26,0.5], hand:[16,32,0.5],
+  hip:[70,160,1], outseam:[70,125,0.5], crotch:[18,40,0.5], thigh:[35,90,0.5], calf:[25,55,0.5], foot:[24,42,0.5],
+  bust:[60,160,1], lenT:[50,150,1], lenD:[60,150,1], lenC:[60,160,1], widthC:[80,250,1], armhole:[16,32,0.5], hem:[80,400,2], gusset:[6,16,0.5], crotchG:[10,28,0.5],
+  ease:[0,30,1], tunnel:[0,8,0.5], strap:[15,50,1], seam:[0,3,0.5], fabric:[90,300,5]
+};
+const UNIT = k => "cm";
+const HINT = {hem:"hHem", ease:"hEase", foot:"hFoot", hand:"hHand"};
+
+/* ================= Zustand ================= */
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STORE = "jormuntosk-schnitt-v1";
+let lang = "de", M = {...DEF};
+try{ const o = JSON.parse(localStorage.getItem(STORE)||"{}"); if(o.lang==="en") lang="en"; if(o.M) M = sanitize(o.M); }catch(e){}
+if(window.WIKI&&WIKI.lang) lang = WIKI.lang;
+const save = ()=>{ try{ localStorage.setItem(STORE, JSON.stringify({lang, M})); }catch(e){} };
+const T = ()=>I18N[lang];
+const t = (k,p)=>{ let s = T()[k] ?? k; if(p) for(const x in p) s = s.replaceAll("{"+x+"}", p[x]); return s; };
+const fmt = (v,d=1)=>{ const s = (Math.round(v*10**d)/10**d).toLocaleString(lang==="de"?"de-CH":"en-GB",{minimumFractionDigits:d,maximumFractionDigits:d}); return lang==="de" ? s.replace(".", ",") : s; };
+const f1 = v => fmt(v, Math.abs(v-Math.round(v))<0.05 ? 0 : 1);
+const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
+// Garment-abhängige Schlüssel für Zugabe und Saumweite
+const key = k => k==="ease" ? ({tunic:"easeT",trousers:"easeH",dress:"easeD"}[M.garment]||"easeT") : (k==="hem" && M.garment==="dress" ? "hemD" : k);
+function sanitize(o){
+  const m = {...DEF};
+  for(const k of Object.keys(DEF)){
+    if(k==="garment"){ if(GARMENTS.includes(o.garment)) m.garment = o.garment; continue; }
+    if(k==="onePiece"){ m.onePiece = o.onePiece!==false; continue; }
+    const sp = SPEC[k] || SPEC[k.replace(/^ease.$/,"ease").replace("hemD","hem")];
+    if(isFinite(+o[k]) && sp) m[k] = clamp(+o[k], sp[0], sp[1]);
+  }
+  return m;
+}
+
+/* ================= Schnitt berechnen =================
+   Jedes Teil: {id, name, n, poly:[[x,y]…] in cm (Nahtlinie, y nach unten = Fadenlauf), marks:[], pair?:bool} */
+function compute(){
+  const g = M.garment, P = [], W = [];
+  const E = M[key("ease")];
+  if(g==="tunic"){
+    const bw = (M.chest + E)/2, L = M.lenT, ah = M.armhole;
+    if(M.onePiece) P.push({id:"body", name:t("p_bodyOne"), n:1, poly:rect(bw, 2*L), neck:{y:L}, fold:L});
+    else P.push({id:"body", name:t("p_body"), n:2, poly:rect(bw, L), neck:{y:0, half:true}});
+    const over = Math.max(0, (bw - M.shoulder)/2);
+    const sl = Math.max(20, M.armLen - over);
+    const top = 2*ah - M.gusset*0.6;
+    let bot = Math.max(M.wrist + 6, M.hand + 2);
+    bot = Math.min(bot, top);
+    P.push({id:"sleeve", name:t("p_sleeve"), n:2, poly:trap(top, bot, sl)});
+    const gw = (M.hem - 2*bw)/4, gh = Math.max(20, L - ah - 8);
+    if(gw > 1) P.push({id:"gore", name:t("p_gore"), n:4, poly:tri(gw, gh), pair:true});
+    else W.push(t("wGore"));
+    P.push({id:"gusset", name:t("p_gusset"), n:2, poly:rect(M.gusset, M.gusset)});
+    return {P, W, finLen:L, circ:Math.max(M.hem, 2*bw), bw, sl, top, bot, gw:Math.max(0,gw), gh, neckD:M.neck/Math.PI + 2, slit:12};
+  }
+  if(g==="trousers"){
+    const wt = (M.hip + E)/2, cd = M.crotch, len = M.outseam + M.tunnel;
+    const wc = Math.max(wt*0.92, M.thigh + E/2 - M.crotchG*0.7);
+    const kneeY = cd + (M.outseam - cd)*0.5 + M.tunnel;
+    const wk = M.calf + E/2 + 3;
+    const wb = Math.max(M.calf*0.7 + 4, M.foot + 2);
+    const poly = [[0,0],[wt,0],[wt-(wt-wc)/2, cd+M.tunnel],[wt-(wt-wc)/2-(wc-wk)/2, kneeY],[wt/2+wb/2, len],[wt/2-wb/2, len],[(wt-wc)/2+(wc-wk)/2, kneeY],[(wt-wc)/2, cd+M.tunnel]];
+    // Schritt: vordere/hintere Mitte unten offen für Keil – als Marke
+    P.push({id:"leg", name:t("p_leg"), n:2, poly, tunnel:M.tunnel, crotchY:cd+M.tunnel});
+    P.push({id:"crotch", name:t("p_crotch"), n:1, poly:diamond(M.crotchG)});
+    return {P, W, finLen:M.outseam, circ:wb, wt, wc, wk, wb, cd, kneeY, len};
+  }
+  if(g==="dress"){
+    const tube = M.bust + E, pw = tube/4, L = M.lenD + 2;
+    P.push({id:"panel", name:t("p_panel"), n:4, poly:rect(pw, L)});
+    const gw = (M[key("hem")] - tube)/4, gh = Math.max(20, L - 18);
+    if(gw > 1) P.push({id:"gore", name:t("p_gore"), n:4, poly:tri(gw, gh), pair:true});
+    else W.push(t("wGore"));
+    P.push({id:"strap", name:t("p_strap"), n:4, poly:rect(5, M.strap)});
+    return {P, W, finLen:M.lenD, circ:Math.max(M[key("hem")], tube), pw, gw:Math.max(0,gw), gh, L};
+  }
+  // Umhang
+  const cw = M.widthC, ch = M.lenC, maxW = M.fabric - 2*M.seam;
+  if(cw <= maxW) P.push({id:"cloak", name:t("p_cloak"), n:1, poly:rect(cw, ch)});
+  else P.push({id:"cloak", name:t("p_cloakHalf"), n:2, poly:rect(cw/2, ch)});
+  return {P, W, finLen:ch, circ:cw, cw, ch};
+}
+const rect = (w,h)=>[[0,0],[w,0],[w,h],[0,h]];
+const trap = (top,bot,h)=>{ const d = (top-bot)/2; return [[0,0],[top,0],[top-d,h],[d,h]]; };
+const tri = (b,h)=>[[b/2,0],[b,h],[0,h]];
+const diamond = s=>{ const d = s*Math.SQRT1_2; return [[d,0],[2*d,d],[d,2*d],[0,d]]; };
+function bbox(p){ const xs=p.map(q=>q[0]), ys=p.map(q=>q[1]); return {x0:Math.min(...xs), y0:Math.min(...ys), x1:Math.max(...xs), y1:Math.max(...ys)}; }
+// Polygon nach aussen versetzen (Nahtzugabe), Gehrung begrenzt
+function offset(poly, d){
+  if(d<=0) return poly;
+  let a = 0; for(let i=0;i<poly.length;i++){ const p=poly[i], q=poly[(i+1)%poly.length]; a += p[0]*q[1]-q[0]*p[1]; }
+  const s = a>0 ? 1 : -1, n = poly.length, out = [];
+  for(let i=0;i<n;i++){
+    const p0 = poly[(i-1+n)%n], p1 = poly[i], p2 = poly[(i+1)%n];
+    const e1 = norm([p1[0]-p0[0], p1[1]-p0[1]]), e2 = norm([p2[0]-p1[0], p2[1]-p1[1]]);
+    const n1 = [ e1[1]*s, -e1[0]*s ], n2 = [ e2[1]*s, -e2[0]*s ];
+    const bis = norm([n1[0]+n2[0], n1[1]+n2[1]]), cos = bis[0]*n1[0]+bis[1]*n1[1];
+    const k = d/Math.max(0.35, cos);
+    out.push([p1[0]+bis[0]*k, p1[1]+bis[1]*k]);
+  }
+  return out;
+}
+const norm = v=>{ const l = Math.hypot(v[0],v[1])||1; return [v[0]/l, v[1]/l]; };
+
+/* ================= Zuschnittplan (Streifen-Packen) ================= */
+function layout(C){
+  const s = M.seam, FW = M.fabric, items = [];
+  for(const p of C.P){
+    const cut = offset(p.poly, s), b = bbox(cut);
+    let w = b.x1-b.x0, h = b.y1-b.y0;
+    if(p.pair){
+      // zwei Keile gegenläufig ineinander: Breite 1,5 × Grundlinie
+      for(let k=0;k<p.n;k+=2){ const two = k+1 < p.n; items.push({p, cut, w: two ? w*1.5 : w, h, two, b}); }
+    } else for(let k=0;k<p.n;k++) items.push({p, cut, w, h, b});
+  }
+  items.sort((a,b)=>b.h-a.h || b.w-a.w);
+  const shelves = []; let y = 0;
+  const placed = [];
+  for(const it of items){
+    let sh = shelves.find(S=>S.used + it.w <= FW + 1e-6 && it.h <= S.h + 1e-6);
+    if(!sh){ sh = {y, h:it.h, used:0}; shelves.push(sh); y += it.h; }
+    placed.push({...it, x:sh.used, y:sh.y}); sh.used += it.w;
+  }
+  return {placed, length:y, over:items.some(it=>it.w > FW + 1e-6)};
+}
+
+/* ================= Zeichnen ================= */
+const COL = {fill:"#5a4630", fillAlt:"#6b5539", line:"#d6b884", sew:"#ece3d0", dim:"#a89a80", mark:"#7fb069"};
+const pts = (p,k,ox=0,oy=0)=>p.map(q=>((q[0]+ox)*k).toFixed(1)+","+((q[1]+oy)*k).toFixed(1)).join(" ");
+function pieceSvg(p, opt={}){
+  const s = M.seam, cut = offset(p.poly, s), b = bbox(cut), pad = 26;
+  const maxPx = opt.maxPx || 210, k = Math.min(maxPx/(b.x1-b.x0), maxPx*1.4/(b.y1-b.y0), 6);
+  const ox = -b.x0, oy = -b.y0, W = (b.x1-b.x0)*k + 2*pad, H = (b.y1-b.y0)*k + 2*pad;
+  const c = opt.print ? {fill:"#f1e9da", line:"#222", sew:"#444", dim:"#333", mark:"#1d6a43"} : COL;
+  let h = `<g transform="translate(${pad},${pad})">`;
+  h += `<polygon points="${pts(cut,k,ox,oy)}" fill="${c.fill}" stroke="${c.line}" stroke-width="1.4"/>`;
+  h += `<polygon points="${pts(p.poly,k,ox,oy)}" fill="none" stroke="${c.sew}" stroke-width="0.9" stroke-dasharray="4 3"/>`;
+  const pb = bbox(p.poly), cx = ((pb.x0+pb.x1)/2+ox)*k, cy0 = ((pb.y0+pb.y1)/2+oy)*k;
+  const gl = Math.min(40, (pb.y1-pb.y0)*k*0.35);
+  h += `<path d="M${cx} ${cy0-gl}V${cy0+gl}M${cx-4} ${cy0-gl+6}L${cx} ${cy0-gl}L${cx+4} ${cy0-gl+6}M${cx-4} ${cy0+gl-6}L${cx} ${cy0+gl}L${cx+4} ${cy0+gl-6}" stroke="${c.dim}" stroke-width="1" fill="none"/>`;
+  // Markierungen
+  if(p.fold){ const y = (p.fold+oy)*k; h += `<line x1="${(pb.x0+ox)*k}" y1="${y}" x2="${(pb.x1+ox)*k}" y2="${y}" stroke="${c.mark}" stroke-width="1" stroke-dasharray="8 3 2 3"/><text x="${(pb.x1+ox)*k-3}" y="${y-4}" font-size="9" text-anchor="end" fill="${c.mark}">${esc(t("fold"))}</text>`; }
+  if(p.neck){ const C = compute(), r = C.neckD/2*k, ny = (p.neck.y+oy)*k;
+    if(p.neck.half) h += `<path d="M${cx-r} ${ny}A${r} ${r} 0 0 0 ${cx+r} ${ny}" fill="${opt.print?"#fff":"#0f0d0a"}" stroke="${c.mark}"/>`;
+    else h += `<circle cx="${cx}" cy="${ny}" r="${r}" fill="${opt.print?"#fff":"#0f0d0a"}" stroke="${c.mark}"/><line x1="${cx}" y1="${ny+r}" x2="${cx}" y2="${ny+r+C.slit*k}" stroke="${c.mark}" stroke-width="1.2"/>`;
+  }
+  if(p.tunnel){ const y = (p.tunnel+oy)*k; h += `<line x1="${(pb.x0+ox)*k}" y1="${y}" x2="${(pb.x1+ox)*k}" y2="${y}" stroke="${c.mark}" stroke-dasharray="3 3"/>`; }
+  if(p.crotchY){ const y = (p.crotchY+oy)*k; h += `<circle cx="${(p.poly[7][0]+ox)*k}" cy="${y}" r="3" fill="${c.mark}"/><circle cx="${(p.poly[2][0]+ox)*k}" cy="${y}" r="3" fill="${c.mark}"/>`; }
+  // Bemassung (Nahtlinie)
+  const fs = 10, x0 = (pb.x0+ox)*k, x1 = (pb.x1+ox)*k, y1 = (pb.y1+oy)*k, y0 = (pb.y0+oy)*k;
+  const topW = Math.abs(p.poly[1][0]-p.poly[0][0]) > 0.5 && Math.abs(p.poly[1][1]-p.poly[0][1]) < 0.01 ? p.poly[1][0]-p.poly[0][0] : pb.x1-pb.x0;
+  h += `<text x="${(x0+x1)/2}" y="${y0-s*k-6}" font-size="${fs}" text-anchor="middle" fill="${c.dim}">${f1(topW)}</text>`;
+  const botPts = p.poly.filter(q=>Math.abs(q[1]-pb.y1)<0.01); if(botPts.length===2){ const bw = Math.abs(botPts[0][0]-botPts[1][0]); h += `<text x="${(x0+x1)/2}" y="${y1+s*k+14}" font-size="${fs}" text-anchor="middle" fill="${c.dim}">${f1(bw)}</text>`; }
+  h += `<text x="${x1+s*k+5}" y="${(y0+y1)/2}" font-size="${fs}" fill="${c.dim}" transform="rotate(90 ${x1+s*k+5} ${(y0+y1)/2})" text-anchor="middle">${f1(pb.y1-pb.y0)}</text>`;
+  h += `</g>`;
+  return {svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" width="${W.toFixed(0)}" height="${H.toFixed(0)}" font-family="Source Sans 3, Arial, sans-serif">${h}</svg>`, W, H};
+}
+function flatSvg(C){
+  const g = M.garment, k = 3.2;
+  let h = "", W = 0, H = 0;
+  const fillA = "#6b5539", st = `stroke="#d6b884" stroke-width="1.2"`;
+  if(g==="tunic"){
+    const bw = C.bw, L = C.finLen, sl = C.sl, top = C.top, bot = C.bot, gw = C.gw, gh = C.gh, q = M.gusset*Math.SQRT1_2;
+    const x0 = sl + q + 10, total = 2*x0 + bw;
+    W = total*k; H = (L + 30)*k;
+    const X = v=>(v*k).toFixed(1), Y = v=>((v+10)*k).toFixed(1);
+    // Ärmel waagrecht
+    h += `<polygon points="${X(x0)},${Y(0)} ${X(x0-sl)},${Y((top-bot)/2)} ${X(x0-sl)},${Y((top+bot)/2)} ${X(x0)},${Y(top)}" fill="${fillA}" ${st}/>`;
+    h += `<polygon points="${X(x0+bw)},${Y(0)} ${X(x0+bw+sl)},${Y((top-bot)/2)} ${X(x0+bw+sl)},${Y((top+bot)/2)} ${X(x0+bw)},${Y(top)}" fill="${fillA}" ${st}/>`;
+    // Keile
+    if(gw>0){ h += `<polygon points="${X(x0)},${Y(L-gh)} ${X(x0)},${Y(L)} ${X(x0-gw)},${Y(L)}" fill="${fillA}" ${st}/>`; h += `<polygon points="${X(x0+bw)},${Y(L-gh)} ${X(x0+bw)},${Y(L)} ${X(x0+bw+gw)},${Y(L)}" fill="${fillA}" ${st}/>`; }
+    // Zwickel
+    h += `<polygon points="${X(x0)},${Y(top-q)} ${X(x0-q)},${Y(top)} ${X(x0)},${Y(top+q)}" fill="#7a6040" ${st}/>`;
+    h += `<polygon points="${X(x0+bw)},${Y(top-q)} ${X(x0+bw+q)},${Y(top)} ${X(x0+bw)},${Y(top+q)}" fill="#7a6040" ${st}/>`;
+    // Rumpf
+    h += `<rect x="${X(x0)}" y="${Y(0)}" width="${X(bw)}" height="${(L*k).toFixed(1)}" fill="#5a4630" ${st}/>`;
+    const r = C.neckD/2; h += `<path d="M${X(x0+bw/2-r)} ${Y(0)}A${r*k} ${r*k} 0 0 0 ${X(x0+bw/2+r)} ${Y(0)}" fill="#0f0d0a" stroke="#7fb069"/><line x1="${X(x0+bw/2)}" y1="${Y(r)}" x2="${X(x0+bw/2)}" y2="${Y(r+C.slit)}" stroke="#7fb069" stroke-width="1.5"/>`;
+    h += dimH(x0-gw, x0+bw+gw, L+6, f1(C.circ/2)+" ("+t("circum")+" "+f1(C.circ)+")", k, 10);
+    h += dimV(x0+bw+ (gw>0?gw:0)+6, 0, L, f1(L), k, 10);
+  } else if(g==="trousers"){
+    const leg = C.P[0].poly, wt = C.wt, len = C.len, gap = 0;
+    W = (2*wt + 30)*k; H = (len + 24)*k;
+    const X = v=>((v+10)*k).toFixed(1), Y = v=>((v+10)*k).toFixed(1);
+    h += `<polygon points="${leg.map(q=>X(q[0])+","+Y(q[1])).join(" ")}" fill="#5a4630" ${st}/>`;
+    h += `<polygon points="${leg.map(q=>X(q[0]+wt+gap)+","+Y(q[1])).join(" ")}" fill="#5a4630" ${st}/>`;
+    const d = M.crotchG*Math.SQRT1_2, cy = C.cd + M.tunnel;
+    h += `<polygon points="${X(wt)},${Y(cy-d*0.3)} ${X(wt+d*0.7)},${Y(cy+d*0.6)} ${X(wt)},${Y(cy+d*1.5)} ${X(wt-d*0.7)},${Y(cy+d*0.6)}" fill="#7a6040" ${st}/>`;
+    h += `<line x1="${X(0)}" y1="${Y(M.tunnel)}" x2="${X(2*wt)}" y2="${Y(M.tunnel)}" stroke="#7fb069" stroke-dasharray="4 3"/>`;
+    h += dimH(0, 2*wt, -6, f1(2*wt)+" (Bund)".replace("Bund", lang==="de"?"Bund":"waist"), k, 10, 10);
+    h += dimV(2*wt+4, 0, len, f1(len), k, 10, 10);
+  } else if(g==="dress"){
+    const pw = C.pw, L = C.L, gw = C.gw, gh = C.gh, front = 2*pw;
+    W = (front + 2*gw + 40)*k; H = (L + 45)*k;
+    const ox = gw + 10, X = v=>((v+ox)*k).toFixed(1), Y = v=>((v+30)*k).toFixed(1);
+    if(gw>0){ h += `<polygon points="${X(0)},${Y(L-gh)} ${X(0)},${Y(L)} ${X(-gw)},${Y(L)}" fill="#6b5539" ${st}/>`; h += `<polygon points="${X(front)},${Y(L-gh)} ${X(front)},${Y(L)} ${X(front+gw)},${Y(L)}" fill="#6b5539" ${st}/>`; h += `<polygon points="${X(pw)},${Y(L-gh)} ${X(pw+gw/2)},${Y(L)} ${X(pw-gw/2)},${Y(L)}" fill="#6b5539" ${st}/>`; }
+    h += `<rect x="${X(0)}" y="${Y(0)}" width="${(pw*k).toFixed(1)}" height="${(L*k).toFixed(1)}" fill="#5a4630" ${st}/><rect x="${X(pw)}" y="${Y(0)}" width="${(pw*k).toFixed(1)}" height="${(L*k).toFixed(1)}" fill="#5a4630" ${st}/>`;
+    if(gw>0) h += `<polygon points="${X(pw)},${Y(L-gh)} ${X(pw+gw/2)},${Y(L)} ${X(pw-gw/2)},${Y(L)}" fill="#6b5539" ${st}/>`;
+    for(const x of [pw*0.35, front-pw*0.35]){ h += `<path d="M${X(x-2)} ${Y(0)}V${Y(-18)}H${X(x+2)}V${Y(0)}" fill="none" stroke="#d6b884" stroke-width="2"/><ellipse cx="${X(x)}" cy="${Y(-4)}" rx="${3.5*k}" ry="${5.5*k}" fill="#b08d3c" stroke="#5a4520"/>`; }
+    h += dimH(-gw, front+gw, L+6, f1(front+2*gw)+" ("+t("circum")+" "+f1(C.circ)+")", k, ox, 30);
+    h += dimV(front+gw+5, 0, L, f1(L), k, ox, 30);
+  } else {
+    const cw = C.cw, ch = C.ch;
+    W = (cw + 30)*k*0.8; H = (ch + 25)*k*0.8; const kk = k*0.8;
+    const X = v=>((v+10)*kk).toFixed(1), Y = v=>((v+10)*kk).toFixed(1);
+    h += `<rect x="${X(0)}" y="${Y(0)}" width="${(cw*kk).toFixed(1)}" height="${(ch*kk).toFixed(1)}" fill="#5a4630" ${st}/>`;
+    if(C.P[0].n===2) h += `<line x1="${X(cw/2)}" y1="${Y(0)}" x2="${X(cw/2)}" y2="${Y(ch)}" stroke="#d6b884" stroke-dasharray="5 3"/>`;
+    h += `<circle cx="${X(cw*0.7)}" cy="${Y(8)}" r="${4*kk}" fill="#b08d3c" stroke="#5a4520"/>`;
+    h += dimH(0, cw, ch+5, f1(cw), kk, 10, 10);
+    h += dimV(cw+4, 0, ch, f1(ch), kk, 10, 10);
+  }
+  return {svg:h, W, H};
+}
+function dimH(a,b,y,txt,k,ox=0,oy=10){ const X=v=>((v+ox)*k).toFixed(1), Y=((y+oy)*k).toFixed(1); return `<g stroke="#a89a80" fill="none"><path d="M${X(a)} ${+Y-4}V${+Y+4}M${X(b)} ${+Y-4}V${+Y+4}M${X(a)} ${Y}H${X(b)}"/></g><text x="${((a+b)/2+ox)*k}" y="${+Y+15}" font-size="12" text-anchor="middle" fill="#a89a80">${esc(txt)}</text>`; }
+function dimV(x,a,b,txt,k,ox=0,oy=10){ const X=((x+ox)*k).toFixed(1), Y=v=>((v+oy)*k).toFixed(1); const ym=((a+b)/2+oy)*k; return `<g stroke="#a89a80" fill="none"><path d="M${+X-4} ${Y(a)}H${+X+4}M${+X-4} ${Y(b)}H${+X+4}M${X} ${Y(a)}V${Y(b)}"/></g><text x="${+X+8}" y="${ym}" font-size="12" fill="#a89a80" transform="rotate(90 ${+X+8} ${ym})" text-anchor="middle">${esc(txt)}</text>`; }
+function layoutSvg(L, print){
+  const FW = M.fabric, k = Math.min(4, 760/FW), W = FW*k + 70, H = L.length*k + 50;
+  const c = print ? {bg:"#fff", fab:"#f4efe4", edge:"#999", ink:"#222", piece:"#e8dcc4", line:"#333"} : {bg:"#0f0d0a", fab:"#2b251c", edge:"#6b6250", ink:"#a89a80", piece:"#5a4630", line:"#d6b884"};
+  let h = `<rect x="0" y="0" width="${W}" height="${H}" fill="${c.bg}"/>`;
+  h += `<rect x="20" y="20" width="${FW*k}" height="${L.length*k}" fill="${c.fab}" stroke="${c.edge}" stroke-dasharray="6 3"/>`;
+  for(const it of L.placed){
+    const draw = (poly, dx, dy, rot)=>{ const b = it.b; const q = poly.map(([x,y])=> rot ? [b.x1 - x + b.x0, b.y1 - y + b.y0] : [x,y]); return `<polygon points="${q.map(([x,y])=>((x-b.x0+it.x+dx)*k+20).toFixed(1)+","+((y-b.y0+it.y+dy)*k+20).toFixed(1)).join(" ")}" fill="${c.piece}" stroke="${c.line}" stroke-width="1"/>`; };
+    h += draw(it.cut, 0, 0, false);
+    if(it.two) h += draw(it.cut, (it.b.x1-it.b.x0)*0.5, 0, true);
+    const lx = (it.x + it.w/2)*k + 20, ly = (it.y + it.h/2)*k + 20;
+    h += `<text x="${lx}" y="${ly}" font-size="11" text-anchor="middle" fill="${print?"#000":"#ece3d0"}" font-family="Source Sans 3, Arial">${esc(it.p.name)}</text>`;
+  }
+  h += `<text x="${20+FW*k/2}" y="14" font-size="11" text-anchor="middle" fill="${c.ink}" font-family="Source Sans 3, Arial">${f1(FW)} cm</text>`;
+  h += `<text x="${30+FW*k}" y="${20+L.length*k/2}" font-size="11" fill="${c.ink}" font-family="Source Sans 3, Arial" transform="rotate(90 ${30+FW*k} ${20+L.length*k/2})" text-anchor="middle">${f1(L.length)} cm</text>`;
+  return {svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" width="${W.toFixed(0)}" height="${H.toFixed(0)}">${h}</svg>`, inner:h, W, H};
+}
+
+/* ================= Rendern ================= */
+let lastC = null, lastL = null;
+function render(){
+  const C = compute(), L = layout(C); lastC = C; lastL = L;
+  const F = flatSvg(C);
+  $("#flat").setAttribute("viewBox", `0 0 ${F.W.toFixed(0)} ${F.H.toFixed(0)}`);
+  $("#flat").style.maxHeight = "460px";
+  $("#flat").innerHTML = `<g font-family="Source Sans 3, Arial, sans-serif">${F.svg}</g>`;
+  $("#pieces").innerHTML = C.P.map(p=>{ const s = pieceSvg(p); return `<div class="piece"><h4>${esc(p.name)} <small>× ${p.n}</small></h4>${s.svg}</div>`; }).join("");
+  const LS = layoutSvg(L, false);
+  $("#layoutSvg").setAttribute("viewBox", `0 0 ${LS.W.toFixed(0)} ${LS.H.toFixed(0)}`); $("#layoutSvg").innerHTML = LS.inner;
+  $("#layoutInfo").textContent = t("layoutInfo",{w:f1(M.fabric)});
+  const need = L.length*1.1/100;
+  $("#stats").innerHTML = `<div class="stat"><span>${esc(t("fabricNeed"))} (${f1(M.fabric)} cm)</span><b class="big">${fmt(need,2)} m</b></div>
+    <p class="hint" style="margin:2px 0 6px">${esc(t("fabricNeedNote"))}</p>
+    <div class="stat"><span>${esc(t("finished"))}</span><b>${f1(C.finLen)} cm</b></div>
+    ${M.garment!=="trousers" && M.garment!=="cloak" ? `<div class="stat"><span>${esc(t("circum"))}</span><b>${f1(C.circ)} cm</b></div>` : ""}
+    <div class="stat"><span>${esc(t("pieceCount"))}</span><b>${C.P.reduce((a,p)=>a+p.n,0)}</b></div>`;
+  const W = [...C.W]; if(L.over) W.push(t("wWide",{p:C.P.filter(p=>{ const b = bbox(offset(p.poly,M.seam)); return b.x1-b.x0 > M.fabric; }).map(p=>p.name).join(", ")}));
+  $("#warns").innerHTML = W.map(w=>`<div class="warn">${esc(w)}</div>`).join("");
+  $("#cut").innerHTML = `<tr><th>${esc(t("cPiece"))}</th><th>${esc(t("cN"))}</th><th>${esc(t("cSize"))}</th></tr>` + C.P.map(p=>{ const b = bbox(offset(p.poly,M.seam)); return `<tr><td>${esc(p.name)}</td><td>${p.n}</td><td>${f1(b.x1-b.x0)} × ${f1(b.y1-b.y0)}</td></tr>`; }).join("");
+  $("#stepsList").innerHTML = T()["steps_"+M.garment].map(s=>`<li>${esc(s)}</li>`).join("");
+  $("#historyText").textContent = t("hist_"+M.garment);
+  save();
+}
+
+/* ================= Eingabe ================= */
+function rowHtml(k){
+  const kk = key(k), sp = SPEC[k];
+  const label = t(k), hint = HINT[k] ? `<div class="hint">${esc(t(HINT[k]))}</div>` : "";
+  return `<div class="row"><label for="n_${k}">${esc(label)}</label><div class="num"><input id="n_${k}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" value="${fmt(M[kk], sp[2]<1?1:0)}"><span>${UNIT(k)}</span></div>${hint}</div>`;
+}
+function buildFields(){
+  const f = FIELDS[M.garment];
+  $("#fBody").innerHTML = f.body.length ? f.body.map(rowHtml).join("") : `<p class="hint">–</p>`;
+  $("#fDesign").innerHTML = f.design.map(rowHtml).join("");
+  $("#fSew").innerHTML = ["seam","fabric"].map(rowHtml).join("");
+  $("#oneRow").hidden = M.garment!=="tunic"; $("#onePiece").checked = M.onePiece;
+  $("#garments").innerHTML = GARMENTS.map(g=>`<button data-g="${g}" class="${g===M.garment?"on":""}">${esc(t("g_"+g))}</button>`).join("");
+  $("#garments").querySelectorAll("button").forEach(b=>b.onclick=()=>{ M.garment = b.dataset.g; buildFields(); render(); });
+}
+function onInput(e){
+  const k = e.target.dataset.k; if(!k) return;
+  let v = parseFloat(String(e.target.value).replace(",", ".")); if(!isFinite(v)) return;
+  const sp = SPEC[k];
+  if(e.type==="change"){ v = clamp(v, sp[0], sp[1]); e.target.value = fmt(v, sp[2]<1?1:0); }
+  else if(v < sp[0] || v > sp[1]) return;
+  M[key(k)] = v; render();
+}
+for(const id of ["#fBody","#fDesign","#fSew"]){ $(id).addEventListener("input", onInput); $(id).addEventListener("change", onInput); }
+$("#onePiece").onchange = e=>{ M.onePiece = e.target.checked; render(); };
+$("#reset").onclick = ()=>{ const g = M.garment; M = {...DEF, garment:g}; buildFields(); render(); };
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.title = `${t("title")} – Jörmuntösk`;
+  document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll(".lang button").forEach(b=>b.classList.toggle("on", b.dataset.lang===lang));
+  $("#importText").placeholder = t("importPh");
+  buildFields(); render();
+}
+document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{ lang = b.dataset.lang; applyLang(); });
+
+/* ================= Export ================= */
+let downloads = null;
+const msg = (text, err)=>{ const m = $("#msg"); m.textContent = text; m.classList.toggle("err", !!err); };
+const json = ()=>JSON.stringify({app:"jormuntosk-schnitt", version:1, ...M});
+const base = ()=>`schnitt-${t("g_"+M.garment).toLowerCase().replace(/[^a-zäöü]+/g,"-")}`;
+async function offer(filename, data){
+  if(!downloads){ msg(t("noDownloads"), true); return; }
+  try{ await downloads.save({filename, data}); msg(t("saved")); }
+  catch(e){ if(e && e.code==="declined"){ msg(""); return; } msg(t("saveFail"), true); }
+}
+$("#dlSvg").onclick = ()=>offer(base()+"-zuschnitt.svg", layoutSvg(lastL, true).svg);
+$("#dlJson").onclick = ()=>offer(base()+".json", json());
+$("#copyJson").onclick = async ()=>{ try{ await navigator.clipboard.writeText(json()); msg(t("copied")); }catch(e){ msg(t("copyFail"), true); } };
+$("#importBtn").onclick = ()=>{ try{ const o = JSON.parse($("#importText").value); if(!o || typeof o!=="object") throw 0; M = sanitize(o); buildFields(); render(); msg(t("loaded")); }catch(e){ msg(t("badJson"), true); } };
+function loadScript(src){ return new Promise((res,rej)=>{ const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+$("#dlPdf").onclick = async ()=>{
+  msg(t("working"));
+  try{
+    if(!window.jspdf) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+    if(!window.jspdf.jsPDF.API.svg) await loadScript("https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js");
+  }catch(e){ msg(t("pdfLibFail"), true); return; }
+  const C = lastC, L = lastL, { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:"mm", format:"a4"}), PW = 210, PH = 297, m = 15;
+  const holder = document.createElement("div"); holder.style.cssText = "position:absolute;left:-9999px;top:0"; document.body.appendChild(holder);
+  const addSvg = async (svgStr, x, y, w, h)=>{ const el = new DOMParser().parseFromString(svgStr, "image/svg+xml").documentElement; holder.appendChild(el); await doc.svg(el, {x, y, width:w, height:h}); el.remove(); };
+  const plain = s => s.replace(/[–—]/g,"-");
+  try{
+    let y = m;
+    doc.setFont("times","normal"); doc.setFontSize(20); doc.setTextColor(30,30,25);
+    doc.text(`${t("pdfTitle")}: ${t("g_"+M.garment)}`, m, y+6); y += 12;
+    doc.setDrawColor(95,143,78); doc.setLineWidth(0.6); doc.line(m, y, PW-m, y); y += 6;
+    doc.setFont("helvetica","normal"); doc.setFontSize(9.5);
+    doc.text(doc.splitTextToSize(plain(t("hist_"+M.garment)), PW-2*m), m, y+3); y += 16;
+    doc.setFont("times","bold"); doc.setFontSize(12); doc.text(t("pdfMeasures"), m, y+4); y += 7;
+    doc.setFont("helvetica","normal"); doc.setFontSize(9.5);
+    const f = FIELDS[M.garment], rows = [...f.body, ...f.design, "seam", "fabric"];
+    rows.forEach((k,i)=>{ const col = i%2, row = Math.floor(i/2); doc.text(`${plain(t(k))}: ${f1(M[key(k)])} cm`, m + col*90, y + row*5); });
+    y += Math.ceil(rows.length/2)*5 + 3;
+    doc.setFont("helvetica","bold"); doc.text(`${t("fabricNeed")}: ${fmt(L.length*1.1/100,2)} m (${f1(M.fabric)} cm) – ${t("fabricNeedNote")}`.replace(/–/g,"-"), m, y+2); y += 8;
+    doc.setFont("times","bold"); doc.setFontSize(12); doc.text(t("cutList"), m, y+4); y += 7;
+    doc.setFont("helvetica","normal"); doc.setFontSize(9.5);
+    for(const p of C.P){ const b = bbox(offset(p.poly,M.seam)); doc.text(`${p.n} × ${p.name}: ${f1(b.x1-b.x0)} × ${f1(b.y1-b.y0)} cm`, m, y+2); y += 5; }
+    y += 4;
+    // Flachansicht
+    const F = flatSvg(C), fw = PW-2*m, fh = Math.min(PH - y - m, fw*F.H/F.W);
+    const fwAdj = fh*F.W/F.H;
+    await addSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${F.W} ${F.H}" width="${F.W}" height="${F.H}"><rect width="${F.W}" height="${F.H}" fill="#fff"/><g font-family="Arial">${F.svg.replace(/#0f0d0a/g,"#fff").replace(/#a89a80/g,"#444").replace(/#5a4630/g,"#e8dcc4").replace(/#6b5539/g,"#dccdb0").replace(/#7a6040/g,"#cdb990").replace(/#d6b884/g,"#333")}</g></svg>`, m + (fw-fwAdj)/2, y, fwAdj, fh);
+    // Seite 2: Schnittteile
+    doc.addPage(); y = m;
+    doc.setFont("times","normal"); doc.setFontSize(16); doc.text(t("pdfPieces"), m, y+6); y += 12;
+    let x = m, rowH = 0;
+    for(const p of C.P){
+      const s = pieceSvg(p, {print:true, maxPx:200}), w = 85, h = Math.min(110, w*s.H/s.W, s.H*0.33), wA = h*s.W/s.H;
+      if(x + w > PW - m + 1){ x = m; y += rowH + 6; rowH = 0; }
+      if(y + h + 8 > PH - m){ doc.addPage(); y = m; x = m; rowH = 0; }
+      doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.text(`${p.name} × ${p.n}`, x, y+3);
+      await addSvg(s.svg, x + (w-wA)/2, y+5, wA, h);
+      x += w + 10; rowH = Math.max(rowH, h + 6);
+    }
+    // Seite: Zuschnittplan + Anleitung
+    doc.addPage(); y = m;
+    doc.setFont("times","normal"); doc.setFontSize(16); doc.text(t("pdfLayout"), m, y+6); y += 10;
+    const LS = layoutSvg(L, true), lw = PW-2*m, lh = Math.min(150, lw*LS.H/LS.W), lwA = lh*LS.W/LS.H;
+    await addSvg(LS.svg, m + (lw-lwA)/2, y, lwA, lh); y += lh + 8;
+    doc.setFont("times","normal"); doc.setFontSize(16); doc.text(t("pdfSteps"), m, y+6); y += 11;
+    doc.setFont("helvetica","normal"); doc.setFontSize(10);
+    T()["steps_"+M.garment].forEach((s,i)=>{ const lines = doc.splitTextToSize(`${i+1}. ${plain(s)}`, PW-2*m); if(y + lines.length*4.6 > PH - m){ doc.addPage(); y = m; } doc.text(lines, m, y); y += lines.length*4.6 + 1.5; });
+    const n = doc.internal.getNumberOfPages();
+    for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120); doc.text(`Sippe Jörmuntösk · ${t("title")} · ${i}/${n}`, PW/2, PH-7, {align:"center"}); }
+    await offer(base()+".pdf", (window.WIKI&&WIKI.decoratePdf(doc),doc).output("blob"));
+  }catch(e){ msg(t("saveFail"), true); }
+  finally{ holder.remove(); }
+};
+function setDlUi(on){ document.querySelectorAll(".dl").forEach(b=>b.hidden = !on); $("#noDl").hidden = on; }
+setDlUi(false);
+if(window.claude && typeof window.claude.use==="function"){
+  window.claude.use("downloads").then(d=>{ downloads = d; setDlUi(!!d); }).catch(()=>setDlUi(false));
+}
+applyLang();
+</script>
+</body>
+</html>

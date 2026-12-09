@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rückmeldung – Handwerker-Wiki Jörmuntösk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#17140f; --panel:#221d16; --panel2:#2b251c; --line:#3d3426;
+  --text:#ece3d0; --muted:#a89a80; --accent:#5f8f4e; --accent2:#7fb069; --err:#f3b2a9;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Source Sans 3",system-ui,sans-serif}
+h1,h2{font-family:"IM Fell English",Georgia,serif;font-weight:400;margin:0}
+.lang{display:flex;justify-content:flex-end;padding:10px 18px 0}
+.lang button{background:none;border:1px solid var(--line);color:var(--muted);padding:4px 10px;cursor:pointer;font:inherit;font-size:14px}
+.lang button:first-child{border-radius:4px 0 0 4px}
+.lang button:last-child{border-radius:0 4px 4px 0;border-left:none}
+.lang button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.wrap{max-width:720px;margin:0 auto;padding:10px 20px 50px}
+h1{font-size:40px;line-height:1.1}
+.lead{color:var(--muted);margin:6px 0 20px}
+form{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}
+label:first-child{margin-top:0}
+label small{font-weight:400;color:var(--muted)}
+input,select,textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:inherit;font-size:16px}
+textarea{min-height:140px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.types{display:flex;flex-wrap:wrap;gap:8px}
+.types button{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:18px;padding:7px 14px;font:inherit;font-size:15px;cursor:pointer;min-height:40px}
+.types button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn{background:var(--accent);border:1px solid var(--accent);color:#fff;padding:10px 18px;border-radius:6px;font:inherit;font-size:16px;cursor:pointer;margin-top:18px;min-height:44px}
+.btn.ghost{background:var(--panel2);border-color:var(--line);color:var(--text)}
+.err{color:var(--err);font-size:14px;margin-top:8px;min-height:20px}
+.out{background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:20px;margin-top:18px}
+.out h2{font-size:26px;color:var(--accent2)}
+.out ol{padding-left:20px;margin:10px 0}
+.out li{margin:6px 0}
+.addr{font-weight:600;color:var(--accent2);user-select:all}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px;white-space:pre-wrap;font:14px/1.5 "Source Sans 3",sans-serif;max-height:300px;overflow:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row .btn{margin-top:6px}
+a{color:var(--accent2)}
+.msg{font-size:14px;color:var(--accent2);min-height:20px;margin-top:6px}
+footer{border-top:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:13px;padding:14px 20px;text-align:center}
+</style>
+</head>
+<body>
+<!--WIKI-START-->
+<style id="wk-css">
+#wikibar{display:flex;align-items:center;gap:14px;padding:5px 18px;background:#0f0d0a;border-bottom:1px solid #3d3426;font:13.5px/1.4 "Source Sans 3",system-ui,sans-serif;position:relative;z-index:20}
+#wikibar a,#wikibar button{color:#a89a80;text-decoration:none;display:inline-flex;align-items:center;gap:7px;min-height:26px;background:none;border:0;font:inherit;cursor:pointer;padding:0}
+#wikibar a:hover,#wikibar button:hover{color:#7fb069}
+#wikibar img{width:20px;height:20px;border-radius:50%}
+#wikibar .sp{flex:1}
+#wikiTheme svg{width:15px;height:15px}
+@media print{#wikibar,.wk-pop{display:none!important}}
+.wk-gl{border-bottom:1px dotted;border-bottom-color:color-mix(in srgb,currentColor 55%,transparent);cursor:help}
+.wk-gl:hover{color:#7fb069}
+.wk-pop{position:fixed;z-index:9999;max-width:300px;min-width:200px;background:#221d16;color:#ece3d0;border:1px solid #5f8f4e;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.45);padding:11px 13px 10px;font:14px/1.4 "Source Sans 3",system-ui,sans-serif;text-align:left}
+.wk-pop .w{font:400 21px/1.15 "IM Fell English",Georgia,serif;color:#ece3d0}
+.wk-pop .p{color:#7fb069;font-size:12.5px;margin:2px 0 6px}
+.wk-pop .m{margin-bottom:8px}
+.wk-pop a{color:#7fb069;font-size:13px;text-decoration:none}
+.wk-pop a:hover{text-decoration:underline}
+.wk-pop .x{position:absolute;top:4px;right:8px;background:none;border:0;color:#a89a80;font-size:18px;cursor:pointer;padding:0 2px}
+html.wk-light #wikibar{background:#e8e0cf;border-bottom-color:#cfc2a6}
+html.wk-light #wikibar a,html.wk-light #wikibar button{color:#5e5242}
+html.wk-light #wikibar a:hover,html.wk-light #wikibar button:hover,html.wk-light .wk-gl:hover{color:#2f6a22}
+html.wk-light .wk-pop{background:#fffaf0;color:#2b251b;border-color:#3d7a2c;box-shadow:0 8px 24px rgba(60,40,10,.18)}
+html.wk-light .wk-pop .w{color:#2b251b}
+html.wk-light .wk-pop .p,html.wk-light .wk-pop a{color:#2f6a22}
+</style>
+<nav id="wikibar" data-tool=""><a id="wikiHome" href="index.html"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCABgAGADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDLooor5A+FCiis+x1rTr77T9lvIpBbHbKc4C/ieMcHmqUW1dIajJq6WxoUVy2teOdG05GEM322cdI4ORn3boP1rnNNvfEHi2Z5JL8aTpg7xELn2GSC31ziuiGEm488vdXmddPBVJR55+7Hu/8AI9NwfQ/lSV4Hd6he6Zq88cOp3FysMhUSpO4D4PUYNd14U8Tahf2shF9Zu0JUPHf5QjJwCJF4PPHIrWrl84R5k7o3rZZOnHnUro9CorCWw1S71ayvry5itYrcH/R7WR3WXP8AeJAH6Gt2uOcVHrc8+cVG1ncKKKKggKKKjuJo7eCSadwkUal3Y9AB1NG4JX0Ql1cw2lu89zKkUMYyzucAV5VdjS9R1JoPDugvdSStvzNM6oefvbARhevJIqxql1feKtVtoo4ysM+Xs4yytGsY3K8koByG7j0r0LRNJttHs/ItgSzHdLM/Lyt3Zj/nFehG2Ejdu8n0vp8z1I2wMbyd5PpfT52PNNbs9D0e1aHVbW2l1QjiCwkkURf77MxH4Yrm7Hw5rGoJ5lnp1w8Z6MVwD+JxXtNh4c0mxlM0FjEZi24yy5kbJ75bNa3WtFmPIrQV35/5GizV01aCbfd/ov8AgnhT+C/EKddMlP8Ausp/kauQaPLpkJ03UGEF/qjRxBOvlRhgxYnoSSAAM/XFdP4k+IkdrO9vo8KXDIcGeTOzP+yB1+tc5L47vL2MwavY2N7anrGUKEe6sDwfeuuE8TUScopL8TuhPF1YpzgkvxLnh3xC+lLPHYzXksVspeS0vAvKggNsI5RhnOORwa9L0XVbXWbBLuyfdGeGU8Mjd1I7GvNFY3Bjv7WdJ9MmDW8j3MaGa3dkIVZXxllyR8xOCOtN0XWJdBlN5cWQtCJ1t7qGNSqyIykhgp4DLtOCOCDWGIw6qpuK945sThY105RXvf1o/wCvwPW6KZDIk0SSxOHjdQysOhB6Gn1454WwVy3jcz3xstFs5YI5btjK5nbClE52n6nt7V1Ned+LpbaTxNfC7SKRbW0jJEibv3eGLBfRiWQA9a6cJHmqX7HXgoc1W/bUu+EFjsdN1LXprOMTXMxRYbNPlCqduF9AWySenGazP+E81S+M7abaWcMcfaYs7HgnqMAcA89Peux8P2UR8JafaTRo8bWqBlYZU5GTkd+TXn/iDwNqNss95bSWKwhSZEhZowFHU4YnjuRmuulKjUqS9rvfS53UJYerVn7be+l+w+HVtT1S5tNSupirbswIiZii5xkLn5m4J+Y4AGT2FdN9rvl+HV9d3E8s1xJFK6SMMNsZtqnA6fLz+Nchpto1pbWkRBu5JJMbSN0ZHB27SQSvPJwevHTn1C2ltNc0bdHh7S5jKMo6rkYKn0I6fhTxTjDlstE/6Q8a40+W0dE/wXT5ngOm2wvNStbZm2CaVY93pk4zXZXr6UuoalpZsNPtrC0WSITOcXJdQdrg5y2WA4HrXNeINFvNB1FobhGADZimA4cdiD6+3atiK90XxHcxtrrzafqDYV7qIAxynpucH7p9xxXoVHzWmtV5fmepVfPaom3G3T8yx8Kz52sXtlKgktLi1YSoehAIxn8yPxpNYt7nRLe6swq3kVpdHek67wIWQeWcdQOWGRjB+tekeGvD1hoNuy2IZ3kA3zOQWYdunAH0rmPHkP2fxJbakpYCKykkdVOPM2tgKfYl1z7A1wwxKq4h8uz/ADR5sMXGtiXy7P8AFo1fAl4gW+0kFh9iZWjVjkojjOzPfa2RXV15h4AlR/EMF9GGja9SaGeMnIMihXLAnsc5x2OfavT64sZDkq+v9M8/H0+St6/0/wAQrzrxL5Y8S6tFIygSRRyShv4oRC4bHuG2n8vSvRa4Hx4jWutLdRSpBPc2gihkf7u9JA20ntkYHPHbvTwT/eW7orL3+9a7r/Jhc3esy6H4e/sOWZWltVB2RgoXUAYY4PXHfA4PNR3PjiO88OX8LQSwaqkBEilPkByFOPz6EVqeDdRhtzqmmSfuVs5HmjUggCI8nHqA2fwIrm9d1Ow1W7mbS9AvJdRlRo2kBwGDL1ZVzk4IPOCOM11wgpT5ZQ21v+Op2QhGdTklDZ3v666/IzYDmIgworzMpkkC5VHkAI5LbxkEAlcDnHNEE0pMDu0li8sZ3SQTOHd1LYwM4bgDJPr1zT7fSdVsIYm1dZEWNQ8UQQMzFfuhmHXBOQhP5CpJYYUdGmtyGijEURlfLGJlOXIUjgfPx6nrwa7Lp7O5380Xs7+hHY+LJ5IzDema7sjwy3yrMh+pChl+oz9Kb4p0LTm0gaxogaGNXEdxbM27yy3Qqe4PGOxBGPSso6xeOXmtYAttFgdCQo7ZIIx+GKdqF/dXMMVpZR/ub2Nf3Ua5ZiHJx9Q27oOQar2TjJShp3LVFwmpQ93v2+fmeg/CrU5L3QpbWdizWbhUJ/uEZA/Ag1U+IEu3XbOUy+VBZWzPMdobcHYqIwDwS2COeMZPatf4f6DJoOjyG92pdXDCSQZ/1agcAn8ya5DU7iLVdZumu5cxakVW1t14Yqh+Ri3RN2CBwSd3Qda4KajLEynHb+r/AKnmU4xni51IfCv13/Us+DUa48W6dNAAtgLSR4I1HEY+6yn1bceT3yD7D0+uD+GKPdfa79oEggjAtbeJAcIM7m5PJOcZJrvK5sbK9W3Y5Mxletbtp+oVj+KtJ/tfSjFGFNzC4mgLdN69j7HpWxRXLCThJSXQ44TdOSlHdHkkF3N5lxcWFwftVvcCVYLvCGHcWEkTMeCpJHf8Aa7vwo+nyG7eziktLuRt9zZu5/dse4Xpg/3h14qn4r8NLdvcX1jAss8sfl3Fvu2eeuQQQezggYPfFcIlxBDbw3aDUrWfTn+zko6+bGCcruyBkZ3jt2FeraOJh7rt/XX5ntWhjKfuOz/rR+V9v+HR6/fXVraQbr6eCGFjtzMwCk+nPWvLvFt3bafrCpaSWM+l3OWKW2Mx5G1vunGeSRVmXWYtUeyk1Szn1OEgrHcWi4Y4ILJJFyM9M4PIx2pJ4PD2mRGTTp3tNUzvVtRgYMo/2Rs2g5xzg45xSw9H2L967b+7/NCwtD6u/eu2/u/zX3HKX1pNpC/ZdStJHgkImhkUmPdx1BIPUYyCMj2rtPhpphuro63L5UcMCGC3iRs7PUn04J69ck1jahNcak9l/bd5d6mWbbbwW8JhR2P+2yjr6gGpY7gTM1naXOnrYQBnexty8aysBhd8jAbxu2gkt9K6qvNUp8uze52VuepS5Nm930/p/wBM3vFvia3vba8srG5ZbOJQLq5iG4tk4EacgHPOT0wD1rl4/JmutGews57m8kQJbCWQBVKMQC4Uc4xnrjA5pQNSFmYbvT7ea6uJ0SC2Nug3KAxYgJg4GVwc45NeieFtBOnItzerD9uMYjCxLhIE67E/Ekk9zWEpQwsLL/hznnKng6dl+e+n9fkamjaeml6ZBaRnd5Y+Z/77Hlm/Ek1doorx5Nyd2eDKTk+Z7sKKKKQgrJ1bQrXUZTOGktbzbt+0QHDEejDow9jWtRVRm4O8WVCcoO8XY86vPC2uwSy5uRqlnKu14xJ5MgA6Fc8Aj64PIPWslbK/0xEg/srV72MSbx58IxF7x43fN79OOQe3rdFdkcdNK0kn+B3RzGaVpJP8Dye10/WIzcS2kOsXs0wwI7uExxjJ5L7mIY44GPrmtKy8E3dxbSRSw22lxz7fP8uQzOwBztUHhRnB6noK9GopSx038Kt/X3BLMqj+FJf1934GToHh/T9ChKWEOJGGHmfl2+p9PYcVrUUVySk5vmk7s4ZzlN80ndhRRRUkn//Z" alt=""><span id="wikiHomeT">← Handwerker-Wiki</span></a><a id="wikiPortal" href="../uebersicht.html"><span id="wikiPortalT">Vereinsportal</span></a><span class="sp"></span><a id="wikiFb" href="rueckmeldung.html"><span id="wikiFbT">Rückmeldung</span></a></nav><script>(function(){var f=function(){var a=document.getElementById("wikiPortalT");if(a)a.textContent=document.documentElement.lang==="en"?"Club portal":"Vereinsportal"};f();try{new MutationObserver(f).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]})}catch(e){}})();</script>
+<script>
+(function(){
+  var ART = "https://claude.ai/artifact/", LOGO = "data:image/jpeg;base64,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", GLURL = "glossar.html", TOOL = "";
+  var GL = null;
+  var SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>', MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+  var lang = null, light = null, h = "";
+  try{ h = decodeURIComponent(location.hash.slice(1)); }catch(e){}
+  var m = h.match(/^(?:(.*)-)?(de|en)(-hell)?$/);
+  if(m){ lang = m[2]; light = !!m[3]; try{ history.replaceState(null, "", m[1] ? "#" + m[1] : location.pathname + location.search); }catch(e){} }
+  if(light === null){ try{ light = localStorage.getItem("wiki-theme") === "hell"; }catch(e){ light = false; } }
+  var cur = function(){ return (document.documentElement.lang || "de").slice(0,2) === "en" ? "en" : "de"; };
+
+  /* ---------- Hell-Modus: Farbtabelle der dunklen Sippen-Palette ---------- */
+  var MAP = {
+    "23,20,15":"243,238,227", "34,29,22":"251,248,241", "43,37,28":"236,229,214", "61,52,38":"211,199,176",
+    "15,13,10":"232,224,207", "236,227,208":"43,37,27", "168,154,128":"104,92,74", "127,176,105":"47,106,34",
+    "95,143,78":"61,122,44", "241,230,204":"43,37,27", "243,178,169":"160,48,32", "236,210,166":"122,86,24",
+    "207,230,196":"44,90,30", "11,11,10":"243,238,227", "20,20,18":"251,248,241", "28,28,25":"236,229,214",
+    "44,44,39":"211,199,176", "236,235,228":"43,37,27", "163,162,149":"104,92,74", "28,42,51":"207,223,230",
+    "74,70,54":"230,220,196", "63,59,45":"221,209,181", "58,74,44":"199,214,178", "51,66,31":"186,204,160",
+    "90,70,48":"214,190,150", "214,184,132":"122,92,46", "58,38,20":"246,226,200", "242,169,104":"150,80,20",
+    "217,105,43":"180,80,20", "15,15,14":"243,238,227", "26,23,18":"247,243,234", "31,27,20":"240,234,222"
+  };
+  var hex2 = function(x){ x = x.replace("#",""); if(x.length===3) x = x.split("").map(function(c){return c+c;}).join(""); return [parseInt(x.slice(0,2),16),parseInt(x.slice(2,4),16),parseInt(x.slice(4,6),16)]; };
+  var remap = function(v){
+    return v.replace(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*(?:,\s*[\d.]+\s*)?\)/g, function(c){
+      var rgb, a = null;
+      if(c[0]==="#") rgb = hex2(c); else { var n = c.match(/[\d.]+/g); rgb = [+n[0],+n[1],+n[2]]; if(n.length>3) a = n[3]; }
+      var k = rgb.join(","), t = MAP[k];
+      if(!t && k==="255,255,255" && a!==null && +a < .2) return "rgba(0,0,0,"+a+")";
+      if(!t) return c;
+      return a===null ? "rgb("+t+")" : "rgba("+t+","+a+")";
+    });
+  };
+  var saved = null;
+  var PROPS = /color|background|border|shadow|fill|stroke|outline|^--/;
+  var applyTheme = function(on){
+    document.documentElement.classList.toggle("wk-light", on);
+    if(on && !saved){
+      saved = [];
+      for(var i=0;i<document.styleSheets.length;i++){
+        var sh = document.styleSheets[i], rules; try{ rules = sh.cssRules; }catch(e){ continue; }
+        if(sh.ownerNode && sh.ownerNode.id === "wk-css") continue;
+        (function walk(rs){
+          for(var j=0;j<rs.length;j++){
+            var r = rs[j];
+            if(r.cssRules && !r.style){ walk(r.cssRules); continue; }
+            if(!r.style) continue;
+            if(r.selectorText && /#wikibar|\.wk-/.test(r.selectorText)) continue;
+            for(var k=0;k<r.style.length;k++){
+              var p = r.style[k]; if(!PROPS.test(p)) continue;
+              var v = r.style.getPropertyValue(p), nv = remap(v);
+              if(nv !== v){ saved.push([r.style, p, v, r.style.getPropertyPriority(p)]); r.style.setProperty(p, nv, r.style.getPropertyPriority(p)); }
+            }
+          }
+        })(rules);
+      }
+    } else if(!on && saved){
+      for(var s=saved.length-1;s>=0;s--){ var x = saved[s]; x[0].setProperty(x[1], x[2], x[3]); }
+      saved = null;
+    }
+    if(document.body){
+      remapEl(document.body, on);
+      if(on && !attrObs){
+        try{ attrObs = new MutationObserver(function(ms){
+          if(attrBusy || !themeOn) return;
+          for(var i=0;i<ms.length;i++){ var mu = ms[i];
+            if(mu.type === "childList"){ for(var j=0;j<mu.addedNodes.length;j++) remapEl(mu.addedNodes[j], true); }
+            else if(mu.type === "attributes" && mu.target.getAttribute){ var tg = mu.target, an = mu.attributeName, cv = tg.getAttribute(an); if(cv === tg.getAttribute("data-wkn-" + an)) continue; tg.removeAttribute("data-wk-" + an); remapEl(tg, true); }
+          }
+        }); attrObs.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:["fill","stroke","style","stop-color"]}); }catch(e){}
+      } else if(!on && attrObs){ attrObs.disconnect(); attrObs = null; }
+    }
+    var b = document.getElementById("wikiTheme");
+    if(b){ var en = cur()==="en"; b.innerHTML = (on ? MOON : SUN) + "<span>" + (on ? (en?"Dark":"Dunkel") : (en?"Light":"Hell")) + "</span>"; b.title = on ? (en?"Switch to dark mode":"Dunklen Modus einschalten") : (en?"Switch to light mode (for sun and print)":"Hellen Modus einschalten (für Sonne und Druck)"); }
+    try{ window.dispatchEvent(new CustomEvent("wikitheme", {detail:{light:on}})); }catch(e){}
+  };
+  var ATTRS = ["fill","stroke","stop-color","style","color","flood-color"];
+  var remapEl = function(el, on){
+    if(el.nodeType !== 1) return;
+    var list = el.querySelectorAll ? [el].concat([].slice.call(el.querySelectorAll("[fill],[stroke],[stop-color],[style]"))) : [el];
+    for(var i=0;i<list.length;i++){
+      var e = list[i]; if(e.closest && e.closest("#wikibar,.wk-pop")) continue;
+      for(var j=0;j<ATTRS.length;j++){
+        var at = ATTRS[j], ok = "data-wk-" + at;
+        if(on){
+          if(!e.hasAttribute(at) || e.hasAttribute(ok)) continue;
+          var v = e.getAttribute(at), nv = remap(v);
+          if(nv !== v){ e.setAttribute(ok, v); e.setAttribute("data-wkn-" + at, nv); e.setAttribute(at, nv); }
+        } else if(e.hasAttribute(ok)){
+          e.setAttribute(at, e.getAttribute(ok)); e.removeAttribute(ok); e.removeAttribute("data-wkn-" + at);
+        }
+      }
+    }
+  };
+  var attrBusy = false, attrObs = null;
+  var themeOn = light;
+  window.addEventListener("beforeprint", function(){ if(!themeOn) applyTheme(true); });
+  window.addEventListener("afterprint", function(){ if(!themeOn) applyTheme(false); });
+
+  var label = function(){
+    var en = cur() === "en"; var a = document.getElementById("wikiHomeT"), b = document.getElementById("wikiFbT");
+    if(a) a.textContent = en ? "← Craft Wiki" : "← Handwerker-Wiki"; if(b) b.textContent = en ? "Feedback" : "Rückmeldung";
+    var t = document.getElementById("wikiTheme"); if(t) applyTheme(themeOn);
+  };
+  document.addEventListener("click", function(e){
+    var a = e.target && e.target.closest ? e.target.closest('a[href*=".html"]') : null; if(!a) return;
+    var parts = a.href.split("#"), base = (parts[1] || "").replace(/-(de|en)(-hell)?$/, "");
+    if(a.id === "wikiFb"){ base = TOOL || ""; }
+    a.href = parts[0] + "#" + (base ? base + "-" : "") + cur() + (themeOn ? "-hell" : "");
+  }, true);
+
+  /* ---------- Glossar-Hinweise ---------- */
+  var pop = null;
+  var closePop = function(){ if(pop){ pop.remove(); pop = null; } };
+  var showPop = function(el){
+    closePop(); var w = el.getAttribute("data-w"), d = GL[w]; if(!d) return;
+    var en = cur()==="en";
+    pop = document.createElement("div"); pop.className = "wk-pop"; pop.setAttribute("role","dialog");
+    var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); };
+    pop.innerHTML = '<button class="x" aria-label="×">×</button><div class="w">'+esc(w)+'</div><div class="p">'+esc(en?d[4]:d[3])+'</div><div class="m">'+esc(en?d[2]:d[1])+'</div><a href="'+GLURL+'#'+encodeURIComponent(d[0])+'">'+(en?"Open in the glossary →":"Im Glossar öffnen →")+'</a>';
+    document.body.appendChild(pop);
+    var r = el.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+    var x = Math.min(Math.max(8, r.left), innerWidth - pw - 8), y = r.bottom + 6;
+    if(y + ph > innerHeight - 8) y = Math.max(8, r.top - ph - 6);
+    pop.style.left = x + "px"; pop.style.top = y + "px";
+    pop.querySelector(".x").onclick = closePop;
+  };
+  if(GL){
+    var SPECIAL = /[áéíóúýǫǪøØœŒæÆþÞðÐÁÉÍÓÚÝ]/;
+    var SKIP = "a,button,label,summary,select,option,textarea,input,svg,canvas,script,style,code,pre,[contenteditable],[role=button],#wikibar,.wk-pop,.wk-gl,title,noscript";
+    var ONSEL = ".on-name,[lang=non],.wk-on";
+    var busy = false;
+    var scan = function(root){
+      if(!root || busy) return; busy = true;
+      try{
+        var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n, list = [];
+        while((n = tw.nextNode())){ if(SPECIAL.test(n.nodeValue) || (n.parentElement && n.parentElement.closest(ONSEL))) list.push(n); }
+        for(var i=0;i<list.length;i++){
+          var t = list[i], p = t.parentElement; if(!p || p.closest(SKIP)) continue;
+          var cs; try{ cs = getComputedStyle(p); }catch(e){ continue; }
+          if(cs.cursor === "pointer" || cs.visibility === "hidden") continue;
+          var txt = t.nodeValue, re = /[\p{L}\p{M}]+/gu, mm, last = 0, frag = null;
+          var inOn = !!p.closest(ONSEL);
+          while((mm = re.exec(txt))){
+            var w = mm[0]; if(w.length < 2 || (!inOn && !SPECIAL.test(w))) continue;
+            var lw = w.charAt(0).toLowerCase() + w.slice(1), key = GL[w] ? w : (GL[lw] ? lw : null); if(!key) continue;
+            if(!frag) frag = document.createDocumentFragment();
+            frag.appendChild(document.createTextNode(txt.slice(last, mm.index)));
+            var sp = document.createElement("span"); sp.className = "wk-gl"; sp.setAttribute("data-w", key); sp.textContent = w; frag.appendChild(sp);
+            last = mm.index + w.length;
+          }
+          if(frag){ frag.appendChild(document.createTextNode(txt.slice(last))); t.parentNode.replaceChild(frag, t); }
+        }
+      }catch(e){}
+      busy = false;
+    };
+    var pend = [], timer = null;
+    var flush = function(){ timer = null; var l = pend; pend = []; for(var i=0;i<l.length;i++) if(l[i].isConnected) scan(l[i]); };
+    var start = function(){
+      scan(document.body);
+      try{ new MutationObserver(function(ms){
+        if(busy) return;
+        for(var i=0;i<ms.length;i++){ var mu = ms[i];
+          for(var j=0;j<mu.addedNodes.length;j++){ var nd = mu.addedNodes[j];
+            if(nd.nodeType===1 && !nd.classList.contains("wk-gl") && !nd.classList.contains("wk-pop")) pend.push(nd);
+            else if(nd.nodeType===3 && nd.parentElement && !nd.parentElement.classList.contains("wk-gl")) pend.push(nd.parentElement);
+          }
+          if(mu.type==="characterData" && mu.target.parentElement) pend.push(mu.target.parentElement);
+        }
+        if(pend.length && !timer) timer = setTimeout(flush, 200);
+      }).observe(document.body, {childList:true, subtree:true, characterData:true}); }catch(e){}
+    };
+    document.addEventListener("click", function(e){
+      var g = e.target.closest && e.target.closest(".wk-gl");
+      if(g){ e.preventDefault(); e.stopPropagation(); showPop(g); return; }
+      if(pop && !(e.target.closest && e.target.closest(".wk-pop"))) closePop();
+    }, true);
+    document.addEventListener("keydown", function(e){ if(e.key==="Escape") closePop(); });
+    window.addEventListener("scroll", closePop, true);
+    window.addEventListener("resize", closePop);
+    if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ setTimeout(start, 50); }); else setTimeout(start, 50);
+  }
+
+  var init = function(){
+    var bar = document.getElementById("wikibar");
+    if(bar && !document.getElementById("wikiTheme")){
+      var b = document.createElement("button"); b.id = "wikiTheme"; b.type = "button";
+      b.onclick = function(){ themeOn = !themeOn; try{ localStorage.setItem("wiki-theme", themeOn ? "hell" : "dunkel"); }catch(e){} applyTheme(themeOn); };
+      bar.insertBefore(b, document.getElementById("wikiFb"));
+    }
+    applyTheme(themeOn); label();
+    try{ new MutationObserver(label).observe(document.documentElement, {attributes:true, attributeFilter:["lang"]}); }catch(e){}
+  };
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+
+  window.WIKI = {
+    lang: lang,
+    get light(){ return themeOn; },
+    decoratePdf: function(doc){
+      try{
+        var n = doc.getNumberOfPages(), en = cur() === "en";
+        for(var i = 1; i <= n; i++){
+          doc.setPage(i);
+          var W = doc.internal.pageSize.getWidth();
+          doc.addImage(LOGO, "JPEG", W - 13, 3.5, 8, 8);
+          doc.setFont("helvetica", "normal"); doc.setFontSize(6.5); doc.setTextColor(120, 110, 95);
+          doc.text((en ? "Craft Wiki" : "Handwerker-Wiki") + " · Jörmuntösk", W - 14.5, 8.6, {align: "right"});
+          doc.setTextColor(0);
+        }
+      }catch(e){}
+    }
+  };
+})();
+</script>
+<!--WIKI-END-->
+
+
+
+
+
+
+<!--WIKIBAR-->
+<div class="lang"><button data-lang="de">DE</button><button data-lang="en">EN</button></div>
+<main class="wrap">
+  <h1 data-i18n="title"></h1>
+  <p class="lead" data-i18n="lead"></p>
+  <form id="f" novalidate>
+    <label for="tool" data-i18n="toolL"></label>
+    <select id="tool"></select>
+    <label data-i18n="typeL"></label>
+    <div class="types" id="types"></div>
+    <label for="text"><span data-i18n="textL"></span> <small data-i18n="textHint"></small></label>
+    <textarea id="text" maxlength="3000"></textarea>
+    <label for="name"><span data-i18n="nameL"></span> <small data-i18n="optional"></small></label>
+    <input id="name" maxlength="80" autocomplete="name">
+    <label for="contact"><span data-i18n="contactL"></span> <small data-i18n="optional"></small></label>
+    <input id="contact" maxlength="120" autocomplete="email">
+    <button class="btn" type="submit" data-i18n="send"></button>
+    <div class="err" id="err"></div>
+  </form>
+  <section class="out" id="out" hidden>
+    <h2 data-i18n="outH"></h2>
+    <ol>
+      <li data-i18n="step1"></li>
+      <li><span data-i18n="step2"></span> <span class="addr" id="addr"></span></li>
+    </ol>
+    <pre id="msgText"></pre>
+    <div class="row">
+      <button class="btn" type="button" id="copy" data-i18n="copy"></button>
+      <a class="btn ghost" id="mail" style="text-decoration:none" data-i18n="mail"></a>
+      <button class="btn ghost" type="button" id="again" data-i18n="again"></button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <p style="color:var(--muted);font-size:14px;margin:12px 0 0" data-i18n="note"></p>
+  </section>
+</main>
+<footer data-i18n="footer"></footer>
+<script>
+{
+const ADDR = "jormuntosk@gmail.com";
+const I18N = {
+ de:{
+  title:"Rückmeldung zum Handwerker-Wiki", lead:"Fehler entdeckt, eine Idee oder eine Frage? Schreib es hier auf – die Nachricht geht an den Vorstand der Sippe.",
+  toolL:"Welches Werkzeug?", typeL:"Worum geht es?", textL:"Deine Nachricht", textHint:"– was ist passiert, was hast du erwartet?", nameL:"Dein Name", contactL:"E-Mail oder Telefon für Rückfragen", optional:"(freiwillig)",
+  types:{bug:"Fehler", content:"Inhalt stimmt nicht", wish:"Wunsch / Idee", question:"Frage", praise:"Lob"},
+  general:"Allgemein / ganzes Wiki", send:"Nachricht vorbereiten", errText:"Bitte schreib eine kurze Nachricht.",
+  outH:"Fast fertig", step1:"Den Text unten kopieren oder direkt das E-Mail-Programm öffnen.", step2:"Senden an:",
+  copy:"Text kopieren", mail:"E-Mail öffnen", again:"Neue Rückmeldung", copied:"Kopiert – jetzt in eine E-Mail einfügen.", copyFail:"Kopieren nicht möglich – bitte den Text markieren.",
+  note:"Hier wird nichts gespeichert oder automatisch verschickt. Die Nachricht geht erst weg, wenn du sie selbst sendest.",
+  subj:"Handwerker-Wiki: {type} – {tool}", lTool:"Werkzeug", lType:"Art", lName:"Name", lContact:"Kontakt", lLang:"Sprache",
+  footer:"Handwerker-Wiki der Sippe Jörmuntösk · 5024 Küttigen"
+ },
+ en:{
+  title:"Feedback on the Craft Wiki", lead:"Found a mistake, have an idea or a question? Write it here – the message goes to the board of the kindred.",
+  toolL:"Which tool?", typeL:"What is it about?", textL:"Your message", textHint:"– what happened, what did you expect?", nameL:"Your name", contactL:"Email or phone for questions", optional:"(optional)",
+  types:{bug:"Bug", content:"Content is wrong", wish:"Wish / idea", question:"Question", praise:"Praise"},
+  general:"General / whole wiki", send:"Prepare message", errText:"Please write a short message.",
+  outH:"Almost done", step1:"Copy the text below or open your email program directly.", step2:"Send to:",
+  copy:"Copy text", mail:"Open email", again:"New feedback", copied:"Copied – now paste it into an email.", copyFail:"Copy not possible – please select the text.",
+  note:"Nothing is stored or sent automatically here. The message only goes out when you send it yourself.",
+  subj:"Craft Wiki: {type} – {tool}", lTool:"Tool", lType:"Type", lName:"Name", lContact:"Contact", lLang:"Language",
+  footer:"Craft Wiki of the Jörmuntösk kindred · 5024 Küttigen"
+ }
+};
+const TOOLS = [
+ ["kiste","Ruderkiste-Generator","Sea Chest Generator"],["schild","Rundschild-Generator","Round Shield Generator"],["schnitt","Schnittmuster-Generator","Pattern Generator"],
+ ["brettchen","Brettchenweben-Musterdesigner","Tablet-Weaving Pattern Designer"],["schnitzen","Löffel- und Schalenschnitzer","Spoon and Bowl Carver"],["ornament","Ornamentstil-Lexikon","Ornament Style Lexicon"],
+ ["holz","Holzarten-Lexikon","Wood Species Lexicon"],["lager","Lagerplaner","Camp Planner"],["darst","Darstellungs-Baukasten","Re-enactment Kit Builder"],["masse","Masse und Gewichte","Measures and Weights"],
+ ["runen","Runen-Transliterator","Rune Transliterator"],["glossar","Glossar Altnordisch","Old Norse Glossary"],["namen","Namensgenerator","Name Generator"],["zeit","Zeitstrahl der Wikingerzeit","Viking Age Timeline"],
+ ["fundorte","Fundort-Karte","Find-Site Map"],["schiffe","Schiffs-Lexikon","Ship Lexicon"],["anleitung","Anleitungen","Guides"],["portal","Startseite","Home page"]
+];
+const $ = s=>document.querySelector(s);
+let lang = (window.WIKI && WIKI.lang) || "de", type = "bug";
+try{ const l = localStorage.getItem("jormuntosk-feedback-lang"); if(!(window.WIKI && WIKI.lang) && (l==="de"||l==="en")) lang = l; }catch(e){}
+let tool = "";
+const h0 = location.hash.slice(1); if(TOOLS.some(x=>x[0]===h0)) tool = h0;
+const T = ()=>I18N[lang];
+const t = (k,p)=>{ let s = T()[k] ?? k; if(p) for(const x in p) s = String(s).replaceAll("{"+x+"}", p[x]); return s; };
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function render(){
+  document.documentElement.lang = lang;
+  document.title = `${t("title")} – Jörmuntösk`;
+  document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll(".lang button").forEach(b=>b.classList.toggle("on", b.dataset.lang===lang));
+  $("#tool").innerHTML = `<option value="">${esc(t("general"))}</option>` + TOOLS.map(x=>`<option value="${x[0]}" ${tool===x[0]?"selected":""}>${esc(lang==="en"?x[2]:x[1])}</option>`).join("");
+  $("#types").innerHTML = Object.entries(T().types).map(([k,l])=>`<button type="button" data-v="${k}" class="${type===k?"on":""}">${esc(l)}</button>`).join("");
+  $("#types").querySelectorAll("button").forEach(b=>b.onclick=()=>{ type = b.dataset.v; render(); });
+  $("#addr").textContent = ADDR;
+  if(!$("#out").hidden) build();
+}
+function build(){
+  const toolName = tool ? (TOOLS.find(x=>x[0]===tool)[lang==="en"?2:1]) : t("general");
+  const subj = t("subj", {type: T().types[type], tool: toolName});
+  const lines = [`${t("lTool")}: ${toolName}`, `${t("lType")}: ${T().types[type]}`];
+  const nm = $("#name").value.trim(), ct = $("#contact").value.trim();
+  if(nm) lines.push(`${t("lName")}: ${nm}`);
+  if(ct) lines.push(`${t("lContact")}: ${ct}`);
+  lines.push(`${t("lLang")}: ${lang.toUpperCase()}`, "", $("#text").value.trim());
+  const body = lines.join("\n");
+  $("#msgText").textContent = subj + "\n\n" + body;
+  $("#mail").href = `mailto:${ADDR}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+}
+$("#tool").onchange = e=>{ tool = e.target.value; };
+$("#f").addEventListener("submit", e=>{
+  e.preventDefault();
+  if(!$("#text").value.trim()){ $("#err").textContent = t("errText"); $("#text").focus(); return; }
+  $("#err").textContent = ""; $("#out").hidden = false; build(); $("#out").scrollIntoView({behavior:"smooth", block:"start"});
+});
+$("#copy").onclick = async ()=>{ try{ await navigator.clipboard.writeText($("#msgText").textContent + "\n\n→ " + ADDR); $("#msg").textContent = t("copied"); }catch(e){ $("#msg").textContent = t("copyFail"); } };
+$("#again").onclick = ()=>{ $("#text").value = ""; $("#out").hidden = true; $("#msg").textContent = ""; $("#text").focus(); };
+document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{ lang = b.dataset.lang; try{ localStorage.setItem("jormuntosk-feedback-lang", lang); }catch(e){} render(); });
+render();
+}
+</script>
+</body>
+</html>
