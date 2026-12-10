@@ -2576,14 +2576,21 @@ function updateRouteViz(tt){
     const g = new THREE.Group(), pts = [];
     const cen = (x) => new THREE.Vector3(x.x + x.w/2, groundH(x.x + x.w/2, x.y + x.h/2) + 0.9, x.y + x.h/2);
     const hc = cen(H);
-    for(const st of stops){ const sc = cen(st); pts.push(hc.x, hc.y, hc.z, sc.x, sc.y, sc.z); const m = new THREE.Mesh(new THREE.SphereGeometry(st === selected ? 0.34 : 0.24, 10, 8), new THREE.MeshBasicMaterial({color:st === selected ? 0xffe08a : 0xff9a3c, depthTest:false, transparent:true, opacity:0.95})); m.position.copy(sc); m.renderOrder = 999; g.add(m); }
-    const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-    const ln = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({color:0xff9a3c, depthTest:false, transparent:true, opacity:0.9})); ln.renderOrder = 998; g.add(ln);
-    const hm = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshBasicMaterial({color:0xffd34a, depthTest:false})); hm.position.copy(hc); hm.renderOrder = 999; g.add(hm);
+    const quads = [], PW = 0.13, lift = 0.16;
+    for(const st of stops){ const sc = cen(st);
+      const rt = bfs(doorOf(st)), d0 = doorOf(H);
+      if(rt.dist[d0] >= 0){
+        const cells = [d0].concat(routeFrom(d0, rt)); let prev = null;
+        for(const ci of cells){ const px = (ci%N)+0.5, pz = ((ci/N)|0)+0.5, p = [px, groundH(px, pz)+lift, pz]; if(prev){ const dx = p[0]-prev[0], dz = p[2]-prev[2], l = Math.hypot(dx, dz) || 1, nx = -dz/l*PW, nz = dx/l*PW; quads.push(prev[0]+nx,prev[1],prev[2]+nz, prev[0]-nx,prev[1],prev[2]-nz, p[0]+nx,p[1],p[2]+nz, prev[0]-nx,prev[1],prev[2]-nz, p[0]-nx,p[1],p[2]-nz, p[0]+nx,p[1],p[2]+nz); } prev = p; }
+      }
+      const m = new THREE.Mesh(new THREE.SphereGeometry(st === selected ? 0.34 : 0.24, 10, 8), new THREE.MeshBasicMaterial({color:st === selected ? 0xffffff : 0xff4fb8, depthTest:false, transparent:true, opacity:0.95})); m.position.copy(sc); m.renderOrder = 999; g.add(m); }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(quads, 3));
+    const ln = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({color:0xff4fb8, depthTest:false, transparent:true, opacity:0.85, side:THREE.DoubleSide})); ln.renderOrder = 998; g.add(ln);
+    const hm = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshBasicMaterial({color:0xff4fb8, depthTest:false})); hm.position.copy(hc); hm.renderOrder = 999; g.add(hm);
     routeViz.rings = [];
     for(let i=0; i<n; i++){
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.46, 24), new THREE.MeshBasicMaterial({color:0xffd34a, depthTest:false, side:THREE.DoubleSide, transparent:true, opacity:0.95})); ring.rotation.x = -Math.PI/2; ring.renderOrder = 999;
-      const mk = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 8), new THREE.MeshBasicMaterial({color:0xffd34a, depthTest:false})); mk.rotation.x = Math.PI; mk.renderOrder = 999;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.46, 24), new THREE.MeshBasicMaterial({color:0xff4fb8, depthTest:false, side:THREE.DoubleSide, transparent:true, opacity:0.95})); ring.rotation.x = -Math.PI/2; ring.renderOrder = 999;
+      const mk = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 8), new THREE.MeshBasicMaterial({color:0xff4fb8, depthTest:false})); mk.rotation.x = Math.PI; mk.renderOrder = 999;
       g.add(ring, mk); routeViz.rings.push([ring, mk]);
     }
     overlayGroup.add(g); routeViz.grp = g; routeViz.key = key;
