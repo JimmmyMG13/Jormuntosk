@@ -35,8 +35,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 #resGoods{display:flex;flex-direction:column;gap:0;align-items:flex-start;flex:0 0 auto}
 #resGoods .rrow{display:flex;gap:2px;align-items:center;flex-wrap:nowrap}
 #resGoods .rlab{font-size:11px;color:#a89a80;min-width:64px;padding:0 4px 0 0}
-#resStats{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;align-self:stretch;flex:1 1 140px;max-width:230px;margin:0 auto;text-align:center}
-#speed{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc((100vw / var(--ui, 1)) - 16px)}
+#resStats{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;align-self:stretch;max-width:250px;margin:0 auto;padding:5px 8px;text-align:center;gap:2px 6px}
+#resStats span{display:inline-flex;gap:4px;align-items:center;padding:2px 6px;white-space:nowrap}
+#resStats b{font-weight:600;min-width:1.4em;text-align:right}
+#speed{margin-left:0;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc((100vw / var(--ui, 1)) - 16px)}
 #speed .btn{min-width:34px;padding:0 8px}
 #goals{position:fixed;left:8px;top:calc(var(--toph, 66px) / var(--ui, 1));width:250px;max-width:calc((100vw / var(--ui, 1)) - 16px);padding:10px 12px;font-size:14px}
 #goals h3{margin:0 0 6px;font:600 14px system-ui;display:flex;justify-content:space-between;cursor:pointer}
@@ -101,6 +103,7 @@ body.statdock.stockdock #info{right:854px}
   #top{flex-wrap:wrap}
   #res{flex:1 1 220px;min-width:0;font-size:13px;gap:0;justify-content:space-between}
   #res span{padding:2px 3px}
+  #resStats{flex:1 1 100%;max-width:none;margin:0;align-self:auto}
   #speed{margin-left:auto}
   #goals{top:calc(var(--toph, 66px) / var(--ui, 1));width:230px;font-size:13px}
   #info{top:calc(var(--toph, 66px) / var(--ui, 1))}
@@ -120,14 +123,14 @@ body.statdock.stockdock #info{right:854px}
   <a class="btn panel" href="spiele.html" title="Zurück zu den Spielen">←</a>
   <div id="res" class="panel">
     <div id="resGoods"></div>
-    <div id="resStats">
+  </div>
+  <div id="resStats" class="panel">
     <span title="Freie Träger / alle Träger">🚶 <b id="rTraeger">0</b></span>
     <span title="Einwohner">👥 <b id="rPop">0</b></span>
     <span title="Flotte verwalten" id="fleetBtn" style="cursor:pointer">⛵ <b id="rShips">0</b></span>
     <span title="Händler im Hafen" id="tradeBtn" style="cursor:pointer;display:none">🏴 <b id="rTrade">0</b></span>
     <span title="Entdecker" id="explBtn" style="cursor:pointer">🧭</span>
     <span title="Spielzeit">⏱ <b id="rTime" style="min-width:3.2em">0:00</b></span>
-    </div>
   </div>
   <div id="speed" class="panel" style="padding:4px">
     <button class="btn" data-sp="0" title="Pause">⏸</button>
