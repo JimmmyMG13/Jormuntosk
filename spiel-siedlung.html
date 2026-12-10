@@ -1676,18 +1676,14 @@ function dispatchDepot(dp){
   dem.sort((a, b) => {
     const sa = a.b.status === "site", sb = b.b.status === "site";
     if(sa !== sb) return sa ? -1 : 1;
+    if(sa && !!a.b.prio !== !!b.b.prio) return a.b.prio ? -1 : 1;
     const pa = prioOf(dp, a.g), pb = prioOf(dp, b.g); if(pa !== pb) return pb-pa;
     if(!sa && a.lv !== b.lv) return a.lv - b.lv;
     return sa ? 0 : (a.b.lastIn || 0) - (b.b.lastIn || 0);   /* bei Gleichstand: wer am längsten nichts bekam */
   });
   let made = 0;
-  /* Fast volle Produzentenlager zuerst leeren, sonst steht die Produktion still, weil alle Träger mit Lieferungen belegt sind */
-  for(const p of prods){
-    if(p === dp) continue;
-    const g = p.def.out;
-    while(p.outb[g]-p.resOut[g] > 0 && p.outb[g] >= Math.min(3, OUTLIM(p)-1)){ if(!createJob(p, dp, g, dp)) break; made++; }
-  }
-  for(const d of dem){
+  const isPrio = (d) => d.b.status === "site" && d.b.prio;
+  const serve = (list) => { for(const d of list){
     if(made >= 5) break;
     let best = null, bc = 1e9;
     const dd = doorOf(d.b), dx = dd%N, dy = (dd/N)|0;
@@ -1702,7 +1698,15 @@ function dispatchDepot(dp){
     }
     if(best && createJob(best, d.b, d.g, dp)) made++;
     else if(!S.carriers.some(c => c.home === dp.id && !c.job)) break;
+  } };
+  serve(dem.filter(isPrio));   /* priorisierte Baustellen: der nächste freie Träger gehört ihnen */
+  /* Fast volle Produzentenlager zuerst leeren, sonst steht die Produktion still, weil alle Träger mit Lieferungen belegt sind */
+  for(const p of prods){
+    if(p === dp) continue;
+    const g = p.def.out;
+    while(p.outb[g]-p.resOut[g] > 0 && p.outb[g] >= Math.min(3, OUTLIM(p)-1)){ if(!createJob(p, dp, g, dp)) break; made++; }
   }
+  serve(dem.filter(d => !isPrio(d)));
   for(const p of prods){
     if(p === dp) continue;
     const g = p.def.out;
@@ -2164,7 +2168,7 @@ function saveGame(){
       rocks:S.rocks.map(r => r ? [r.x, r.y, r.amt, r.s, r.yaw, r.k, r.m] : 0),
       dep:Array.from(S.depK.keys()).filter(i => S.depK[i] || S.depKnown[i]).map(i => [i, S.depK[i], S.depA[i], S.depR[i], S.depKnown[i]]), marks:S.marks,
       roads:Array.from(S.road.keys()).filter(i => S.road[i]),
-      b:S.b.map(b => b ? {type:b.type, x:b.x, y:b.y, status:b.status, got:b.got, prog:b.prog, inb:b.inb, outb:b.outb, timer:b.timer, fed:b.fed, eat:b.eat, meals:b.meals, build:b.build, y0:b.y0, rot:b.rot || 0, terr:b.terr || 0, lvl:b.lvl || 1, upT:b.upT || 0,
+      b:S.b.map(b => b ? {type:b.type, x:b.x, y:b.y, status:b.status, got:b.got, prog:b.prog, inb:b.inb, outb:b.outb, timer:b.timer, fed:b.fed, eat:b.eat, meals:b.meals, build:b.build, y0:b.y0, rot:b.rot || 0, terr:b.terr || 0, lvl:b.lvl || 1, upT:b.upT || 0, prio:b.prio ? 1 : 0,
         exp:b.expedition ? 1 : 0, col:b.colony ? 1 : 0, name:b.name, stock:b.isDepot && b !== S.b[0] ? b.stock : null, cfg:b.isDepot ? b.cfg : null} : 0),
       ships:S.ships.map(s => ({cur:s.cur, x:s.x, z:s.z, tang:s.tang, cargo:s.cargo, mode:s.mode, rep:s.rep, q:(s.path.length ? [{t:"go", to:s.path[s.path.length-1]}] : []).concat(s.q)}))};
     localStorage.setItem(SAVE_KEY, JSON.stringify(d));
@@ -2194,7 +2198,7 @@ function loadGame(){
       const T = TYPES[b.type], rot = b.rot || 0, [bw, bh] = dimsOf(T, rot);
       const o = {id:i, type:b.type, def:T, x:b.x, y:b.y, w:bw, h:bh, rot, status:b.status, need:Object.assign(emptyG(), T.cost), got:Object.assign(emptyG(), b.got), transit:emptyG(),
         prog:b.prog, inb:Object.assign(emptyG(), b.inb), outb:Object.assign(emptyG(), b.outb), resOut:emptyG(), timer:b.timer, fed:b.fed, eat:b.eat, meals:b.meals || 0, build:b.build || 0,
-        y0:b.y0, vis:null, warn:null, dep:-1, isDepot:false, expedition:!!b.exp, colony:!!b.col, sea:-1, name:b.name || "", terr:b.terr || 0, cfg:b.cfg || {}, lvl:b.lvl || 1, upT:b.upT || 0};
+        y0:b.y0, vis:null, warn:null, dep:-1, isDepot:false, expedition:!!b.exp, colony:!!b.col, sea:-1, name:b.name || "", terr:b.terr || 0, cfg:b.cfg || {}, lvl:b.lvl || 1, upT:b.upT || 0, prio:!!b.prio};
       o.need.stein += o.terr;
       if(T.coast) o.sea = findSea(o.x, o.y, o.w, o.h);
       S.b.push(o);
@@ -2409,6 +2413,7 @@ function renderInfo(force){
     if(b.expedition) li.push("Das Schiff ist mit Siedlern und Material unterwegs.");
     else li.push("Baustelle: " + (b.prog > 0 ? "es wird gebaut (" + Math.round(b.prog*100) + " %)" : "wartet auf Material"));
     for(const g of GOODS) if(b.need[g]) li.push(GI[g] + " " + GN[g] + ": " + b.got[g] + " / " + b.need[g]);
+    if(b.prio) li.push("⭐ Priorität: Der nächste freie Träger bringt zuerst Material hierher.");
   } else if(b.isDepot){
     li.push((b === S.b[0] ? "Lager im Langhaus" : b.isMarket ? "Marktplatz (Lager des Bezirks, höchstens " + MARKET_CAP + " je Ware)" : "Lager der " + (b.name || "Kolonie")) + ":");
     for(const g of GOODS) if(b.stock[g] > 0 || b === S.b[0]) li.push(GI[g] + " " + GN[g] + ": " + b.stock[g]);
@@ -2437,9 +2442,10 @@ function renderInfo(force){
   const upBtn = upgradable(b) && lvlOf(b) < MAXLVL && !(b.upT > 0) ? `<button class="btn" id="infoUp" title="Kosten aus dem Lager">⬆ Ausbauen ${Object.entries(upCost(b)).map(([g,n]) => GI[g]+n).join(" ")}</button>` : "";
   const html = `<h3>${b.def.icon} ${b.def.name}${b.name ? " – " + esc(b.name) : ""}</h3><input id="infoName" maxlength="24" placeholder="Name vergeben" value="${esc(b.name || "")}" style="width:100%;box-sizing:border-box;margin-bottom:6px">` + (conn ? "" : `<p style="color:#ffb4a8">Nicht an ein Lager angeschlossen. Lege eine Strasse zum gelben Eingangsfeld.</p>`) +
     (b.def.desc ? `<p>${b.def.desc}</p>` : "") + li.map(t => `<p>${t}</p>`).join("") +
-    `<div class="row">${upBtn}${b === S.b[0] ? "" : '<button class="btn" id="infoDel">🔨 Abreissen</button>'}${movable(b) ? '<button class="btn" id="infoMove">🚚 Versetzen</button>' : ""}<button class="btn" id="infoX">✕</button></div>`;
+    `<div class="row">${b.status === "site" && !b.expedition ? `<button class="btn${b.prio ? " on" : ""}" id="infoPrio" title="Der nächste freie Träger liefert zuerst an diese Baustelle">⭐ ${b.prio ? "Priorität aus" : "Priorisieren"}</button>` : ""}${upBtn}${b === S.b[0] ? "" : '<button class="btn" id="infoDel">🔨 Abreissen</button>'}${movable(b) ? '<button class="btn" id="infoMove">🚚 Versetzen</button>' : ""}<button class="btn" id="infoX">✕</button></div>`;
   if(force || el.dataset.h !== html){
     el.dataset.h = html; el.innerHTML = html;
+    const pr = document.getElementById("infoPrio"); if(pr) pr.onclick = () => { b.prio = !b.prio; S.dirty = true; renderInfo(true); toast(b.prio ? "Baustelle priorisiert." : "Priorität aufgehoben."); };
     const up = document.getElementById("infoUp"); if(up) up.onclick = () => { upgradeBuilding(b); renderInfo(true); };
     const nm = document.getElementById("infoName"); if(nm) nm.onchange = () => { b.name = nm.value.trim().slice(0, 24); saveGame(); renderInfo(true); };
     const mv = document.getElementById("infoMove");
