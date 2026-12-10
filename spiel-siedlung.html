@@ -810,7 +810,16 @@ function waterPath(a, b){
 }
 const TERR_MAX = 2.3;
 const terraceCost = (dh) => dh > 1.1 ? Math.ceil((dh-1.1)*4) : 0;
+let moving = null;
 function checkPlace(type, x, y, rot){
+  if(!moving || S.b[moving.id] !== moving) return checkPlaceRaw(type, x, y, rot);
+  const m = moving, cells = [];
+  for(let cy=m.y; cy<m.y+m.h; cy++) for(let cx=m.x; cx<m.x+m.w; cx++){ cells.push(idx(cx,cy)); S.bAt[idx(cx,cy)] = -1; }
+  const r = checkPlaceRaw(type, x, y, rot);
+  for(const i of cells) S.bAt[i] = m.id;
+  return r;
+}
+function checkPlaceRaw(type, x, y, rot){
   rot = rot || 0;
   const T = TYPES[type], [bw, bh] = dimsOf(T, rot), [dx, dy] = doorXY(x, y, bw, bh, rot);
   if(x < 0 || y < 0 || x+bw > N || y+bh > N || !inb(dx, dy)) return {ok:false, why:"Ausserhalb der Karte."};
@@ -876,6 +885,7 @@ function placeBuilding(type, x, y, opt){
   if(T.coast) b.sea = findSea(x, y, bw, bh);
   { let mn = 1e9, mx = -1e9; for(let vy=y; vy<=y+bh; vy++) for(let vx=x; vx<=x+bw; vx++){ const h = vH(vx,vy); mn = Math.min(mn,h); mx = Math.max(mx,h); }
     b.terr = (type === "harbor" || opt.free) ? 0 : terraceCost(mx-mn); if(b.terr) b.need.stein += b.terr; }
+  if(opt.carry) b.got = Object.assign(emptyG(), T.cost);
   b.y0 = flatten(x, y, bw, bh);
   for(let cy=y; cy<y+bh; cy++) for(let cx=x; cx<x+bw; cx++) clearTree(idx(cx,cy));
   { const dd = doorXY(x, y, bw, bh, rot); if(inb(dd[0], dd[1])) clearTree(idx(dd[0], dd[1])); }
@@ -1766,6 +1776,7 @@ function moveGhost(cell){
   }
 }
 function setTool(t){
+  if(moving && moving.type !== t) moving = null;
   tool = t; hideConfirm(); setHint("");
   const cat = catOf(t) || (t === "wall" || t === "gate" ? CATS.find(c => c.id === "def") : null); if(cat && cat.id !== curCat) showCat(cat.id);
   document.querySelectorAll("#items [data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === t));
@@ -1777,7 +1788,15 @@ function setTool(t){
 function placeAt(){
   if(!ghostCell || !ghost) return;
   if(!ghostCell.ok){ toast(ghostCell.why); return; }
-  const b = placeBuilding(tool, ghostCell.x, ghostCell.y, {rot:placeRot});
+  let carry = false;
+  if(moving && S.b[moving.id] === moving && moving.type === tool){
+    const o = moving, home = S.b[o.dep] && S.b[o.dep].isDepot ? S.b[o.dep] : S.b[0];
+    for(const g of GOODS) home.stock[g] += (o.inb[g]||0) + (o.outb[g]||0);
+    removeBuilding(o, false); refreshTerrain(); carry = true;
+  }
+  moving = null;
+  const b = placeBuilding(tool, ghostCell.x, ghostCell.y, {rot:placeRot, carry});
+  if(carry){ setTool("select"); selectBuilding(b); toast(TYPES[b.type].name + " wird an neuer Stelle aufgebaut. Das Material ist schon da, der Bau dauert trotzdem."); saveGame(); return; }
   toast(b.expedition ? "Ein Schiff bricht auf, um den Hafen zu gründen." : TYPES[tool].name + " wird gebaut. Die Träger brauchen eine Strasse zum Lager.");
   { const [w, h] = dimsOf(TYPES[tool], placeRot); moveGhost({x:ghostCell.x+Math.floor(w/2), y:ghostCell.y+Math.floor(h/2)}); }
   hideConfirm(); saveGame();
@@ -1834,6 +1853,7 @@ function selectBuilding(b){
   if(!b){ el.hidden = true; return; }
   el.hidden = false; renderInfo(true);
 }
+const movable = (b) => b && b !== S.b[0] && b.status === "done" && !b.isDepot && !b.expedition && !b.colony;
 function renderInfo(force){
   const b = selected, el = document.getElementById("info");
   const conn = b.dep >= 0 || b === S.b[0] || b.expedition || (b.colony && b.status === "site");
@@ -1861,9 +1881,11 @@ function renderInfo(force){
   if(b.st) li.unshift("<b>" + b.st.ic + " " + b.st.t + "</b>");
   const html = `<h3>${b.def.icon} ${b.def.name}${b.name ? " – " + b.name : ""}</h3>` + (conn ? "" : `<p style="color:#ffb4a8">Nicht an ein Lager angeschlossen. Lege eine Strasse zum gelben Eingangsfeld.</p>`) +
     (b.def.desc ? `<p>${b.def.desc}</p>` : "") + li.map(t => `<p>${t}</p>`).join("") +
-    `<div class="row">${b === S.b[0] ? "" : '<button class="btn" id="infoDel">🔨 Abreissen</button>'}<button class="btn" id="infoX">✕</button></div>`;
+    `<div class="row">${b === S.b[0] ? "" : '<button class="btn" id="infoDel">🔨 Abreissen</button>'}${movable(b) ? '<button class="btn" id="infoMove">🚚 Versetzen</button>' : ""}<button class="btn" id="infoX">✕</button></div>`;
   if(force || el.dataset.h !== html){
     el.dataset.h = html; el.innerHTML = html;
+    const mv = document.getElementById("infoMove");
+    if(mv) mv.onclick = () => { const o = b; placeRot = o.rot || 0; setTool(o.type); moving = o; setHint("Wähle den neuen Standort für " + o.def.name + ". Das Material bleibt erhalten, gebaut wird aber neu (Rechtsklick: abbrechen)."); };
     const del = document.getElementById("infoDel"); if(del) del.onclick = () => { removeBuilding(b, true); refreshTerrain(); selectBuilding(null); };
     document.getElementById("infoX").onclick = () => selectBuilding(null);
   }
@@ -2159,7 +2181,7 @@ if(window.innerWidth < 640){ document.getElementById("goals").classList.add("min
 if(!loadGame()) genWorld(20260 + Math.floor(Math.random()*100));
 checkGoals(); setTool("select"); updateCam();
 try{ if(!localStorage.getItem(HELP_KEY)) showHelp(); }catch(e){}
-window.__siedlung = {N, saveGame, loadGame, setWall, setGate, wallWhy, refreshWalls, updateCult, cultNear, refreshBridges, refreshRoads, setBridge, bridgeWhy, removeBridge, rootDepots, showFleet, showStock, planExplore, routeQueue, statusOf, updateStatus, exploreCave, caveDepot, reveal, state:() => S, place:(t,x,y,rot) => placeBuilding(t,x,y,{rot:rot||0}), check:checkPlace, look:setBuildingLook, rotate:rotateGhost, rot:() => placeRot, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
+window.__siedlung = {N, select:(b) => selectBuilding(b), movePlace:(x,y) => { moveGhost({x:x+1,y:y+1}); placeAt(); }, saveGame, loadGame, setWall, setGate, wallWhy, refreshWalls, updateCult, cultNear, refreshBridges, refreshRoads, setBridge, bridgeWhy, removeBridge, rootDepots, showFleet, showStock, planExplore, routeQueue, statusOf, updateStatus, exploreCave, caveDepot, reveal, state:() => S, place:(t,x,y,rot) => placeBuilding(t,x,y,{rot:rot||0}), check:checkPlace, look:setBuildingLook, rotate:rotateGhost, rot:() => placeRot, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
   toScreen:(x,y) => { updateCam(); camera.updateMatrixWorld(); const v = new THREE.Vector3(x+0.5, groundH(x+0.5, y+0.5), y+0.5).project(camera); return [(v.x+1)/2*window.innerWidth, (1-v.y)/2*window.innerHeight]; }};
 requestAnimationFrame(frame);
 </script>
