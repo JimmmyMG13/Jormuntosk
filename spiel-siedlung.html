@@ -604,14 +604,38 @@ function refreshFog(){
   col.needsUpdate = true; sc.needsUpdate = true; S.fogDirty = false; landT = 0;
   refreshCaves();
 }
+const caveDark = new THREE.MeshBasicMaterial({color:0x050403}), caveGlow = new THREE.MeshBasicMaterial({color:0xffb84a});
+function caveRock(g, r, sx,sy,sz, col, x,y,z, ry){
+  const m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), mat(col)); m.scale.set(sx,sy,sz); m.position.set(x,y,z); m.rotation.set(ry*0.7, ry*3, ry*0.4); g.add(m); return m;
+}
+function makeCaveModel(done, rn){
+  const g = new THREE.Group(), c1 = done ? 0x7d7870 : 0x5c5852, c2 = done ? 0x6c675f : 0x4a4743, c3 = done ? 0x8a857b : 0x6a665f;
+  caveRock(g, 0.55, 1.35,0.75,0.9, c1, 0,0.2,-0.22, rn);
+  caveRock(g, 0.32, 1.0,0.9,1.0, c2, -0.62,0.1,0.0, rn+0.3);
+  caveRock(g, 0.3, 1.0,0.85,1.0, c2, 0.62,0.1,0.0, rn+0.6);
+  caveRock(g, 0.26, 1.0,0.8,1.0, c3, 0.15,0.55,-0.3, rn+0.9);
+  caveRock(g, 0.2, 1.0,0.8,1.0, c3, -0.35,0.48,-0.15, rn+1.2);
+  caveRock(g, 0.14, 1.0,0.8,1.0, c1, -0.5,0.04,0.5, rn+1.5); caveRock(g, 0.11, 1.0,0.8,1.0, c2, 0.5,0.04,0.55, rn+1.8);
+  /* Eingang: dunkle Öffnung, Steinrahmen mit Sturz */
+  const hole = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.5,0.4), caveDark); hole.position.set(0,0.25,0.2); g.add(hole);
+  bx(g, 0.14,0.56,0.2, c3, -0.34,0,0.34); bx(g, 0.14,0.56,0.2, c3, 0.34,0,0.34); bx(g, 0.86,0.14,0.24, c3, 0,0.54,0.34);
+  bx(g, 0.3,0.1,0.2, c1, 0,0.66,0.3);
+  if(done){
+    bx(g, 0.07,0.5,0.07, 0x5a3e24, -0.22,0,0.46); bx(g, 0.07,0.5,0.07, 0x5a3e24, 0.22,0,0.46); bx(g, 0.58,0.07,0.08, 0x5a3e24, 0,0.46,0.46);
+    bx(g, 0.02,0.1,0.02, C.dark, 0.34,0.36,0.52); const l = new THREE.Mesh(new THREE.BoxGeometry(0.07,0.09,0.07), caveGlow); l.position.set(0.34,0.3,0.52); g.add(l);
+    bx(g, 0.3,0.12,0.2, C.plank, -0.6,0,0.7); bx(g, 0.05,0.4,0.05, C.dark, -0.76,0,0.7); bx(g, 0.26,0.14,0.02, 0xe8e0c8, -0.64,0.28,0.7);
+  } else {
+    for(const [x,z,h] of [[-0.18,0.62,0.1],[0.1,0.68,0.07],[0.22,0.6,0.06]]){ const b = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,h,4), mat(0xe8e0c8)); b.position.set(x,h/2,z); b.rotation.z = 0.8; g.add(b); }
+    for(const [x,z] of [[-0.45,0.4],[0.5,0.35],[0.0,0.75]]) cone(g, 0.05,0.14, 0x3e6a34, x,0,z, 5);
+  }
+  return g;
+}
 function refreshCaves(){
   cavesGroup.clear();
   for(const c of S.caves){
     if(!S.seen[idx(c.x,c.y)]) continue;
-    const g = new THREE.Group(); const px = c.x+0.5, pz = c.y+0.5;
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.62, 8, 5, 0, Math.PI*2, 0, Math.PI/2), mat(c.done ? 0x6f6a62 : 0x4d4a46)); m.scale.set(1, 0.8, 0.9);
-    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.28, 10), new THREE.MeshBasicMaterial({color:0x050505})); hole.position.set(0, 0.22, 0.52); hole.scale.set(1, 1.15, 1);
-    g.add(m, hole); g.position.set(px, groundH(px,pz), pz);
+    const px = c.x+0.5, pz = c.y+0.5, g = makeCaveModel(!!c.done, hash2(c.x, c.y, 9));
+    g.position.set(px, groundH(px,pz), pz);
     g.rotation.y = hash2(c.x, c.y, 5)*Math.PI*2;
     cavesGroup.add(g);
   }
