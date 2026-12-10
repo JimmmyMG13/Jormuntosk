@@ -1651,7 +1651,28 @@ function dispatch(){
   if(S.dirty){ recalcNets(); S.dirty = false; updateWarn(); }
   for(const dp of depots()) dispatchDepot(dp);
 }
+/* Fehlende Eingänge einer Werkstatt/Werft, die das Lager liefern könnte (ohne Reserve-Sperre) */
+function needyInput(dp){
+  for(const b of S.b){
+    if(!b || b === dp || b.dep !== dp.id || b.isDepot || b.status !== "done") continue;
+    const inn = b.type === "shipyard" ? b.def.inn : b.def.use; if(!inn) continue;
+    if(b.type === "shipyard" && S.ships.length >= maxShips() && !b.build) continue;
+    for(const g in inn){
+      if(b.inb[g] >= inn[g] || b.transit[g] > 0) continue;
+      const have = dp.stock[g]-dp.res[g]; if(have <= 0) continue;
+      let sn = 0; for(const o of S.b) if(o && o.status === "site" && !o.expedition && o.dep === dp.id) sn += Math.max(0, (o.need[g]||0)-o.got[g]-o.transit[g]);
+      if((KEEP[g] !== undefined || cfgOf(dp, g).min != null) && have <= keepOf(dp, g)+sn) continue;
+      return true;
+    }
+  }
+  return false;
+}
 function dispatchDepot(dp){
+  /* Alle Träger belegt, aber ein Betrieb verhungert: einen Träger, der nur zum Abholen von Produzentenware unterwegs ist (noch nichts geladen), umleiten */
+  if(!S.carriers.some(c => c.home === dp.id && !c.job) && S.t-(dp.preT || -99) > 2 && needyInput(dp)){
+    const c = S.carriers.find(c => c.home === dp.id && c.job && c.job.stage === "toSrc" && c.job.dst && c.job.dst.isDepot && !c.carry);
+    if(c){ releaseJob(c.job, false); c.job = null; c.path = c.path.length ? [c.path[0]] : []; dp.preT = S.t; }
+  }
   if(!S.carriers.some(c => c.home === dp.id && !c.job)) return;
   const prods = [dp], dem = [];
   for(const b of S.b){
