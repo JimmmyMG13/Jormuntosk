@@ -145,7 +145,7 @@ const TREECAP = 9000;
 const OUTCAP = 6, SHIPS_PER_YARD = 3, SHIP_CAP = 12, SHIP_SPEED = 3.4, BUILD_TIME = 9, CARRIER_SPEED = 2.3, SHIP_BUILD = 40;
 const maxShips = () => SHIPS_PER_YARD*Math.max(1, S.b.filter(b => b && b.type === "shipyard" && b.status === "done").length);   /* jede Werft erhöht die Flottengrösse um 3 */
 const SHIP_RESERVE = {holz:8, brett:4, stein:2};
-const OUTMAX = {mehl:30, brot:40, bier:30, kohle:30, eisen:40, stoff:30};   /* ab diesem Lagerstand wird nicht mehr weiterverarbeitet */
+const OUTMAX = {};   /* keine Standard-Obergrenzen: Höchstbestände stellt der Spieler pro Lager unter 📦 ein */
 const KEEP = {holz:0, brett:0};   /* keine versteckte Reserve: Baustellen werden über siteNeed bevorzugt, Mindestbestände stellt der Spieler ein */
 const cfgOf = (dp, g) => (dp && dp.cfg && dp.cfg[g]) || {};
 const outMax = (dp, g) => { const c = cfgOf(dp, g); return c.max != null ? c.max : OUTMAX[g]; };
@@ -2459,7 +2459,7 @@ function statsData(){
     else if(b.status === "done" && b.def.inn && !b.def.eats && !b.isDepot){ for(const g in b.def.inn) if(b.inb[g] < ((b.def.use && b.def.use[g]) || 1)) waiting[g]++; } }
   for(const b of eaters){ const foods = Object.keys(b.def.inn); if(foods.every(g => stockOf(g) <= 0)) for(const g of foods) waiting[g]++; }
   const rows = GOODS.map(g => {
-    const st = stockOf(g), pr = old ? rate(S.made, old.made, g) : null, us = old ? rate(now, old.used, g) : null, w = waiting[g], mx = OUTMAX[g];
+    const st = stockOf(g), pr = old ? rate(S.made, old.made, g) : null, us = old ? rate(now, old.used, g) : null, w = waiting[g], mx = outMax(S.b[0], g);
     let v = {ic:"🟢", t:"in Ordnung"};
     if(st <= 0 && w > 0) v = {ic:"🔴", t:"Engpass: nichts im Lager, " + w + (w === 1 ? " Gebäude wartet" : " Gebäude warten")};
     else if(w > 0 && st < 3 && !(pr > 0)) v = {ic:"🟠", t:"knapp: " + w + " warten, keine Produktion"};
