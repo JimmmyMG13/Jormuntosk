@@ -173,7 +173,7 @@ const TYPES = {
   mine:      {name:"Erzmine",      icon:"🕳️", w:2, h:2, cost:{holz:3, brett:3, stein:1}, cycle:14, r:3.2, out:"erz", mine:"erz", inn:{fisch:2, brot:1, fleisch:1}, desc:"Fördert Erz aus einem Vorkommen, das der Geologe gefunden hat. Die Bergleute brauchen Nahrung (Fisch, Fleisch oder Brot). Vorkommen sind endlich."},
   coalmine:  {name:"Kohlenmine",   icon:"🌑", w:2, h:2, cost:{holz:3, brett:3, stein:1}, cycle:14, r:3.2, out:"kohle", mine:"kohle", inn:{fisch:2, brot:1, fleisch:1}, desc:"Fördert Kohle aus einem Vorkommen, das der Geologe gefunden hat. Die Bergleute brauchen Nahrung. Vorkommen sind endlich."},
   goldmine:  {name:"Goldmine",     icon:"🪙", w:2, h:2, cost:{holz:3, brett:4, stein:2}, cycle:18, r:3.2, out:"gold", mine:"gold", inn:{fisch:2, brot:1, fleisch:1}, desc:"Fördert Gold aus einem Vorkommen, das der Geologe gefunden hat. Gold brauchen die Heiligtümer. Die Bergleute brauchen Nahrung. Vorkommen sind endlich."},
-  geologist: {name:"Geologenhütte",icon:"🔍", w:2, h:2, cost:{holz:2, brett:2}, noRoad:true, desc:"Hier wohnt der Geologe. Mit dem Werkzeug «Suchen» schickst du ihn aufs Land: Er prüft den Boden und markiert Erz, Kohle und Gold. Eine Hütte pro Insel (auf Kolonien nach dem Hafen)."},
+  geologist: {name:"Geologenhütte",icon:"🔍", w:2, h:2, cost:{holz:2, brett:2}, noRoad:true, desc:"Hier wohnt der Geologe. Mit dem Werkzeug «Suchen» schickst du ihn aufs Land: Er prüft den Boden und markiert Erz, Kohle und Gold. Nur eine Hütte auf der Heimatinsel: Für andere Inseln setzt ihn ein Schiff ab und holt ihn wieder ab (Hafen am Langhaus und ein Schiff nötig)."},
   charcoal:  {name:"Köhlerei",     icon:"🔥", w:2, h:2, cost:{holz:2, brett:2}, cycle:12, out:"kohle", outN:1, inn:{holz:4}, use:{holz:2}, desc:"Brennt aus Holz Holzkohle."},
   smithy:    {name:"Schmiede",     icon:"⚒️", w:3, h:2, cost:{holz:2, brett:4, stein:3}, cycle:14, out:"eisen", outN:1, inn:{erz:4, kohle:4}, use:{erz:1, kohle:1}, desc:"Schmilzt Erz mit Holzkohle zu Eisen."},
   shipyard:  {name:"Werft",        icon:"⛵", w:3, h:2, cost:{holz:3, brett:6, stein:2}, inn:{holz:3, brett:6, stoff:2}, coast:true, desc:"Baut Langschiffe (Holz 3, Bretter 6, Stoff 2 für das Segel). Braucht Zugang zum offenen Meer."},
@@ -1173,9 +1173,8 @@ function checkPlaceRaw(type, x, y, rot){
     if(!dd.n) return {ok:false, why:"Hier wurde noch kein " + GN[T.mine] + "-Vorkommen gefunden. Schicke den Geologen (🔍 Suchen) und baue dort, wo ein Schild steht."};
   }
   if(type === "geologist" && inb(x,y)){
-    const L = islandAt(x,y);
-    if(S.b.some(b => b && b.type === type && b !== moving && islandAt(b.x,b.y) === L)) return {ok:false, why:"Auf dieser Insel gibt es schon eine Geologenhütte."};
-    if(L !== S.homeIsl && !colonyDepotOn(L)) return {ok:false, why:"Auf einer fremden Insel braucht es zuerst einen fertigen Hafen."};
+    if(S.b.some(b => b && b.type === type && b !== moving)) return {ok:false, why:"Es gibt schon eine Geologenhütte. Für andere Inseln fährt der Geologe per Schiff."};
+    if(islandAt(x,y) !== S.homeIsl) return {ok:false, why:"Die Geologenhütte steht auf der Heimatinsel. Andere Inseln erreicht der Geologe per Schiff."};
   }
   if(type === "explorerhut"){
     if(S.b.some(b => b && b.type === type && b !== moving)) return {ok:false, why:"Es gibt schon eine Entdeckerhütte."};
@@ -1959,6 +1958,14 @@ function stepShip(s, dt){
     const E = S.expl; if(E && E.state === "wait"){ explStart(E, "aboard"); E.assigned = s.id; } s.wait = 1.2;
   } else if(a.t === "homeport"){
     const E = S.expl; if(E && E.state === "aboard"){ const d = explHome(); E.cell = d; E.x = (d%N)+0.5; E.z = ((d/N)|0)+0.5; E.isl = S.homeIsl; explStart(E, "home"); toast("Der Entdecker ist zurück in seiner Hütte."); } s.wait = 1.2;
+  } else if(a.t === "gEmbark"){
+    const G = S.geos.find(x => x.hut === a.g); if(G && G.state === "waitShip"){ G.state = "aboard"; G.assigned = s.id; } s.wait = 1.2;
+  } else if(a.t === "gDisembark"){
+    const G = S.geos.find(x => x.hut === a.g); if(G && G.state === "aboard"){ G.cell = G.landLand; G.x = (G.cell%N)+0.5; G.z = ((G.cell/N)|0)+0.5; const p = walkBFS(G.cell, k => k === G.tgt); G.state = "walk"; G.path = p || []; G.assigned = -1; toast("Der Geologe geht an Land."); } s.wait = 1.2;
+  } else if(a.t === "gPickup"){
+    const G = S.geos.find(x => x.hut === a.g); if(G && G.state === "wait"){ G.state = "aboard"; G.assigned = s.id; } s.wait = 1.2;
+  } else if(a.t === "gHomeport"){
+    const G = S.geos.find(x => x.hut === a.g); if(G && G.state === "aboard"){ geoHome(G); toast("Der Geologe ist zurück in seiner Hütte."); } s.wait = 1.2;
   } else if(a.t === "found"){
     const b = S.b[a.b];
     if(b && b.expedition){ b.expedition = false; toast("Die Siedler sind gelandet und beginnen mit dem Bau des Hafens."); }
@@ -2288,7 +2295,7 @@ function setTool(t){
   document.querySelectorAll("#items [data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === t));
   setGhostTool();
   if(t !== "select") selectBuilding(null);
-  const hints = {geo:"Tippe auf ein Landfeld: Der Geologe geht hin und prüft den Boden im Umkreis von etwa 3 Feldern. Schilder zeigen Erz (rot), Kohle (schwarz) und Gold (gelb), graue Scheiben bedeuten leer. Er braucht eine Geologenhütte auf der Insel.", demolish:"Tippe ein Gebäude an, um es abzureissen. Strassen, Palisaden und Brücken kannst du ziehend entfernen.", wall:"Ziehe über freies Land, um eine Palisade zu errichten (1 Holz je Feld aus dem Langhaus). Strassen kreuzt du mit einem Tor.", gate:"Tippe ein Strassenstück an, um ein Tor zu setzen.", bridge:"Ziehe über schmales Wasser (bis 5 Felder) auf derselben Insel. Jedes Feld kostet 1 Holz und 1 Brett aus dem Langhaus.", road:"Ziehe mit Finger oder Maus über die Karte, um Strassen zu legen."};
+  const hints = {geo:"Tippe auf ein Landfeld: Der Geologe geht hin und prüft den Boden im Umkreis von etwa 3 Feldern. Schilder zeigen Erz (rot), Kohle (schwarz) und Gold (gelb), graue Scheiben bedeuten leer. Auf anderen Inseln setzt ihn ein Schiff ab und holt ihn wieder ab.", demolish:"Tippe ein Gebäude an, um es abzureissen. Strassen, Palisaden und Brücken kannst du ziehend entfernen.", wall:"Ziehe über freies Land, um eine Palisade zu errichten (1 Holz je Feld aus dem Langhaus). Strassen kreuzt du mit einem Tor.", gate:"Tippe ein Strassenstück an, um ein Tor zu setzen.", bridge:"Ziehe über schmales Wasser (bis 5 Felder) auf derselben Insel. Jedes Feld kostet 1 Holz und 1 Brett aus dem Langhaus.", road:"Ziehe mit Finger oder Maus über die Karte, um Strassen zu legen."};
   if(hints[t]) setHint(hints[t]);
 }
 function placeAt(){
@@ -2895,11 +2902,11 @@ function geoSync(){
   const huts = geoHuts();
   for(let k=S.geos.length-1; k>=0; k--) if(!huts.some(b => b.id === S.geos[k].hut)){ geoGroup.remove(S.geos[k].vis); S.geos.splice(k, 1); }
   for(const b of huts) if(!S.geos.some(G => G.hut === b.id)){
-    const d = doorOf(b), G = {hut:b.id, state:"home", cell:d, x:(d%N)+0.5, z:((d/N)|0)+0.5, path:[], queue:[], t:0, tgt:-1, found:{erz:0, kohle:0, gold:0}, ph:Math.random()*6};
+    const d = doorOf(b), G = {hut:b.id, state:"home", cell:d, x:(d%N)+0.5, z:((d/N)|0)+0.5, path:[], queue:[], t:0, tgt:-1, isl:islandAt(b.x,b.y), landing:-1, landLand:-1, assigned:-1, found:{erz:0, kohle:0, gold:0}, ph:Math.random()*6};
     G.vis = geoFigure(); geoGroup.add(G.vis); S.geos.push(G);
   }
 }
-function geoState(G){ return {home:"Der Geologe ruht in seiner Hütte.", walk:"Unterwegs zum Suchgebiet.", search:"Prüft den Boden (noch " + G.queue.length + " Stellen).", back:"Kehrt zur Hütte zurück."}[G.state] || ""; }
+function geoState(G){ return {home:"Der Geologe ruht in seiner Hütte.", walk:"Unterwegs zum Suchgebiet.", waitShip:"Wartet im Hafen auf ein Schiff.", wait:"Wartet an der Küste auf ein Schiff.", aboard:"Ist an Bord eines Schiffs.", search:"Prüft den Boden (noch " + G.queue.length + " Stellen).", back:"Kehrt zur Hütte zurück."}[G.state] || ""; }
 function geoQueue(tgt){
   const tx = (tgt%N)+0.5, ty = ((tgt/N)|0)+0.5, L = S.isl[tgt], out = [];
   for(let y=Math.max(0, Math.floor(ty-GEO_R)); y<=Math.min(N-1, Math.ceil(ty+GEO_R)); y++) for(let x=Math.max(0, Math.floor(tx-GEO_R)); x<=Math.min(N-1, Math.ceil(tx+GEO_R)); x++){
@@ -2913,25 +2920,46 @@ function geoCheck(G, i){
   while(S.marks.length > MARK_MAX){ const k = S.marks.findIndex(m => S.depKnown[m] !== 2); S.marks.splice(k >= 0 ? k : 0, 1); }
   refreshMarks();
 }
+const geoBase = (G, hut) => (!hut || G.isl === islandAt(hut.x, hut.y)) ? (hut ? doorOf(hut) : G.cell) : G.landLand;
 function geoBack(G){
   const f = G.found, n = f.erz+f.kohle+f.gold;
   toast(n ? "Der Geologe hat " + n + " Fundstellen markiert (Erz " + f.erz + ", Kohle " + f.kohle + ", Gold " + f.gold + ")." : "Der Geologe hat hier nichts Brauchbares gefunden.");
-  G.state = "back"; G.queue = []; const hut = S.b[G.hut], base = hut ? doorOf(hut) : G.cell, p = walkBFS(G.cell, c => c === base); G.path = p || []; if(!p) G.cell = base;
+  G.state = "back"; G.queue = []; G.assigned = -1; const hut = S.b[G.hut], base = geoBase(G, hut), p = walkBFS(G.cell, c => c === base); G.path = p || []; if(!p) G.cell = base;
 }
 function orderGeologist(c){
   geoSync(); const i = idx(c.x, c.y);
   if(!S.seen[i]){ toast("Dieses Gebiet ist noch unerforscht."); return; }
   if(!walkable(i) || S.water[i]){ toast("Dorthin kann der Geologe nicht gehen (Wasser)."); return; }
   const L = S.isl[i], cand = S.geos.filter(G => S.b[G.hut] && islandAt(S.b[G.hut].x, S.b[G.hut].y) === L);
-  if(!cand.length){ toast("Auf dieser Insel gibt es keine Geologenhütte (Kategorie Bergbau)."); return; }
+  if(!cand.length){
+    const far = S.geos.filter(G => S.b[G.hut] && islandAt(S.b[G.hut].x, S.b[G.hut].y) === S.homeIsl);
+    if(!far.length){ toast("Baue zuerst eine Geologenhütte (Kategorie Bergbau)."); return; }
+    const G = far.find(g => g.state === "home"); if(!G){ toast("Der Geologe ist noch unterwegs."); return; }
+    const dock = homeDock();
+    if(!dock || !S.ships.length){ toast("Für andere Inseln brauchst du einen Hafen am Langhaus und ein Schiff."); return; }
+    const pl = planLanding(i, L, dock.sea); if(!pl){ toast("Dort kann kein Schiff anlegen."); return; }
+    G.isl = L; G.tgt = i; G.landing = pl.sea; G.landLand = pl.land; G.found = {erz:0, kohle:0, gold:0}; G.state = "waitShip"; G.assigned = -1; G.path = [];
+    toast("Der Geologe wartet im Hafen auf ein Schiff."); return;
+  }
   const G = cand.find(g => g.state === "home"); if(!G){ toast("Der Geologe ist noch unterwegs."); return; }
   const p = walkBFS(G.cell, k => k === i); if(!p){ toast("Dorthin führt kein Weg."); return; }
   G.state = "walk"; G.path = p; G.tgt = i; G.found = {erz:0, kohle:0, gold:0}; toast("Der Geologe macht sich auf den Weg.");
 }
+function geoShipTask(G){
+  const dock = homeDock(); if(!dock) return;
+  const sh = S.ships.find(s => !s.q.length && !s.path.length && s.mode !== "manual"); if(!sh) return;
+  const q = [];
+  if(G.state === "waitShip"){ if(sh.cur !== dock.sea) q.push({t:"go", to:dock.sea}); q.push({t:"gEmbark", g:G.hut}, {t:"go", to:G.landing}, {t:"gDisembark", g:G.hut}); }
+  else q.push({t:"go", to:G.landing}, {t:"gPickup", g:G.hut}, {t:"go", to:dock.sea}, {t:"gHomeport", g:G.hut});
+  sh.q = q; sh.mode = sh.mode === "explore" ? "auto" : sh.mode; G.assigned = sh.id;
+}
+function geoHome(G){ const b = S.b[G.hut]; if(!b) return; const d = doorOf(b); G.cell = d; G.x = (d%N)+0.5; G.z = ((d/N)|0)+0.5; G.isl = islandAt(b.x, b.y); G.state = "home"; G.path = []; G.assigned = -1; }
 function updateGeologists(dt){
   if(!S._mk){ S._mk = true; refreshMarks(); }
   geoSync();
   for(const G of S.geos){
+    if(G.state === "waitShip" || G.state === "wait"){ if(!S.ships.some(s => s.id === G.assigned && (s.q.length || s.path.length))){ G.assigned = -1; geoShipTask(G); } }
+    if(G.state === "aboard" && !S.ships.some(s => s.q.some(a => (a.t === "gDisembark" || a.t === "gHomeport") && a.g === G.hut))) geoHome(G);
     if(G.state === "walk" || G.state === "back"){
       let rem = GEO_SPEED*dt;
       while(rem > 0 && G.path.length){
@@ -2942,14 +2970,15 @@ function updateGeologists(dt){
       reveal(G.x, G.z, 4);
       if(!G.path.length){
         if(G.state === "walk"){ G.state = "search"; G.t = 0.8; G.queue = geoQueue(G.tgt); if(!G.queue.length){ toast("Hier wurde schon alles untersucht."); geoBack(G); } }
-        else { const b = S.b[G.hut]; if(b){ const d = doorOf(b); G.cell = d; G.x = (d%N)+0.5; G.z = ((d/N)|0)+0.5; } G.state = "home"; }
+        else if(S.b[G.hut] && G.isl !== islandAt(S.b[G.hut].x, S.b[G.hut].y)){ G.state = "wait"; G.assigned = -1; toast("Der Geologe wartet an der Küste auf ein Schiff."); }
+        else geoHome(G);
       }
     } else if(G.state === "search"){
       G.t -= dt;
       if(G.t <= 0){ const i = G.queue.shift(); if(i !== undefined) geoCheck(G, i); G.t = GEO_STEP; if(!G.queue.length) geoBack(G); }
     }
     const h = groundH(G.x, G.z), moving = G.path.length > 0;
-    G.vis.visible = G.state !== "home";
+    G.vis.visible = G.state !== "home" && G.state !== "aboard";
     G.vis.position.set(G.x, h+0.02+(moving ? Math.abs(Math.sin(S.t*8))*0.04 : 0), G.z);
     if(G.yaw !== undefined) G.vis.rotation.y = G.yaw;
     G.vis.userData.pv.rotation.x = G.state === "search" ? -0.2+Math.sin(S.t*6+G.ph)*0.9 : 0.2;
