@@ -1782,7 +1782,7 @@ function setTool(t){
   document.querySelectorAll("#items [data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === t));
   setGhostTool();
   if(t !== "select") selectBuilding(null);
-  const hints = {wall:"Ziehe über freies Land, um eine Palisade zu errichten (1 Holz je Feld aus dem Langhaus). Strassen kreuzt du mit einem Tor.", gate:"Tippe ein Strassenstück an, um ein Tor zu setzen.", bridge:"Ziehe über schmales Wasser (bis 5 Felder) auf derselben Insel. Jedes Feld kostet 1 Holz und 1 Brett aus dem Langhaus.", road:"Ziehe mit Finger oder Maus über die Karte, um Strassen zu legen.", demolish:"Tippe ein Gebäude oder ein Strassenstück an, um es abzureissen."};
+  const hints = {demolish:"Tippe ein Gebäude an, um es abzureissen. Strassen, Palisaden und Brücken kannst du ziehend entfernen.", wall:"Ziehe über freies Land, um eine Palisade zu errichten (1 Holz je Feld aus dem Langhaus). Strassen kreuzt du mit einem Tor.", gate:"Tippe ein Strassenstück an, um ein Tor zu setzen.", bridge:"Ziehe über schmales Wasser (bis 5 Felder) auf derselben Insel. Jedes Feld kostet 1 Holz und 1 Brett aus dem Langhaus.", road:"Ziehe mit Finger oder Maus über die Karte, um Strassen zu legen."};
   if(hints[t]) setHint(hints[t]);
 }
 function placeAt(){
@@ -1800,6 +1800,15 @@ function placeAt(){
   toast(b.expedition ? "Ein Schiff bricht auf, um den Hafen zu gründen." : TYPES[tool].name + " wird gebaut. Die Träger brauchen eine Strasse zum Lager.");
   { const [w, h] = dimsOf(TYPES[tool], placeRot); moveGhost({x:ghostCell.x+Math.floor(w/2), y:ghostCell.y+Math.floor(h/2)}); }
   hideConfirm(); saveGame();
+}
+/* Ziehen mit dem Abriss-Werkzeug: Strassen, Palisaden und Brücken feldweise entfernen (Gebäude bleiben stehen) */
+function eraseCell(x, y){
+  if(!inb(x,y)) return false; const i = idx(x,y);
+  if(S.bAt[i] >= 0) return false;
+  if(S.wall[i]){ if(S.wall[i] === 1) S.stock.holz++; S.wall[i] = 0; S.dirty = true; return true; }
+  if(S.ford[i] === 2){ removeBridge(i); return true; }
+  if(S.road[i]){ setRoad(x, y, false); return true; }
+  return false;
 }
 function demolishAt(cell){
   const bi = S.bAt[idx(cell.x, cell.y)];
@@ -2045,6 +2054,7 @@ canvas.addEventListener("pointerdown", e => {
   }
   const touch = e.pointerType === "touch";
   if(e.button === 2 || e.button === 1) gesture = {mode:"rotate", moved:false, rc:e.button === 2, mv:0};
+  else if(tool === "demolish" && (() => { const c = cellAt(e.clientX, e.clientY); return c && S.bAt[idx(c.x, c.y)] < 0 && (S.road[idx(c.x, c.y)] || S.wall[idx(c.x, c.y)] || S.ford[idx(c.x, c.y)] === 2); })()){ const c = cellAt(e.clientX, e.clientY); gesture = {mode:"paint", last:c, erase:true}; if(eraseCell(c.x, c.y)){ refreshRoads(); refreshBridges(); refreshWalls(); validateCarriers(); } }
   else if(tool === "road" || tool === "bridge" || tool === "wall"){ const c = cellAt(e.clientX, e.clientY); gesture = {mode:"paint", last:c}; if(c){ const ok = tool === "bridge" ? setBridge(c.x, c.y) : tool === "wall" ? setWall(c.x, c.y) : setRoad(c.x, c.y, true); if(ok){ refreshRoads(); refreshBridges(); refreshWalls(); } } }
   else if(touch && ghost){ gesture = {mode:"ghost"}; moveGhost(cellAt(e.clientX, e.clientY)); }
   else gesture = {mode:"pan", moved:false};
@@ -2064,7 +2074,8 @@ canvas.addEventListener("pointermove", e => {
   if(gesture.mode === "rotate"){ gesture.mv += Math.abs(dx)+Math.abs(dy); if(gesture.mv > 5) gesture.moved = true; cam.yaw -= dx*0.006; cam.pitch = Math.max(0.35, Math.min(1.35, cam.pitch + dy*0.004)); return; }
   if(gesture.mode === "paint"){
     const c = cellAt(e.clientX, e.clientY);
-    if(c && gesture.last && (c.x !== gesture.last.x || c.y !== gesture.last.y)){ laneRoad(gesture.last.x, gesture.last.y, c.x, c.y, tool === "bridge" ? setBridge : tool === "wall" ? setWall : null); gesture.last = c; }
+    if(c && gesture.last && (c.x !== gesture.last.x || c.y !== gesture.last.y)){ laneRoad(gesture.last.x, gesture.last.y, c.x, c.y, tool === "demolish" ? eraseCell : tool === "bridge" ? setBridge : tool === "wall" ? setWall : null);
+      if(tool === "demolish") validateCarriers(); gesture.last = c; }
     moveGhost(c); return;
   }
   if(gesture.mode === "ghost"){ moveGhost(cellAt(e.clientX, e.clientY)); return; }
