@@ -145,6 +145,7 @@ body.statdock.stockdock #info{right:854px}
     <span title="Flotte verwalten" id="fleetBtn" style="cursor:pointer">⛵ <b id="rShips">0</b></span>
     <span title="Händler im Hafen" id="tradeBtn" style="cursor:pointer;display:none">🏴 <b id="rTrade">0</b></span>
     <span title="Lieferrouten verwalten" id="routeBtn" style="cursor:pointer">🚚 <b id="rRoutes">0</b></span>
+    <span title="Gelage" id="feastBtn" style="cursor:pointer;display:none">🍻 <b id="rFeast" style="min-width:2.6em"></b></span>
     <span title="Entdecker" id="explBtn" style="cursor:pointer">🧭</span>
     <span title="Spielzeit">⏱ <b id="rTime" style="min-width:3.2em">0:00</b></span>
   </div>
@@ -183,9 +184,9 @@ body.statdock.stockdock #info{right:854px}
 const N = 200;                      // Kartenbreite in Feldern
 const D4 = [[1,0],[-1,0],[0,1],[0,-1]];
 const D8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-const GOODS = ["holz","brett","stein","fisch","korn","mehl","brot","bier","erz","kohle","eisen","wolle","stoff","fleisch","gold"];
-const GN = {holz:"Holz", brett:"Bretter", stein:"Steine", fisch:"Fisch", korn:"Korn", mehl:"Mehl", brot:"Brot", bier:"Bier", erz:"Erz", kohle:"Holzkohle", eisen:"Eisen", wolle:"Wolle", stoff:"Stoff", fleisch:"Fleisch", gold:"Gold"};
-const GI = {holz:"🪵", brett:"📏", stein:"🪨", fisch:"🐟", korn:"🌾", mehl:"🧂", brot:"🥖", bier:"🍺", erz:"🔶", kohle:"⚫", eisen:"⚙️", wolle:"🐑", stoff:"🧵", fleisch:"🥩", gold:"🟡"};
+const GOODS = ["holz","brett","stein","fisch","korn","mehl","brot","bier","erz","kohle","eisen","wolle","stoff","fleisch","gold","honig","met"];
+const GN = {holz:"Holz", brett:"Bretter", stein:"Steine", fisch:"Fisch", korn:"Korn", mehl:"Mehl", brot:"Brot", bier:"Bier", erz:"Erz", kohle:"Holzkohle", eisen:"Eisen", wolle:"Wolle", stoff:"Stoff", fleisch:"Fleisch", gold:"Gold", honig:"Honig", met:"Met"};
+const GI = {holz:"🪵", brett:"📏", stein:"🪨", fisch:"🐟", korn:"🌾", mehl:"🧂", brot:"🥖", bier:"🍺", erz:"🔶", kohle:"⚫", eisen:"⚙️", wolle:"🐑", stoff:"🧵", fleisch:"🥩", gold:"🟡", honig:"🍯", met:"🏺"};
 const SAVE_KEY = "siedlung-save-v4", BEST_KEY = "siedlung-best-v1", HELP_KEY = "siedlung-help-v3";
 const TREECAP = 9000;
 const OUTCAP = 6, SHIPS_PER_YARD = 3, SHIP_CAP = 12, SHIP_SPEED = 3.4, BUILD_TIME = 9, CARRIER_SPEED = 2.3, SHIP_BUILD = 40;
@@ -212,6 +213,8 @@ const TYPES = {
   weaver:    {name:"Webstube",     icon:"🧵", w:2, h:2, cost:{holz:2, brett:3, stein:1}, cycle:12, out:"stoff", outN:1, inn:{wolle:4}, use:{wolle:2}, desc:"Verarbeitet Wolle zu Stoff (Segel für die Werft)."},
   mill:      {name:"Mühle",        icon:"🌀", w:2, h:2, cost:{holz:2, brett:3, stein:2}, cycle:8, out:"mehl", outN:1, inn:{korn:4}, use:{korn:1}, desc:"Mahlt Korn zu Mehl."},
   bakery:    {name:"Bäckerei",     icon:"🥖", w:2, h:2, cost:{holz:2, brett:3, stein:2}, cycle:10, out:"brot", outN:2, inn:{mehl:4}, use:{mehl:1}, desc:"Backt aus Mehl Brot."},
+  beehive:   {name:"Bienenstock",  icon:"🐝", w:2, h:2, cost:{holz:2, brett:2}, cycle:22, r:4, out:"honig", farm:true, desc:"Der Imker hält hier Bienen auf blühendem, freiem Land in der Nähe und sammelt Honig. Honig ist keine Nahrung, nur Zutat für Met."},
+  meadery:   {name:"Metbrauerei",  icon:"🏺", w:2, h:2, cost:{holz:2, brett:4, stein:2}, cycle:14, out:"met", outN:1, inn:{honig:4}, use:{honig:2}, desc:"Vergärt Honig zu Met. Met brauchst du für ein Gelage (im Langhaus oder in einer Halle ausrufen)."},
   brewery:   {name:"Brauerei",     icon:"🍺", w:2, h:2, cost:{holz:2, brett:4, stein:2}, cycle:14, out:"bier", outN:1, inn:{korn:4}, use:{korn:2}, desc:"Braut aus Korn Bier."},
   hall:      {name:"Halle",        icon:"🏛️", w:3, h:2, cost:{holz:3, brett:6, stein:4}, inn:{brot:2, bier:2, fleisch:2}, eats:60, desc:"Grosse Halle für 8 Siedler. Sie brauchen Bier und Brot oder Fleisch. Bringt 3 zusätzliche Träger."},
   mine:      {name:"Erzmine",      icon:"🕳️", w:2, h:2, cost:{holz:3, brett:3, stein:1}, cycle:14, r:3.2, out:"erz", mine:"erz", inn:{fisch:2, brot:1, fleisch:1}, desc:"Fördert Erz aus einem Vorkommen, das der Geologe gefunden hat. Die Bergleute brauchen Nahrung (Fisch, Fleisch oder Brot). Vorkommen sind endlich."},
@@ -231,7 +234,7 @@ const TYPES = {
 };
 const CATS = [
   {id:"holz",  icon:"🪵", name:"Holz & Stein", list:["woodcutter","forester","sawmill","quarry"]},
-  {id:"food",  icon:"🌾", name:"Nahrung",      list:["fisher","farm","sheepfarm","pigfarm","mill","bakery","brewery"]},
+  {id:"food",  icon:"🌾", name:"Nahrung",      list:["fisher","farm","sheepfarm","pigfarm","beehive","mill","bakery","brewery","meadery"]},
   {id:"craft", icon:"🧵", name:"Handwerk",     list:["weaver"]},
   {id:"home",  icon:"🏡", name:"Wohnen",       list:["hut","hall"]},
   {id:"iron",  icon:"⚒️", name:"Bergbau",      list:["geologist","mine","coalmine","goldmine","charcoal","smithy"], tools:[["geo","🔍","Suchen","Geologe"]]},
@@ -346,7 +349,7 @@ const depAmt = (k, rich) => k === "gold" ? 8+4*rich : 14+6*rich;
 function newState(seed){
   const NN = N*N;
   return {
-    seed, routes:[], routeId:0, t:0, logT:0, treeT:0, speed:1, won:false, colN:0, shipId:0,
+    seed, routes:[], routeId:0, feast:0, feastCd:0, t:0, logT:0, treeT:0, speed:1, won:false, colN:0, shipId:0,
     hv:new Float32Array((N+1)*(N+1)), dirt:new Uint8Array((N+1)*(N+1)),
     wall:new Uint8Array(NN), water:new Uint8Array(NN), ocean:new Uint8Array(NN), river:new Uint8Array(NN), ford:new Uint8Array(NN), seen:new Uint8Array(NN), isl:new Int8Array(NN).fill(-1), islSize:[], homeIsl:0,
     depK:new Uint8Array(NN), depA:new Uint16Array(NN), depR:new Uint8Array(NN), depKnown:new Uint8Array(NN), marks:[], geos:[],
@@ -967,6 +970,26 @@ function makeModel(type){
     bx(g, 0.3,0.28,0.3, 0xd8be5a, 0.4,0,1.7); cyl(g, 0.18,0.18,0.34, 0x7d5a35, 0.85,0,1.75); cyl(g, 0.18,0.18,0.34, 0x7d5a35, 1.1,0,1.55);
     bx(g, 0.04,0.5,0.04, C.dark, 0.3,0,1.2); bx(g, 0.04,0.5,0.04, C.dark, 0.1,0,1.2); bx(g, 0.34,0.03,0.04, C.dark, 0.2,0.5,1.2);
     for(const x of [0.14,0.26]) bx(g, 0.07,0.2,0.07, 0xb04a3a, x,0.3,1.2);
+  } else if(type === "beehive"){
+    foundation(g, 0.9,0.7, 0.6,0.5, 0.06);
+    bx(g, 0.8,0.42,0.6, 0xb99668, 0.6,0.06,0.5); gable(g, 0.8,0.6,0.38, C.thatch, 0.6,0.48,0.5); shingles(g, 0.8,0.6,0.38, 0.48, 0.6,0.5, 4, 0xb59650);
+    cornerPosts(g, 0.8,0.6, 0.48, 0.6,0.5); bx(g, 0.22,0.34,0.05, C.dark, 0.6,0.06,0.82); bx(g, 0.2,0.4,0.2, C.stone, 0.9,0.7,0.3);
+    for(const [x,z] of [[1.3,0.35],[1.62,0.35],[1.46,0.75],[1.78,0.75]]){
+      bx(g, 0.26,0.04,0.2, C.wood, x,0.16,z); bx(g, 0.04,0.16,0.04, C.dark, x-0.1,0,z-0.07); bx(g, 0.04,0.16,0.04, C.dark, x+0.1,0,z-0.07); bx(g, 0.04,0.16,0.04, C.dark, x-0.1,0,z+0.07); bx(g, 0.04,0.16,0.04, C.dark, x+0.1,0,z+0.07);
+      const sk = new THREE.Mesh(new THREE.SphereGeometry(0.13,8,6,0,Math.PI*2,0,Math.PI/2), mat(0xe0b542)); sk.scale.y = 1.2; sk.position.set(x,0.2,z); g.add(sk);
+      cyl(g, 0.1,0.12,0.06, 0xd0a436, x,0.2,z); bx(g, 0.05,0.05,0.03, C.dark, x,0.24,z+0.12);
+    }
+    for(const [x,z,c] of [[0.3,1.3,0xe85a8a],[0.55,1.55,0xf0d040],[0.9,1.35,0x9a6ad8],[1.2,1.55,0xe85a8a],[1.55,1.4,0xf0d040],[1.85,1.55,0xffffff],[0.2,1.7,0xf0d040],[1.4,1.15,0x9a6ad8]]){ bx(g, 0.02,0.2,0.02, 0x4f8a35, x,0,z); const f = new THREE.Mesh(new THREE.SphereGeometry(0.06,6,5), mat(c)); f.position.set(x,0.24,z); g.add(f); }
+    fence(g, 0.1,1.85, 1.9,1.85, 6, 0.24);
+    worker(g, 1.1,1.0, "hoe", 0xd9b84a);
+  } else if(type === "meadery"){
+    bx(g, 1.2,0.62,1.0, 0x9a7a4a, 0.75,0,0.7); gable(g, 1.2,1.0,0.55, 0x8a5a2a, 0.75,0.62,0.7);
+    foundation(g, 1.2,1.0, 0.75,0.7, 0.1); cornerPosts(g, 1.2,1.0, 0.64, 0.75,0.7); shingles(g, 1.2,1.0,0.55, 0.62, 0.75,0.7, 4, 0x6a4a22);
+    win(g, 0.4,0.36,1.21); bx(g, 0.28,0.46,0.05, C.dark, 1.05,0,1.21); bx(g, 0.22,0.5,0.22, C.stone, 0.5,0.95,0.4);
+    for(const [x,z] of [[1.55,0.4],[1.8,0.75],[1.55,1.1]]){ cyl(g, 0.18,0.18,0.4, 0xb98a2a, x,0,z); cyl(g, 0.185,0.185,0.04, C.iron, x,0.1,z); cyl(g, 0.185,0.185,0.04, C.iron, x,0.26,z); }
+    for(const [x,z] of [[0.4,1.7],[0.8,1.75]]){ const jug = new THREE.Mesh(new THREE.SphereGeometry(0.15,8,6), mat(0xc77a3a)); jug.scale.y = 1.2; jug.position.set(x,0.18,z); g.add(jug); cyl(g, 0.06,0.06,0.1, 0xc77a3a, x,0.32,z); }
+    bx(g, 0.5,0.1,0.2, 0x5a4026, 1.3,0,1.75); cyl(g, 0.09,0.09,0.14, 0xe0a21b, 1.15,0.1,1.75); cyl(g, 0.09,0.09,0.14, 0xe0a21b, 1.45,0.1,1.75);
+    bx(g, 0.04,0.6,0.04, C.dark, 1.95,0,1.65); const hv = new THREE.Mesh(new THREE.SphereGeometry(0.1,6,5), mat(0xe0b542)); hv.position.set(1.95,0.68,1.65); g.add(hv);
   } else if(type === "weaver"){
     foundation(g, 1.1,0.95, 0.7,0.6, 0.1);
     bx(g, 1.0,0.5,0.85, 0xa27c4a, 0.7,0.1,0.6); gable(g, 1.0,0.85,0.5, 0x7a5a8a, 0.7,0.6,0.6); shingles(g, 1.0,0.85,0.5, 0.6, 0.7,0.6, 4, 0x634870);
@@ -1272,7 +1295,7 @@ function checkPlaceRaw(type, x, y, rot){
   if(type === "quarry" && !nearRock(mx2, my2, T.r, "stein")) hint = "Achtung: Kein Fels in der Nähe.";
   if(T.mine){ const dd = depNear(mx2, my2, T.r, T.mine, false); hint = "Vorkommen in Reichweite: ca. " + dd.sum + " " + GN[T.mine] + "."; }
   if(type === "woodcutter" && !nearTree(mx2, my2, T.r, false)) hint = "Achtung: Kein Baum in der Nähe.";
-  if(T.farm && freeLand(mx2, my2, T.r) < 6) hint = "Achtung: Zu wenig freies Land" + (type === "farm" ? " für Felder." : " für Weiden.");
+  if(T.farm && freeLand(mx2, my2, T.r) < 6) hint = "Achtung: Zu wenig freies Land" + (type === "farm" ? " für Felder." : type === "beehive" ? " für Blumenwiesen." : " für Weiden.");
   if(terr && type !== "harbor") hint = "Terrasse am Hang: zusätzlich " + terr + " 🪨 Steine für die Stützmauer." + (hint ? " " + hint : "");
   return {ok:true, why:hint};
 }
@@ -1515,7 +1538,7 @@ function updateCult(){
   for(const b of S.b) if(b && b.status === "done" && b.def.cult) S.cultL[b.def.cult].push(b);
 }
 const cultNear = (type, x, y, r) => !!S.cultL && S.cultL[type].some(b => Math.hypot(b.x+b.w/2-x, b.y+b.h/2-y) <= (r || (b.def.fxr || 1e9)));
-const RAW_TYPES = new Set(["woodcutter","quarry","mine","coalmine","goldmine","farm","sheepfarm","pigfarm","fisher","forester"]);
+const RAW_TYPES = new Set(["woodcutter","quarry","mine","coalmine","goldmine","farm","sheepfarm","pigfarm","beehive","fisher","forester"]);
 const odinOn = () => !!S.cultL && S.cultL.odin.length > 0;
 /* ---------- Brücken ---------- */
 const BRIDGE_MAX = 5;
@@ -1601,7 +1624,7 @@ function recalcNets(){
 }
 
 /* ---------- Träger ---------- */
-const LOADCOL = {holz:0x8a5e34, brett:0xd8b878, stein:0x9a9a92, fisch:0x6fa7c4, korn:0xd9b84a, mehl:0xf0ead8, brot:0xc98a3c, bier:0xb87333, erz:0x8c3d2b, kohle:0x2a2a2a, eisen:0x7b8a96, wolle:0xf0ebdd, stoff:0x4a6fa5, fleisch:0xc9635a, gold:0xe0b53a};
+const LOADCOL = {holz:0x8a5e34, brett:0xd8b878, stein:0x9a9a92, fisch:0x6fa7c4, korn:0xd9b84a, mehl:0xf0ead8, brot:0xc98a3c, bier:0xb87333, erz:0x8c3d2b, kohle:0x2a2a2a, eisen:0x7b8a96, wolle:0xf0ebdd, stoff:0x4a6fa5, fleisch:0xc9635a, gold:0xe0b53a, honig:0xe0a21b, met:0xd9a63a};
 /* Kleine 3D-Modelle der getragenen Waren (über dem Kopf des Trägers), je Ware eine eindeutige Form */
 const LOADGEO = {};
 const LG = (k, f) => LOADGEO[k] || (LOADGEO[k] = f());
@@ -1633,6 +1656,8 @@ function loadModel(g){
     case "wolle": add(sph(0.1), 0xf6f2e6, -0.07, 0.1, 0); add(sph(0.11), 0xfffaf0, 0.06, 0.12, 0.02); add(sph(0.09), 0xf0ebdd, 0, 0.2, -0.03); break;
     case "stoff": add(cyl(0.09, 0.3, 10), 0x4a6fa5, 0, 0.1, 0, 0, 0, Z); add(cyl(0.06, 0.305, 10), 0x6f93c9, 0, 0.1, 0, 0, 0, Z); add(box(0.3, 0.012, 0.1), 0x5b80b8, 0, 0.0, 0.1, 0.3, 0, 0); break;
     case "fleisch": add(sph(0.13), 0xd9736a, 0, 0.12, 0, 0, 0, 0, 1.2, 0.95, 1); add(cyl(0.025, 0.2, 6), 0xf1ead6, 0.2, 0.17, 0, 0, 0, 0.6); add(sph(0.04), 0xf1ead6, 0.27, 0.24, 0); add(sph(0.05), 0xf0a29a, -0.03, 0.2, 0.08); break;
+    case "honig": add(cyl(0.11, 0.2, 10), 0xc9742a, 0, 0.1, 0); add(sph(0.1), 0xc9742a, 0, 0.2, 0, 0, 0, 0, 1.1, 0.5, 1.1); add(cyl(0.09, 0.03, 10), 0xe0a21b, 0, 0.26, 0, 0, 0, 0, 1, 1, 1, {emissive:0x6a4200}); add(cyl(0.115, 0.03, 10), 0x6a4a26, 0, 0.17, 0); add(box(0.04, 0.06, 0.03), 0xe0a21b, 0.09, 0.06, 0.1); break;
+    case "met": add(cyl(0.1, 0.22, 10), 0xd9a63a, 0, 0.11, 0, 0, 0, 0, 1, 1, 1, {emissive:0x3a2800}); add(tor(0.07, 0.022), 0xb07a22, 0.14, 0.12, 0, 0, 0, 0); add(cyl(0.105, 0.04, 10), 0xfff2c0, 0, 0.24, 0); add(cyl(0.107, 0.02, 10), 0x6a4a26, 0, 0.03, 0); add(cyl(0.107, 0.02, 10), 0x6a4a26, 0, 0.19, 0); break;
     default: add(box(0.22, 0.18, 0.22), LOADCOL[g] || 0x8a5e34, 0, 0.09, 0);
   }
   grp.traverse(o => { if(o.isMesh) o.castShadow = false; });
@@ -1966,7 +1991,7 @@ function statusOf(b){
     if(!depNear(cx, cy, D.r, D.mine, false).n) return {ic:"🚫", t:"Das Vorkommen ist erschöpft. Reisse die Mine ab und suche mit dem Geologen ein neues."};
     if(!(b.inb.fisch > 0 || b.inb.fleisch > 0 || b.inb.brot > 0)) return {ic:"🍞", t:"Die Bergleute warten auf Nahrung (Fisch, Fleisch oder Brot)."};
   }
-  if(D.farm && freeLand(cx, cy, D.r) < 6) return {ic:"🚫", t:b.type === "farm" ? "Zu wenig freies Land für Felder." : "Zu wenig freies Land für Weiden."};
+  if(D.farm && freeLand(cx, cy, D.r) < 6) return {ic:"🚫", t:b.type === "farm" ? "Zu wenig freies Land für Felder." : b.type === "beehive" ? "Zu wenig freies Land für Blumenwiesen." : "Zu wenig freies Land für Weiden."};
   if(b.type === "fisher" && !nearWater(b.x, b.y, b.w, b.h, D.r)) return {ic:"🚫", t:"Kein Wasser in Reichweite."};
   if(D.out && D.inn){
     const dp = S.b[b.dep], mx = dp ? outMax(dp, D.out) : null;
@@ -2032,11 +2057,25 @@ function idleChoice(c, H, hDoor, net){
   if(c.cur !== hDoor){ c.path = routeFrom(c.cur, net); }                                              /* zurück zum Lager */
   c.idle = {t:3+Math.random()*5};
 }
+/* Gelage: kostet Met und Fleisch aus dem Langhaus, danach laufen alle Träger eine Weile schneller, dann Abkühlzeit */
+const FEAST = {cost:{met:8, fleisch:4}, dur:180, cd:240, mul:1.3};
+function feastWhy(){
+  const H = S.b[0]; if(!H) return "Kein Langhaus.";
+  if(S.feast > 0) return "Das Gelage läuft bereits.";
+  if(S.feastCd > 0) return "Das nächste Gelage ist erst in " + Math.ceil(S.feastCd) + " s möglich.";
+  const miss = Object.keys(FEAST.cost).filter(g => H.stock[g] < FEAST.cost[g]).map(g => GI[g] + " " + GN[g] + " (" + H.stock[g] + "/" + FEAST.cost[g] + ")");
+  return miss.length ? "Im Langhaus fehlen: " + miss.join(", ") + "." : "";
+}
+function startFeast(){
+  const why = feastWhy(); if(why){ toast(why); return false; }
+  const H = S.b[0]; for(const g in FEAST.cost){ H.stock[g] -= FEAST.cost[g]; noteUse(g, FEAST.cost[g]); }
+  S.feast = FEAST.dur; S.feastCd = FEAST.dur + FEAST.cd; toast("🍻 Gelage! Alle Träger laufen " + Math.round(FEAST.dur/60) + " Minuten lang " + Math.round((FEAST.mul-1)*100) + " % schneller."); return true;
+}
 function moveCarriers(dt){
   for(const c of S.carriers){
     const H = S.b[c.home]; if(!H) continue;
     const hDoor = doorOf(H);
-    let rem = CARRIER_SPEED*dt*(cultNear("thing", c.pos.x, c.pos.z) ? 1.25 : 1);
+    let rem = CARRIER_SPEED*dt*(cultNear("thing", c.pos.x, c.pos.z) ? 1.25 : 1)*(S.feast > 0 ? FEAST.mul : 1);
     while(rem > 0 && c.path.length){
       const t = c.path[0], tx = (t%N)+0.5, tz = ((t/N)|0)+0.5, dx = tx-c.pos.x, dz = tz-c.pos.z, d = Math.hypot(dx, dz);
       if(d <= rem){ c.pos.x = tx; c.pos.z = tz; rem -= d; c.cur = c.path.shift(); if(c.carry) S.flow[c.cur] += 1; }
@@ -2351,6 +2390,8 @@ const GOALS = [
   {t:"Backe 10 Brot",                         f:() => made("brot", 10)},
   {t:"10 Brot im Langhaus",                   f:() => S.stock.brot >= 10},
   {t:"Baue eine Brauerei",                    f:() => cntDone("brewery") >= 1},
+  {t:"Baue einen Bienenstock",                f:() => cntDone("beehive") >= 1},
+  {t:"Braue Met",                             f:() => S.made.met >= 1},
   {t:"Braue 5 Bier",                          f:() => made("bier", 5)},
   {t:"Baue eine Halle",                       f:() => cntDone("hall") >= 1},
   {t:"Versorge die Halle mit Brot und Bier",  f:() => hasOn(b => b.type === "hall" && b.meals >= 1)},
@@ -2386,7 +2427,7 @@ function checkGoals(){
 /* ---------- Speichern ---------- */
 function saveGame(){
   try{
-    const d = {v:4, routes:S.routes, routeId:S.routeId, seed:S.seed, t:S.t, stock:S.stock, made:S.made, used:S.used || emptyG(), won:S.won, colN:S.colN, shipId:S.shipId,
+    const d = {v:4, feast:S.feast, feastCd:S.feastCd, routes:S.routes, routeId:S.routeId, seed:S.seed, t:S.t, stock:S.stock, made:S.made, used:S.used || emptyG(), won:S.won, colN:S.colN, shipId:S.shipId,
       hv:Array.from(S.hv, v => Math.round(v*1000)), seen:Array.from(S.seen).join(""), river:Array.from(S.river.keys()).filter(i => S.river[i]), ford:Array.from(S.ford.keys()).filter(i => S.ford[i] === 1), bridge:Array.from(S.ford.keys()).filter(i => S.ford[i] === 2),
       expl:S.expl ? {state:S.expl.state, cell:S.expl.cell, x:S.expl.x, z:S.expl.z, tgt:S.expl.tgt, isl:S.expl.isl, landing:S.expl.landing, landLand:S.expl.landLand, t:S.expl.t} : null, caves:S.caves.map(c => [c.x, c.y, c.done ? 1 : 0, c.msg || "", c.order ? (c.order.stage === "run" ? Math.max(1, Math.round(c.order.t)) : 0) : -1]), wall:Array.from(S.wall.keys()).filter(i => S.wall[i]).map(i => i*3+S.wall[i]), dirt:Array.from(S.dirt.keys()).filter(i => S.dirt[i]),
       trees:S.trees.map(t => t ? [t.x, t.y, +t.g.toFixed(2), +t.jx.toFixed(2), +t.jz.toFixed(2), +t.s.toFixed(2), +t.c.toFixed(2), +t.yaw.toFixed(2)] : 0),
@@ -2403,7 +2444,7 @@ function loadGame(){
   let d; try{ d = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); }catch(e){ d = null; }
   if(!d || d.v !== 4) return false;
   try{
-    S = newState(d.seed); S.routes = d.routes || []; S.routeId = d.routeId || 0; S.t = d.t; S.won = !!d.won; S.colN = d.colN || 0; S.shipId = d.shipId || 0;
+    S = newState(d.seed); S.feast = d.feast || 0; S.feastCd = d.feastCd || 0; S.routes = d.routes || []; S.routeId = d.routeId || 0; S.t = d.t; S.won = !!d.won; S.colN = d.colN || 0; S.shipId = d.shipId || 0;
     S.hv = Float32Array.from(d.hv, v => v/1000); S.stock = Object.assign(emptyG(), d.stock); S.made = Object.assign(emptyG(), d.made || {}); S.used = Object.assign(emptyG(), d.used || {}); S.hist = [];
     for(const i of d.dirt) S.dirt[i] = 1;
     for(const i of d.river || []) S.river[i] = 1;
@@ -2446,6 +2487,8 @@ function loadGame(){
 function update(dt){
   if(!S.hist) S.hist = []; if(!S.hist.length || S.t-S.hist[S.hist.length-1].t >= 10){ const stk = {}; for(const g of GOODS) stk[g] = 0; for(const d of S.b) if(d && d.isDepot && d.stock) for(const g of GOODS) stk[g] += d.stock[g] || 0; S.hist.push({t:S.t, made:Object.assign({}, S.made), used:Object.assign({}, S.used || {}), stock:stk}); if(S.hist.length > 180) S.hist.shift(); }
   S.t += dt;
+  if(S.feast > 0){ S.feast = Math.max(0, S.feast-dt); if(S.feast === 0) toast("Das Gelage ist vorbei."); }
+  if(S.feastCd > 0) S.feastCd = Math.max(0, S.feastCd-dt);
   for(const b of S.b) if(b && b.upT > 0){ b.upT -= dt; if(b.upT <= 0){ b.upT = 0; b.lvl = lvlOf(b)+1; addLevelMarks(b); toast(b.def.name + " ist jetzt Stufe " + b.lvl + "."); } }
   for(const t of S.trees) if(t && t.g < 1) t.g = Math.min(1, t.g + dt/80);
   S.treeT += dt;
@@ -2612,8 +2655,8 @@ function showCat(id){
   items.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === tool));
 }
 /* Rohstoffleiste: Nahrung (Fisch, Brot, Fleisch) zusammengefasst; weitere Waren erscheinen, sobald es sie gibt */
-const FOOD = ["fisch","brot","fleisch"], BAR_ALWAYS = new Set(["holz","brett","stein","nahrung"]), BAR_ORDER = ["holz","brett","stein","nahrung","bier","korn","mehl","erz","kohle","eisen","wolle","stoff","gold"];
-const BAR_ROWS = [["Baustoffe",["holz","brett","stein"]],["Nahrung",["nahrung","bier","korn","mehl"]],["Erze",["erz","kohle","eisen","gold"]],["Güter",["wolle","stoff"]]];
+const FOOD = ["fisch","brot","fleisch"], BAR_ALWAYS = new Set(["holz","brett","stein","nahrung"]), BAR_ORDER = ["holz","brett","stein","nahrung","bier","korn","mehl","erz","kohle","eisen","wolle","stoff","gold","honig","met"];
+const BAR_ROWS = [["Baustoffe",["holz","brett","stein"]],["Nahrung",["nahrung","bier","korn","mehl","honig","met"]],["Erze",["erz","kohle","eisen","gold"]],["Güter",["wolle","stoff"]]];
 let barSeen = {}, barKey = "";
 function updateGoodsBar(){
   const val = (g) => g === "nahrung" ? FOOD.reduce((a, k) => a + S.stock[k], 0) : S.stock[g];
@@ -2637,6 +2680,7 @@ function updateHud(){
   updateGoodsBar();
   f("rTraeger", S.carriers.filter(c => !c.job).length + "/" + S.carriers.length); f("rPop", population()); f("rShips", S.ships.length + "/" + maxShips()); f("rRoutes", S.routes.length);
   { const tb = document.getElementById("tradeBtn"), on = !!(S.trader && S.trader.state === "dock"); tb.style.display = on ? "" : "none"; if(on) f("rTrade", Math.ceil(S.trader.t) + " s"); }
+  { const fb = document.getElementById("feastBtn"), on = S.feastCd > 0; fb.style.display = on ? "" : "none"; if(on){ const t = Math.ceil(S.feast > 0 ? S.feast : S.feastCd); f("rFeast", Math.floor(t/60) + ":" + String(t%60).padStart(2, "0")); fb.style.opacity = S.feast > 0 ? 1 : 0.55; fb.title = S.feast > 0 ? "Gelage läuft: Träger +30 % Tempo" : "Abkühlzeit bis zum nächsten Gelage"; } }
   const m = Math.floor(S.t/60), s = Math.floor(S.t%60); f("rTime", m + ":" + String(s).padStart(2, "0"));
   if(selected && S.b[selected.id] === selected) renderInfo(); else if(selected) selectBuilding(null);
 }
@@ -2735,10 +2779,12 @@ function renderInfo(force){
       routeUi = `<button class="btn" id="rtNew">🚚 Route anlegen</button>` + S.routes.filter(r => r.dp === b.dep).map(r => `<button class="btn" data-rt="${r.id}">➕ zu ${esc(routeName(r))}</button>`).join("");
     }
   }
+  const feastUi = (b.type === "hq" || (b.type === "hall" && b.status === "done")) ? `<button class="btn${S.feast > 0 ? " on" : ""}" id="infoFeast" title="Kostet ${Object.entries(FEAST.cost).map(([g,n]) => n + " " + GN[g]).join(" und ")} aus dem Langhaus. Danach laufen alle Träger ${Math.round(FEAST.dur/60)} Minuten lang ${Math.round((FEAST.mul-1)*100)} % schneller.">🍻 Gelage ausrufen ${Object.entries(FEAST.cost).map(([g,n]) => GI[g]+n).join(" ")}</button>` : "";
+  if(feastUi){ const fw = feastWhy(); li.push(S.feast > 0 ? "🍻 Gelage läuft noch " + Math.ceil(S.feast) + " s: Träger +30 % Tempo." : fw ? "🍻 Gelage: " + fw : "🍻 Gelage möglich: Träger +30 % Tempo für " + Math.round(FEAST.dur/60) + " Minuten."); }
   const upBtn = upgradable(b) && lvlOf(b) < MAXLVL && !(b.upT > 0) ? `<button class="btn" id="infoUp" title="Kosten aus dem Lager">⬆ Ausbauen ${Object.entries(upCost(b)).map(([g,n]) => GI[g]+n).join(" ")}</button>` : "";
   const html = `<h3>${b.def.icon} ${b.def.name}${b.name ? " – " + esc(b.name) : ""}</h3><input id="infoName" maxlength="24" placeholder="Name vergeben" value="${esc(b.name || "")}" style="width:100%;box-sizing:border-box;margin-bottom:6px">` + (conn ? "" : `<p style="color:#ffb4a8">Nicht an ein Lager angeschlossen. Lege eine Strasse zum gelben Eingangsfeld.</p>`) +
     (b.def.desc ? `<p>${b.def.desc}</p>` : "") + li.map(t => `<p>${t}</p>`).join("") +
-    `<div class="row">${routeUi}${b.status === "site" && !b.expedition ? `<button class="btn${b.prio ? " on" : ""}" id="infoPrio" title="Der nächste freie Träger liefert zuerst an diese Baustelle">⭐ ${b.prio ? "Priorität aus" : "Priorisieren"}</button>` : ""}${upBtn}${b === S.b[0] ? "" : '<button class="btn" id="infoDel">🔨 Abreissen</button>'}${movable(b) ? '<button class="btn" id="infoMove">🚚 Versetzen</button>' : ""}<button class="btn" id="infoX">✕</button></div>`;
+    `<div class="row">${routeUi}${feastUi}${b.status === "site" && !b.expedition ? `<button class="btn${b.prio ? " on" : ""}" id="infoPrio" title="Der nächste freie Träger liefert zuerst an diese Baustelle">⭐ ${b.prio ? "Priorität aus" : "Priorisieren"}</button>` : ""}${upBtn}${b === S.b[0] ? "" : '<button class="btn" id="infoDel">🔨 Abreissen</button>'}${movable(b) ? '<button class="btn" id="infoMove">🚚 Versetzen</button>' : ""}<button class="btn" id="infoX">✕</button></div>`;
   if(force || el.dataset.h !== html){
     el.dataset.h = html; el.innerHTML = html;
     const pr = document.getElementById("infoPrio"); if(pr) pr.onclick = () => { b.prio = !b.prio; S.dirty = true; renderInfo(true); toast(b.prio ? "Baustelle priorisiert." : "Priorität aufgehoben."); };
@@ -2750,6 +2796,7 @@ function renderInfo(force){
     { const ro = document.getElementById("rtOpen"); if(ro) ro.onclick = () => openRoutes(rrr.id); }
     rt("rtDel", () => routeDissolve(rrr)); rt("rtDirect", () => { rrr.direct = !rrr.direct; });
     el.querySelectorAll("[data-rt]").forEach(e => e.onclick = () => { const r = routeOf(+e.dataset.rt); if(r){ r.stops.push(b.id); syncRoutes(); S.dirty = true; saveGame(); toast("Zu «" + routeName(r) + "» hinzugefügt."); renderInfo(true); } });
+    { const fe = document.getElementById("infoFeast"); if(fe) fe.onclick = () => { startFeast(); saveGame(); renderInfo(true); }; }
     const up = document.getElementById("infoUp"); if(up) up.onclick = () => { upgradeBuilding(b); renderInfo(true); };
     const nm = document.getElementById("infoName"); if(nm) nm.onchange = () => { b.name = nm.value.trim().slice(0, 24); saveGame(); renderInfo(true); };
     const mv = document.getElementById("infoMove");
@@ -2865,7 +2912,7 @@ function syncCritters(){
   for(const b of S.b){
     if(!b || b.status !== "done" || !(b.def.farm || b.type === "fisher")) continue;
     if(Math.hypot(b.x-cam.tx, b.y-cam.tz) > cam.dist*1.3+16) continue;
-    want.set(b, b.type === "farm" ? [] : b.type === "sheepfarm" ? ["sheep","sheep","sheep","sheep","hen"] : b.type === "pigfarm" ? ["pig","pig","pig","hen"] : ["boat"]);
+    want.set(b, b.type === "farm" || b.type === "beehive" ? [] : b.type === "sheepfarm" ? ["sheep","sheep","sheep","sheep","hen"] : b.type === "pigfarm" ? ["pig","pig","pig","hen"] : ["boat"]);
   }
   for(let i=CRIT.length-1; i>=0; i--){ const v = CRIT[i], w = want.get(v.b); if(!w || v.idx >= w.length || S.b[v.b.id] !== v.b){ crittersGroup.remove(v.g); CRIT.splice(i, 1); } }
   for(const [b, kinds] of want) kinds.forEach((k, idx0) => {
@@ -2979,7 +3026,7 @@ function showStats(){
 }
 setInterval(() => { if(statsOpen) renderStats(); }, 2000);
 /* ---------- Handelspartner: fremde Händlerschiffe ---------- */
-const TRADE_VALUE = {holz:1, stein:1.5, brett:2, fisch:1, korn:1, mehl:1.5, brot:2, bier:2.5, erz:2.5, kohle:2, eisen:4, wolle:1.5, stoff:3, fleisch:2, gold:5};
+const TRADE_VALUE = {holz:1, stein:1.5, brett:2, fisch:1, korn:1, mehl:1.5, brot:2, bier:2.5, erz:2.5, kohle:2, eisen:4, wolle:1.5, stoff:3, fleisch:2, gold:5, honig:2, met:3.5};
 const TRADE_STAY = 150;
 function traderShip(){
   const g = makeShip(), tint = {};
@@ -3778,6 +3825,7 @@ document.getElementById("noBtn").onclick = () => { hideConfirm(); moveGhost(null
 document.getElementById("menuBtn").onclick = showMenu;
 document.getElementById("stockBtn").onclick = showStock;
 document.getElementById("routeBtn").onclick = showRoutes;
+document.getElementById("feastBtn").onclick = () => selectBuilding(S.b[0]);
 document.getElementById("statBtn").onclick = showStats;
 let flowOn = false, flowMesh = null, flowT = 0;
 function refreshFlow(){
@@ -3897,7 +3945,7 @@ function stepParticles(dt){
   pGeo.setDrawRange(0, P.n);
   for(const a of ["position","aSize","aAlpha","aColor"]) pGeo.attributes[a].needsUpdate = true;
 }
-const SMOKE = {hut:[0.6,1.5,0.5], hall:[1.2,1.7,0.5], hq:[1.5,2.1,1.5], bakery:[1.5,1.5,0.7], smithy:[2.0,1.8,0.8], charcoal:[1.0,1.0,1.0], brewery:[1.5,1.4,0.7]};
+const SMOKE = {hut:[0.6,1.5,0.5], hall:[1.2,1.7,0.5], hq:[1.5,2.1,1.5], bakery:[1.5,1.5,0.7], smithy:[2.0,1.8,0.8], charcoal:[1.0,1.0,1.0], brewery:[1.5,1.4,0.7], meadery:[1.3,1.4,0.7]};
 function emitFx(dt){
   const near = (x, z) => Math.hypot(x-cam.tx, z-cam.tz) < cam.dist*1.3+14;
   const wind = 0.35;
@@ -3939,7 +3987,7 @@ function stepGulls(dt, tt){
   }
 }
 /* Nachtlichter an Gebäuden */
-const GLOWSET = new Set(["hut","hall","hq","smithy","brewery","bakery","harbor","tower","thing","odin"]);
+const GLOWSET = new Set(["hut","hall","hq","smithy","brewery","meadery","bakery","harbor","tower","thing","odin"]);
 let glowTex = null;
 function glowSprite(){
   if(!glowTex){ const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), gr = x.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,"rgba(255,200,110,1)"); gr.addColorStop(0.35,"rgba(255,150,60,0.45)"); gr.addColorStop(1,"rgba(255,120,40,0)"); x.fillStyle = gr; x.fillRect(0,0,64,64); glowTex = new THREE.CanvasTexture(c); }
