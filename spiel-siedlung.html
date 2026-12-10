@@ -1742,6 +1742,20 @@ function dispatchDepot(dp){
 }
 /* Statusanzeige: warum arbeitet ein Gebäude nicht? */
 const OUTLIM = (b) => b.type === "woodcutter" ? 4 : OUTCAP;
+/* Warum kommt die fehlende Ware nicht an? (Lager leer, Reserve für Baustellen oder keine freien Träger) */
+function waitReason(b, goods){
+  const dp = S.b[b.dep]; if(!dp) return "";
+  const free = S.carriers.filter(c => c.home === dp.id && !c.job).length, out = [];
+  for(const g of goods){
+    if(b.transit[g] > 0){ out.push(GN[g] + " ist unterwegs"); continue; }
+    const have = dp.stock[g]-dp.res[g];
+    let sn = 0; for(const o of S.b) if(o && o.status === "site" && !o.expedition && o.dep === b.dep) sn += Math.max(0, (o.need[g]||0)-o.got[g]-o.transit[g]);
+    if(have <= 0) out.push("kein " + GN[g] + " im Lager");
+    else if((KEEP[g] !== undefined || cfgOf(dp, g).min != null) && have <= keepOf(dp, g)+sn) out.push(GN[g] + ": " + have + " im Lager, aber Baustellen brauchen " + sn + (keepOf(dp, g) ? " und Min. " + keepOf(dp, g) : "") + " (Reserve)");
+    else if(!free) out.push("alle Träger sind unterwegs");
+  }
+  const u = [...new Set(out)]; return u.length ? " (" + u.join("; ") + ")" : "";
+}
 function statusOf(b){
   if(!b || b === S.b[0]) return null;
   const D = b.def;
@@ -1762,7 +1776,7 @@ function statusOf(b){
     if(S.ships.length >= maxShips()) return {ic:"⚓", t:"Flotte voll (" + maxShips() + " Schiffe)."};
     if(b.build > 0) return null;
     const miss = []; if(b.inb.holz < 3) miss.push("Holz"); if(b.inb.brett < 6) miss.push("Bretter"); if(b.inb.stoff < 2) miss.push("Stoff (Webstube)");
-    return miss.length ? {ic:"⏳", t:"Wartet auf " + miss.join(" und ") + "."} : null;
+    return miss.length ? {ic:"⏳", t:"Wartet auf " + miss.join(" und ") + "." + waitReason(b, [b.inb.holz < 3 && "holz", b.inb.brett < 6 && "brett", b.inb.stoff < 2 && "stoff"].filter(Boolean))} : null;
   }
   const cx = b.x+b.w/2, cy = b.y+b.h/2;
   if(D.out && b.outb[D.out] >= OUTLIM(b)) return {ic:"📦", t:"Lager voll: " + GN[D.out] + " wird nicht abgeholt (Strasse prüfen, Ziel voll?)."};
@@ -1780,7 +1794,7 @@ function statusOf(b){
   }
   if(D.use){
     const miss = Object.keys(D.use).filter(g => b.inb[g] < D.use[g]);
-    if(miss.length) return {ic:"⏳", t:"Wartet auf " + miss.map(g => GN[g]).join(" und ") + "."};
+    if(miss.length) return {ic:"⏳", t:"Wartet auf " + miss.map(g => GN[g]).join(" und ") + "." + waitReason(b, miss)};
   }
   return null;
 }
