@@ -820,12 +820,12 @@ function checkPlace(type, x, y, rot){
     const i = idx(cx,cy);
     if(!S.seen[i]) return {ok:false, why:"Dieses Gebiet ist noch unerforscht."};
     if(S.water[i]) return {ok:false, why:"Hier ist es zu nass."};
-    if(S.treeAt[i]>=0 || S.rockAt[i]>=0 || S.bAt[i]>=0 || S.road[i] || S.caveAt[i]>=0 || S.wall[i]) return {ok:false, why:"Hier steht etwas im Weg."};
+    if(S.rockAt[i]>=0 || S.bAt[i]>=0 || S.road[i] || S.caveAt[i]>=0 || S.wall[i]) return {ok:false, why:"Hier steht etwas im Weg."};
   }
   if(mx-mn > TERR_MAX) return {ok:false, why:"Hier ist es zu steil, selbst für eine Terrasse."};
   const terr = terraceCost(mx-mn);
   const di = idx(dx,dy);
-  if(S.water[di] || S.treeAt[di]>=0 || S.rockAt[di]>=0 || S.bAt[di]>=0 || S.wall[di] === 1) return {ok:false, why:"Vor dem Eingang ist kein Platz für eine Strasse."};
+  if(S.water[di] || S.rockAt[di]>=0 || S.bAt[di]>=0 || S.wall[di] === 1) return {ok:false, why:"Vor dem Eingang ist kein Platz für eine Strasse."};
   if(type === "fisher" && !nearWater(x, y, bw, bh, T.r)) return {ok:false, why:"Die Fischerhütte braucht Wasser in der Nähe."};
   const L = islandAt(x,y);
   let sea = -1;
@@ -877,6 +877,8 @@ function placeBuilding(type, x, y, opt){
   { let mn = 1e9, mx = -1e9; for(let vy=y; vy<=y+bh; vy++) for(let vx=x; vx<=x+bw; vx++){ const h = vH(vx,vy); mn = Math.min(mn,h); mx = Math.max(mx,h); }
     b.terr = (type === "harbor" || opt.free) ? 0 : terraceCost(mx-mn); if(b.terr) b.need.stein += b.terr; }
   b.y0 = flatten(x, y, bw, bh);
+  for(let cy=y; cy<y+bh; cy++) for(let cx=x; cx<x+bw; cx++) clearTree(idx(cx,cy));
+  { const dd = doorXY(x, y, bw, bh, rot); if(inb(dd[0], dd[1])) clearTree(idx(dd[0], dd[1])); }
   S.b.push(b);
   for(let cy=y; cy<y+bh; cy++) for(let cx=x; cx<x+bw; cx++) S.bAt[idx(cx,cy)] = id;
   const di = doorOf(b); if(!S.road[di]) S.road[di] = 1;
@@ -943,10 +945,11 @@ function removeBuilding(b, refund){
 }
 
 /* ---------- Strassen ---------- */
-function canRoad(i){ return S.wall[i] !== 1 && (!S.water[i] || S.ford[i] >= 1) && S.treeAt[i] < 0 && S.rockAt[i] < 0 && S.bAt[i] < 0; }
+function clearTree(i){ if(S.treeAt[i] >= 0){ S.trees[S.treeAt[i]] = null; S.treeAt[i] = -1; S.treesDirty = true; } }
+function canRoad(i){ return S.wall[i] !== 1 && (!S.water[i] || S.ford[i] >= 1) && S.rockAt[i] < 0 && S.bAt[i] < 0; }
 function setRoad(x, y, on){
   if(!inb(x,y)) return false; const i = idx(x,y);
-  if(on){ if(S.road[i] || !canRoad(i) || !S.seen[i]) return false; S.road[i] = 1; reveal(x+0.5, y+0.5, 5); }
+  if(on){ if(S.road[i] || !canRoad(i) || !S.seen[i]) return false; clearTree(i); S.road[i] = 1; reveal(x+0.5, y+0.5, 5); }
   else { if(!S.road[i]) return false; S.road[i] = 0; }
   S.dirty = true; return true;
 }
@@ -968,13 +971,13 @@ function wallWhy(x, y){
   if(!S.seen[i]) return "Dieses Gebiet ist noch unerforscht.";
   if(S.water[i]) return "Im Wasser kann keine Palisade stehen.";
   if(S.wall[i]) return "Hier steht schon eine Palisade.";
-  if(S.treeAt[i] >= 0 || S.rockAt[i] >= 0 || S.bAt[i] >= 0 || S.road[i] || S.caveAt[i] >= 0) return "Hier steht etwas im Weg (für Strassen: Tor setzen).";
+  if(S.rockAt[i] >= 0 || S.bAt[i] >= 0 || S.road[i] || S.caveAt[i] >= 0) return "Hier steht etwas im Weg (für Strassen: Tor setzen).";
   return "";
 }
 function setWall(x, y){
   if(wallWhy(x, y)) return false;
   if(!canPay(WALL_COST)){ toast("Im Langhaus fehlt Holz für die Palisade."); return false; }
-  pay(WALL_COST); S.wall[idx(x,y)] = 1; S.dirty = true; return true;
+  pay(WALL_COST); clearTree(idx(x,y)); S.wall[idx(x,y)] = 1; S.dirty = true; return true;
 }
 function setGate(x, y){
   if(!inb(x,y)) return false; const i = idx(x,y);
@@ -1239,15 +1242,16 @@ function dispatchDepot(dp){
     else if(!S.carriers.some(c => c.home === dp.id && !c.job)) return;
   }
   for(const p of prods){
-    if(p === dp || made >= 6) continue;
+    if(p === dp) continue;
     const g = p.def.out;
-    while(sup(p, g) > 0 && made < 6){ if(!createJob(p, dp, g, dp)) return; made++; }
+    while(sup(p, g) > 0){ if(!createJob(p, dp, g, dp)) break; made++; }
+    if(!S.carriers.some(c => c.home === dp.id && !c.job)) break;
   }
   /* Marktplatz: Überschuss ins Hauptlager schicken */
   if(root && root.isDepot){
     for(const g of GOODS){
       let n = Math.min(2, dp.stock[g]-dp.res[g]-want[g]-4);
-      while(n-- > 0){ if(!createJob(dp, root, g, dp)) return; }
+      while(n-- > 0){ if(!createJob(dp, root, g, dp)) break; }
     }
   }
 }
@@ -1512,7 +1516,7 @@ function produce(b, dt){
     for(let k=0; k<10 && !ok; k++){
       const x = Math.round(cx + (Math.random()*2-1)*D.r), y = Math.round(cy + (Math.random()*2-1)*D.r);
       if(!inb(x,y)) continue; const i = idx(x,y);
-      if(!canRoad(i) || S.road[i]) continue;
+      if(!canRoad(i) || S.road[i] || S.treeAt[i] >= 0) continue;
       if(cellH(x,y) < 0.4 || S.trees.length > TREECAP-400) continue;
       const near = D4.some(([dx,dy]) => inb(x+dx,y+dy) && S.road[idx(x+dx,y+dy)]);
       if(near) continue;
@@ -1733,7 +1737,7 @@ function setGhostTool(){
     fp.rotation.x = -Math.PI/2; fp.position.set(w/2, 0.06, h/2); fp.renderOrder = 5; g.add(fp);
     const door = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({color:0xffd34a, transparent:true, opacity:0.75, depthWrite:false}));
     door.rotation.x = -Math.PI/2; door.position.set(dx+0.5, 0.07, dy+0.5); door.renderOrder = 6; g.add(door);
-    const vr = T.view || T.fxr;
+    const vr = T.view || T.fxr || T.r;
     if(vr){ const ring = new THREE.Mesh(new THREE.RingGeometry(vr-0.2, vr, 64), new THREE.MeshBasicMaterial({color:0xffe08a, transparent:true, opacity:0.6, depthWrite:false, depthTest:false, side:THREE.DoubleSide})); ring.rotation.x = -Math.PI/2; ring.position.set(w/2, 0.12, h/2); ring.renderOrder = 4; g.add(ring); }
     g.userData = {fp, door}; g.visible = false;
     ghost = g; overlayGroup.add(g);
@@ -1821,7 +1825,11 @@ function updateHud(){
   const m = Math.floor(S.t/60), s = Math.floor(S.t%60); f("rTime", m + ":" + String(s).padStart(2, "0"));
   if(selected && S.b[selected.id] === selected) renderInfo(); else if(selected) selectBuilding(null);
 }
+let selRing = null;
 function selectBuilding(b){
+  if(selRing){ overlayGroup.remove(selRing); selRing.geometry.dispose(); selRing = null; }
+  const rr = b && b.status === "done" ? (b.def.view || b.def.fxr || b.def.r) : 0;
+  if(rr){ selRing = new THREE.Mesh(new THREE.RingGeometry(rr-0.2, rr, 64), new THREE.MeshBasicMaterial({color:0xffe08a, transparent:true, opacity:0.6, depthWrite:false, depthTest:false, side:THREE.DoubleSide})); selRing.rotation.x = -Math.PI/2; selRing.position.set(b.x+b.w/2, groundH(b.x+b.w/2, b.y+b.h/2)+0.12, b.y+b.h/2); selRing.renderOrder = 4; overlayGroup.add(selRing); }
   selected = b; const el = document.getElementById("info");
   if(!b){ el.hidden = true; return; }
   el.hidden = false; renderInfo(true);
