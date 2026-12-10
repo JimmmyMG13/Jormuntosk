@@ -1684,13 +1684,17 @@ function dispatchDepot(dp){
   const siteNeed = emptyG();
   for(const d of dem) if(d.b.status === "site") siteNeed[d.g]++;
   /* Baustellen zuerst, danach gerecht verteilt: wer am wenigsten hat, bekommt zuerst (Mühle und Brauerei teilen sich das Korn) */
+  { const cnt = new Map(); for(const d of dem){ const k = d.b.id; d.u = cnt.get(k) || 0; cnt.set(k, d.u+1); } }
   dem.sort((a, b) => {
     const sa = a.b.status === "site", sb = b.b.status === "site";
     if(sa !== sb) return sa ? -1 : 1;
     if(sa && !!a.b.prio !== !!b.b.prio) return a.b.prio ? -1 : 1;
     const pa = prioOf(dp, a.g), pb = prioOf(dp, b.g); if(pa !== pb) return pb-pa;
-    if(!sa && a.lv !== b.lv) return a.lv - b.lv;
-    return sa ? 0 : (a.b.lastIn || 0) - (b.b.lastIn || 0);   /* bei Gleichstand: wer am längsten nichts bekam */
+    if(sa) return 0;
+    /* automatische Produktions-Prioliste: angefangene Charge zuerst, dann reihum je eine Lieferung pro Betrieb, wer am längsten nichts bekam zuerst */
+    const fa = a.lv === -1, fb = b.lv === -1; if(fa !== fb) return fa ? -1 : 1;
+    if(a.u !== b.u) return a.u - b.u;
+    return ((a.b.lastIn || 0) - (b.b.lastIn || 0)) || (a.lv - b.lv);
   });
   let made = 0;
   const isPrio = (d) => d.b.status === "site" && d.b.prio;
@@ -2434,6 +2438,7 @@ function renderInfo(force){
     for(const g of GOODS) if(b.stock[g] > 0 || b === S.b[0]) li.push(GI[g] + " " + GN[g] + ": " + b.stock[g]);
   } else {
     if(b.def.inn) for(const g in b.def.inn) li.push("Vorrat " + GN[g] + ": " + b.inb[g] + " / " + b.def.inn[g]);
+    if(b.def.inn && !b.isDepot) li.push(b.lastIn === undefined ? "Noch nie beliefert." : "Zuletzt beliefert: vor " + Math.max(0, Math.round(S.t - b.lastIn)) + " s.");
     if(b.def.out) li.push("Lager " + GN[b.def.out] + ": " + b.outb[b.def.out] + " / " + (b.type === "woodcutter" ? 4 : OUTCAP));
     if(b.type === "hut") if(b.fed) li.push("Die Bewohner sind satt.");
     if(b.type === "hall" && b.fed) li.push("Die Halle ist versorgt.");
