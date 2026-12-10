@@ -2398,7 +2398,7 @@ function syncCritters(){
   for(const b of S.b){
     if(!b || b.status !== "done" || !(b.def.farm || b.type === "fisher")) continue;
     if(Math.hypot(b.x-cam.tx, b.y-cam.tz) > cam.dist*1.3+16) continue;
-    want.set(b, b.type === "farm" ? ["hen","hen","hen","sheep","sheep"] : b.type === "sheepfarm" ? ["sheep","sheep","sheep","sheep","hen"] : b.type === "pigfarm" ? ["pig","pig","pig","hen"] : ["boat"]);
+    want.set(b, b.type === "farm" ? [] : b.type === "sheepfarm" ? ["sheep","sheep","sheep","sheep","hen"] : b.type === "pigfarm" ? ["pig","pig","pig","hen"] : ["boat"]);
   }
   for(let i=CRIT.length-1; i>=0; i--){ const v = CRIT[i], w = want.get(v.b); if(!w || v.idx >= w.length || S.b[v.b.id] !== v.b){ crittersGroup.remove(v.g); CRIT.splice(i, 1); } }
   for(const [b, kinds] of want) kinds.forEach((k, idx0) => {
