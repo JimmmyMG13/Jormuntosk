@@ -711,6 +711,13 @@ function worker(g, x, z, kind, tun){
   if(kind === "rod"){ stick.scale.y = 2.2; stick.position.y = 0.3; }
   w.userData.worker = {pv, kind, ph:Math.random()*6.28}; w.scale.setScalar(1.15); g.add(w); return w;
 }
+const flameMat = new THREE.MeshBasicMaterial({color:0xffa52e});
+function brazier(g, x, y, z, sc){
+  sc = sc || 1;
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.1*sc,0.06*sc,0.1*sc,7), mat(C.iron)); bowl.position.set(x, y+0.05*sc, z); g.add(bowl);
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02*sc,0.03*sc,0.25*sc,5), mat(C.dark)); leg.position.set(x, y-0.1*sc, z); g.add(leg);
+  const f = new THREE.Mesh(new THREE.ConeGeometry(0.075*sc,0.22*sc,6), flameMat); f.position.set(x, y+0.2*sc, z); f.userData.flame = true; f.userData.noShadow = true; g.add(f);
+}
 function makeModel(type){
   const g = new THREE.Group(), T = TYPES[type];
   if(type === "hq"){
@@ -767,16 +774,27 @@ function makeModel(type){
     for(const [x,y] of [[0.55,0.04],[-0.55,-0.12],[0.04,0.5],[-0.12,-0.55]]) bx(sails, 0.45,0.3,0.02, C.cloth, x-0.22,y-0.15,0.03);
     bx(g, 0.3,0.5,0.06, C.dark, 1,0,1.42);
     for(const x of [1.7,1.95]) bx(g, 0.2,0.25,0.2, 0xd8d2bd, x,0,1.55);
+    cyl(g, 0.58,0.58,0.12, C.stone, 1,0,0.95); cyl(g, 0.5,0.5,0.05, C.dark, 1,0.62,0.95); cyl(g, 0.44,0.44,0.04, C.dark, 1,1.02,0.95);
+    for(const sd of [-1,1]){ const w = bx(g, 0.12,0.2,0.04, 0x2a2018, 1+sd*0.3,0.72,1.26); w.rotation.y = sd*0.7; }
+    bx(g, 0.04,0.35,0.04, C.dark, 1,1.7,0.95); bx(g, 0.26,0.14,0.02, C.red, 1.14,1.88,0.95);
+    for(let r=0;r<5;r++) bx(g, 0.22,0.03,0.04, C.wood, 1.62,0.08+r*0.17,0.7); bx(g, 0.04,0.9,0.04, C.wood, 1.52,0,0.7); bx(g, 0.04,0.9,0.04, C.wood, 1.72,0,0.7);
   } else if(type === "bakery"){
     bx(g, 1.3,0.6,1.1, 0xb99668, 1,0,0.95); gable(g, 1.3,1.1,0.55, C.roof, 1,0.6,0.95);
     bx(g, 0.22,0.55,0.22, C.stone, 1.55,0.85,0.7);
     const oven = new THREE.Mesh(new THREE.SphereGeometry(0.3,8,6,0,Math.PI*2,0,Math.PI/2), mat(C.stone)); oven.position.set(0.3,0,1.6); g.add(oven);
     bx(g, 0.55,0.22,0.3, C.wood, 1.5,0,1.65);
     for(const x of [1.3,1.5,1.7]) bx(g, 0.14,0.1,0.1, 0xd9a85a, x,0.22,1.65);
+    foundation(g, 1.3,1.1, 1,0.95, 0.1); cornerPosts(g, 1.3,1.1, 0.62, 1,0.95); shingles(g, 1.3,1.1,0.55, 0.6, 1,0.95, 4, 0x7a5a38);
+    win(g, 0.6,0.34,1.51); bx(g, 0.28,0.46,0.05, C.dark, 1.25,0,1.51); bx(g, 0.34,0.14,0.03, 0xd9a85a, 0.95,0.58,1.55);
+    cyl(g, 0.14,0.14,0.05, 0xd9a85a, 0.3,0.5,1.6); fence(g, 0.1,2.1, 1.9,2.1, 5, 0.28);
   } else if(type === "brewery"){
     bx(g, 1.2,0.62,1.0, 0x8a6a42, 0.75,0,0.7); gable(g, 1.2,1.0,0.55, C.roof, 0.75,0.62,0.7);
     for(const [x,z] of [[1.55,0.4],[1.8,0.7],[1.55,1.0],[0.4,1.6],[0.8,1.6]]){ cyl(g, 0.17,0.17,0.34, 0x7d5a35, x,0,z); cyl(g, 0.175,0.175,0.04, C.iron, x,0.1,z); }
     cyl(g, 0.26,0.2,0.4, 0xb87333, 1.6,0,1.55); bx(g, 0.05,0.35,0.05, 0xb87333, 1.6,0.4,1.55);
+    foundation(g, 1.2,1.0, 0.75,0.7, 0.1); cornerPosts(g, 1.2,1.0, 0.64, 0.75,0.7); shingles(g, 1.2,1.0,0.55, 0.62, 0.75,0.7, 4, 0x7a5a38);
+    win(g, 0.4,0.36,1.21); bx(g, 0.28,0.46,0.05, C.dark, 1.05,0,1.21); bx(g, 0.22,0.5,0.22, C.stone, 1.05,0.95,0.4);
+    cyl(g, 0.17,0.17,0.34, 0x7d5a35, 1.55,0.34,0.55); cyl(g, 0.17,0.17,0.34, 0x7d5a35, 1.55,0,0.9);
+    for(const z of [1.8,2.05]){ bx(g, 0.04,0.6,0.04, C.dark, 2.15,0,z); const c = new THREE.Mesh(new THREE.ConeGeometry(0.1,0.3,5), mat(0x5f9a3f)); c.position.set(2.15,0.62,z); g.add(c); }
   } else if(type === "tower"){
     for(const [x,z] of [[0.35,0.35],[1.65,0.35],[0.35,1.65],[1.65,1.65]]) bx(g, 0.14,2.3,0.14, C.dark, x,0,z);
     bx(g, 1.7,0.35,1.7, C.stoneL, 1,0,1);
@@ -785,17 +803,26 @@ function makeModel(type){
     for(const [x,z] of [[0.3,0.3],[1.7,0.3],[0.3,1.7],[1.7,1.7]]) bx(g, 0.07,0.95,0.07, C.dark, x,2.1,z);
     bx(g, 0.05,0.5,0.05, C.dark, 1,3.3,1); bx(g, 0.5,0.3,0.03, C.red, 1.28,3.45,1);
     bx(g, 0.1,1.9,0.5, C.plank, 1,0.35,1).rotation.set(0,0,0);
+    for(const [x,z] of [[0.6,0.12],[1.4,0.12],[0.6,1.88],[1.4,1.88]]){ const d = new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.03,8), mat(x < 1 ? C.red : 0xd8b878)); d.rotation.x = Math.PI/2; d.position.set(x, 2.3, z); g.add(d); }
+    brazier(g, 0.3,1.98,0.3, 0.8);
+    for(let i=0;i<6;i++) bx(g, 0.36,0.03,0.05, C.wood, 1.0,0.4+i*0.28,0.28);
   } else if(type === "thing"){
     bx(g, 2.6,0.08,2.6, 0x9a8f6e, 1.5,0,1.5);
     for(let k=0;k<8;k++){ const a = k/8*Math.PI*2, x = 1.5+Math.cos(a)*1.15, z = 1.5+Math.sin(a)*1.15, h = 0.8+((k*37)%5)*0.12; const st = bx(g, 0.3,h,0.2, k%2 ? C.stone : C.stoneL, x,0,z); st.rotation.y = -a; }
     bx(g, 0.9,0.35,0.6, C.stoneL, 1.5,0,1.5); bx(g, 0.4,0.5,0.35, C.stone, 1.5,0.35,1.5);
     for(const x of [1.0,2.0]) bx(g, 0.06,1.2,0.06, C.dark, x,0,2.5), bx(g, 0.3,0.2,0.02, C.red, x+0.17,0.95,2.5);
+    for(let k=0;k<8;k++){ const a = k/8*Math.PI*2, x = 1.5+Math.cos(a)*1.15, z = 1.5+Math.sin(a)*1.15; const r = bx(g, 0.07,0.22,0.03, 0x1b1712, x+Math.cos(a)*0.0,0.38,z+Math.sin(a)*0.11); r.rotation.y = -a; }
+    for(const [x,z] of [[0.95,1.15],[2.05,1.15],[0.95,1.85],[2.05,1.85]]) bx(g, 0.3,0.14,0.2, C.stoneL, x,0.08,z);
+    brazier(g, 0.45,0.55,0.45, 1.2); brazier(g, 2.55,0.55,2.55, 1.2);
   } else if(type === "thor"){
     bx(g, 1.6,0.25,1.6, C.stone, 1,0,1); bx(g, 1.2,0.2,1.2, C.stoneL, 1,0.25,1);
     bx(g, 0.14,1.3,0.14, C.wood, 1,0.45,1);
     bx(g, 0.7,0.4,0.35, C.iron, 1,1.55,1);
     for(const x of [0.3,1.7]) for(const z of [0.3,1.7]){ bx(g, 0.2,0.55,0.2, C.stone, x,0,z); }
     bx(g, 0.5,0.03,0.5, 0xf2c14e, 1,0.45,1.6).rotation.set(0,0,0);
+    for(const [x,z] of [[0.3,0.3],[1.7,1.7]]) brazier(g, x,0.7,z, 1.1);
+    for(const [dx,dy,rz] of [[-0.06,0.1,0.5],[0.04,0.0,-0.5],[-0.04,-0.1,0.5]]) bx(g, 0.05,0.16,0.02, 0xf2c14e, 1+dx,0.3+dy+0.1,1.62).rotation.z = rz;
+    bx(g, 0.5,0.1,0.2, C.iron, 1,0.7,1.1).rotation.y = 0.3;
   } else if(type === "odin"){
     bx(g, 1.6,0.22,1.6, C.stone, 1,0,1);
     bx(g, 0.18,2.4,0.18, 0x5a3e24, 1,0.22,1);
@@ -803,12 +830,19 @@ function makeModel(type){
     for(const x of [0.45,1.55]){ bx(g, 0.22,0.14,0.34, 0x16161c, x,2.02,1); bx(g, 0.12,0.12,0.12, 0x16161c, x+(x<1?-0.09:0.09),2.12,1.1); }
     for(const [x,z] of [[0.35,0.35],[1.65,0.35],[0.35,1.65],[1.65,1.65]]) bx(g, 0.16,0.4,0.16, C.stoneL, x,0.22,z);
     bx(g, 0.1,0.1,0.01, 0xf2c14e, 1.1,1.1,1.1);
+    cyl(g, 1.05,1.05,0.04, C.stoneL, 1,0,1);
+    for(const [x,z] of [[0.35,0.35],[1.65,0.35],[0.35,1.65],[1.65,1.65]]) brazier(g, x,0.75,z, 1.0);
+    bx(g, 0.03,1.3,0.03, 0x5a3e24, 1.55,0.22,1.55); bx(g, 0.07,0.16,0.02, C.iron, 1.55,1.55,1.55);
   } else if(type === "market"){
     bx(g, 2.8,0.12,1.7, C.plank, 1.5,0,1.0);
     for(const [x,z] of [[0.3,0.35],[2.7,0.35],[0.3,1.65],[2.7,1.65]]) bx(g, 0.1,1.0,0.1, C.dark, x,0.12,z);
     for(let i=0;i<7;i++) bx(g, 0.4,0.06,1.9, i%2 ? C.cloth : C.red, 0.3+i*0.4,1.1+(i%2)*0.01,1.0).rotation.set(0.0,0,0);
     for(const [x,z,c] of [[0.8,1.5,0x7d5a35],[1.3,1.6,0xd9b84a],[2.1,1.5,0x6fa7c4],[2.5,1.2,0xc98a3c]]) bx(g, 0.34,0.26,0.3, c, x,0.12,z);
     cyl(g, 0.17,0.17,0.34, 0x7d5a35, 1.9,0.12,0.6); bx(g, 0.05,0.9,0.05, C.dark, 1.5,0.12,0.45);
+    for(const [x,z] of [[0.3,0.35],[2.7,0.35]]){ bx(g, 0.3,0.18,0.02, C.red, x+0.17,1.15,z); }
+    bx(g, 0.9,0.08,0.3, C.wood, 1.5,0.12,0.4); bx(g, 0.5,0.22,0.3, 0xd9b84a, 1.2,0.2,0.4); bx(g, 0.3,0.22,0.3, 0xc9552c, 1.8,0.2,0.4);
+    for(const x of [0.9,1.3,1.7]) bx(g, 0.04,0.25,0.04, C.dark, x,0.12+0.0,0.2);
+    bx(g, 0.5,0.04,0.04, C.dark, 1.5,0.95,0.3); bx(g, 0.22,0.22,0.12, 0xb08850, 2.3,0.12,0.5);
   } else if(type === "hall"){
     bx(g, 2.5,0.9,1.4, C.wood, 1.5,0,0.95); gable(g, 2.5,1.4,0.95, C.thatch, 1.5,0.9,0.95);
     bx(g, 0.5,0.65,0.06, C.dark, 1.5,0,1.67);
@@ -851,6 +885,12 @@ function makeModel(type){
     for(let i=0;i<5;i++){ const rib = bx(g, 0.06,0.4,0.55, C.plank, 1.6+i*0.28,0.1,1.0); rib.rotation.x = 0; }
     bx(g, 0.1,1.3,0.1, C.dark, 1.2,0,1.75); bx(g, 0.9,0.08,0.08, C.dark, 1.6,1.25,1.75);
     logs(g, 0.5,0,1.7, 3);
+    foundation(g, 1.2,1.0, 0.7,0.8, 0.12); shingles(g, 1.2,1.0,0.5, 0.7, 0.7,0.8, 4, 0x7a5a38); win(g, 0.4,0.4,1.31);
+    for(const sd of [-1,1]) bx(g, 1.2,0.1,0.04, C.plank, 2.2,0.22,1.0+sd*0.28);
+    for(const x of [1.7,2.7]) for(const sd of [-1,1]) bx(g, 0.06,0.8,0.06, C.dark, x,0,1.0+sd*0.55);
+    bx(g, 1.2,0.05,0.05, C.wood, 2.2,0.8,0.45); bx(g, 1.2,0.05,0.05, C.wood, 2.2,0.8,1.55);
+    bx(g, 0.07,1.3,0.07, C.dark, 0.2,0,1.95); bx(g, 0.9,0.07,0.07, C.dark, 0.6,1.25,1.95); bx(g, 0.02,0.4,0.02, 0xc9bda0, 0.95,0.85,1.95);
+    for(let i=0;i<4;i++) bx(g, 0.5,0.05,0.14, C.plank, 1.3,0.05*i,2.15);
   } else if(type === "harbor"){
     bx(g, 1.7,0.6,1.0, C.plank, 0.95,0,0.75); gable(g, 1.7,1.0,0.5, C.roof, 0.95,0.6,0.75);
     bx(g, 0.35,0.3,0.35, 0xb08850, 2.2,0,0.55); bx(g, 0.3,0.25,0.3, 0xc09a60, 2.25,0.3,0.6); bx(g, 0.3,0.3,0.3, 0xa07c48, 2.15,0,1.05);
@@ -1072,7 +1112,7 @@ function setBuildingLook(b){
     if(b.prog > 0){ b.model = orient(makeModel(b.type), b.def, b.rot); b.model.scale.y = 0.15+0.85*b.prog; b.vis.add(b.model); }
   } else { b.model = orient(makeModel(b.type), b.def, b.rot); b.vis.add(b.model); if(TYPES[b.type].coast) addJetty(b); }
   if(GFX === "high") b.vis.traverse(o => { if(o.isMesh && !o.userData.noShadow){ o.castShadow = true; o.receiveShadow = true; } });
-  b.sails = null; b.blade = null; b.workers = []; if(b.model) b.model.traverse(o => { if(o.userData.sails) b.sails = o; if(o.userData.blade) b.blade = o; if(o.userData.worker) b.workers.push(o); });
+  b.sails = null; b.blade = null; b.workers = []; b.flames = []; if(b.model) b.model.traverse(o => { if(o.userData.sails) b.sails = o; if(o.userData.blade) b.blade = o; if(o.userData.worker) b.workers.push(o); if(o.userData.flame) b.flames.push(o); });
   if(b.status !== "done") for(const w of b.workers) w.visible = false;
   addLevelMarks(b);
 }
@@ -2135,8 +2175,10 @@ function renderInfo(force){
 }
 function updateWorkers(tt){
   for(const b of S.b){
-    if(!b || !b.workers || !b.workers.length || b.status !== "done") continue;
+    if(!b || b.status !== "done" || !((b.workers && b.workers.length) || (b.flames && b.flames.length))) continue;
     if(Math.hypot(b.x-cam.tx, b.y-cam.tz) > cam.dist*1.4+18) continue;
+    if(b.flames) for(const f of b.flames){ f.scale.set(0.8+Math.sin(tt*11+f.id)*0.15, 0.85+Math.sin(tt*7.3+f.id*2)*0.3, 0.8+Math.cos(tt*9+f.id)*0.15); }
+    if(!b.workers) continue;
     const on = !b.st;
     for(const w of b.workers){
       const u = w.userData.worker, K = WORK_KIND[u.kind];
