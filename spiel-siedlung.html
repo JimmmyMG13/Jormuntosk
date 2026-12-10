@@ -145,7 +145,7 @@ body.statdock.stockdock #info{right:854px}
     <span title="Flotte verwalten" id="fleetBtn" style="cursor:pointer">⛵ <b id="rShips">0</b></span>
     <span title="Händler im Hafen" id="tradeBtn" style="cursor:pointer;display:none">🏴 <b id="rTrade">0</b></span>
     <span title="Lieferrouten verwalten" id="routeBtn" style="cursor:pointer">🚚 <b id="rRoutes">0</b></span>
-    <span title="Plünderer!" id="raidHud" style="display:none">🏴 <b id="rRaid"></b></span>
+    <span title="Zum Kampf springen" id="raidHud" style="display:none;cursor:pointer">🏴 <b id="rRaid"></b></span>
     <span title="Krieger" id="warHud" style="display:none">🛡️ <b id="rWar"></b></span>
     <span title="Gelage" id="feastBtn" style="cursor:pointer;display:none">🍻 <b id="rFeast" style="min-width:2.6em"></b></span>
     <span title="Entdecker" id="explBtn" style="cursor:pointer">🧭</span>
@@ -186,9 +186,9 @@ body.statdock.stockdock #info{right:854px}
 const N = 200;                      // Kartenbreite in Feldern
 const D4 = [[1,0],[-1,0],[0,1],[0,-1]];
 const D8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-const GOODS = ["holz","brett","stein","fisch","korn","mehl","brot","bier","erz","kohle","eisen","wolle","stoff","fleisch","gold","honig","met","waffen"];
-const GN = {holz:"Holz", brett:"Bretter", stein:"Steine", fisch:"Fisch", korn:"Korn", mehl:"Mehl", brot:"Brot", bier:"Bier", erz:"Erz", kohle:"Holzkohle", eisen:"Eisen", wolle:"Wolle", stoff:"Stoff", fleisch:"Fleisch", gold:"Gold", honig:"Honig", met:"Met", waffen:"Waffen"};
-const GI = {holz:"🪵", brett:"📏", stein:"🪨", fisch:"🐟", korn:"🌾", mehl:"🧂", brot:"🥖", bier:"🍺", erz:"🔶", kohle:"⚫", eisen:"⚙️", wolle:"🐑", stoff:"🧵", fleisch:"🥩", gold:"🟡", honig:"🍯", met:"🏺", waffen:"⚔️"};
+const GOODS = ["holz","brett","stein","fisch","korn","mehl","brot","bier","erz","kohle","eisen","wolle","stoff","fleisch","gold","honig","met","waffen","ruestung"];
+const GN = {holz:"Holz", brett:"Bretter", stein:"Steine", fisch:"Fisch", korn:"Korn", mehl:"Mehl", brot:"Brot", bier:"Bier", erz:"Erz", kohle:"Holzkohle", eisen:"Eisen", wolle:"Wolle", stoff:"Stoff", fleisch:"Fleisch", gold:"Gold", honig:"Honig", met:"Met", waffen:"Waffen", ruestung:"Rüstung"};
+const GI = {holz:"🪵", brett:"📏", stein:"🪨", fisch:"🐟", korn:"🌾", mehl:"🧂", brot:"🥖", bier:"🍺", erz:"🔶", kohle:"⚫", eisen:"⚙️", wolle:"🐑", stoff:"🧵", fleisch:"🥩", gold:"🟡", honig:"🍯", met:"🏺", waffen:"⚔️", ruestung:"🪖"};
 const SAVE_KEY = "siedlung-save-v4", BEST_KEY = "siedlung-best-v1", HELP_KEY = "siedlung-help-v3";
 const TREECAP = 9000;
 const OUTCAP = 6, SHIPS_PER_YARD = 3, SHIP_CAP = 12, SHIP_SPEED = 3.4, BUILD_TIME = 9, CARRIER_SPEED = 2.3, SHIP_BUILD = 40;
@@ -227,7 +227,8 @@ const TYPES = {
   armory:    {name:"Waffenschmiede", icon:"⚔️", w:3, h:2, cost:{holz:2, brett:4, stein:3}, cycle:16, out:"waffen", outN:1, inn:{eisen:4, kohle:2}, use:{eisen:2, kohle:1}, desc:"Schmiedet aus Eisen und Holzkohle Waffen. Aus Waffen bildet später die Kaserne Krieger aus."},
   smithy:    {name:"Schmiede",     icon:"⚒️", w:3, h:2, cost:{holz:2, brett:4, stein:3}, cycle:14, out:"eisen", outN:1, inn:{erz:4, kohle:4}, use:{erz:1, kohle:1}, desc:"Schmilzt Erz mit Holzkohle zu Eisen."},
   shipyard:  {name:"Werft",        icon:"⛵", w:3, h:2, cost:{holz:3, brett:6, stein:2}, inn:{holz:3, brett:6, stoff:2}, coast:true, desc:"Baut Langschiffe (Holz 3, Bretter 6, Stoff 2 für das Segel). Braucht Zugang zum offenen Meer."},
-  barracks:  {name:"Kaserne", icon:"🛡️", w:3, h:2, cost:{holz:3, brett:5, stein:4}, cycle:40, barracks:true, inn:{waffen:2, brot:2, fleisch:2, bier:2}, use:{waffen:1, bier:1}, desc:"Bildet Krieger aus: je Krieger 1 Waffe, 1 Bier und 1 Brot oder Fleisch (ca. 40 s). Ausbau auf bis zu 5 Stufen: 4, 8, 12, 20, 30 Krieger. Einmal ausgebildet, brauchen sie keinen Nachschub mehr."},
+  armorer:   {name:"Rüstungsschmiede", icon:"🪖", w:3, h:2, cost:{holz:2, brett:4, stein:3}, cycle:24, out:"ruestung", outN:1, inn:{eisen:4, stoff:2}, use:{eisen:2, stoff:1}, desc:"Fertigt aus Eisen und Stoff Rüstungen. Die Kaserne bildet damit gerüstete Krieger aus: sie halten fast doppelt so viel aus."},
+  barracks:  {name:"Kaserne", icon:"🛡️", w:3, h:2, cost:{holz:3, brett:5, stein:4}, cycle:40, barracks:true, inn:{waffen:2, brot:2, fleisch:2, bier:2, ruestung:2}, use:{waffen:1, bier:1}, desc:"Bildet Krieger aus: je Krieger 1 Waffe, 1 Bier und 1 Brot oder Fleisch (ca. 40 s). Mit einer Rüstung dazu wird er gerüstet und hält fast doppelt so viel aus. Ausbau auf bis zu 5 Stufen: 4, 8, 12, 20, 30 Krieger. Einmal ausgebildet, brauchen sie keinen Nachschub mehr."},
   tower:     {name:"Wachturm",     icon:"🗼", w:2, h:2, cost:{holz:2, brett:4, stein:3}, view:20, noRoad:true, desc:"Von oben sieht man weit: deckt in einem Umkreis von 20 Feldern das Land auf (Ring)."},
   thing:     {name:"Thing-Platz",  icon:"🗿", w:3, h:3, cost:{holz:2, brett:4, stein:6}, cult:"thing", fxr:24, noRoad:true, desc:"Versammlungsplatz der Sippe. In 24 Feldern Umkreis laufen die Träger 25 % schneller und die Bewohner essen langsamer."},
   thor:      {name:"Thor-Heiligtum", icon:"🔨", w:2, h:2, cost:{holz:2, brett:3, stein:8, eisen:2, gold:2}, cult:"thor", fxr:20, noRoad:true, desc:"Thors Segen: Holzfäller, Steinbrüche, Minen, Höfe, Fischer und Förster in 20 Feldern Umkreis arbeiten 25 % schneller (mehr Ernte)."},
@@ -239,7 +240,7 @@ const TYPES = {
 const CATS = [
   {id:"holz",  icon:"🪵", name:"Holz", list:["woodcutter","forester","sawmill"]},
   {id:"food",  icon:"🌾", name:"Nahrung",      list:["fisher","farm","sheepfarm","pigfarm","beehive","mill","bakery","brewery","meadery"]},
-  {id:"craft", icon:"🧵", name:"Handwerk",     list:["weaver","smithy","armory"]},
+  {id:"craft", icon:"🧵", name:"Handwerk",     list:["weaver","smithy","armory","armorer"]},
   {id:"home",  icon:"🏡", name:"Wohnen",       list:["hut","hall"]},
   {id:"iron",  icon:"⚒️", name:"Bergbau",      list:["geologist","quarry","mine","coalmine","goldmine","charcoal"], tools:[["geo","🔍","Suchen","Geologe"]]},
   {id:"logi",  icon:"⚖️", name:"Logistik",     list:["market","explorerhut"]},
@@ -1155,6 +1156,18 @@ function makeModel(type){
     for(const x of [1.0,1.1,1.2]) bx(g, 0.03,0.9,0.03, 0x8a6a42, x,0,1.7).rotation.z = 0.12*(x-1.1)*10;
     for(const [x,c] of [[1.7,0xa5432b],[1.95,0x3b5d8c],[2.2,0xa5432b]]){ const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,0.04,10), mat(c)); sh.rotation.x = Math.PI/2; sh.position.set(x,0.25,1.62); g.add(sh); }
     brazier(g, 0.3,0.1,1.7, 0.7);
+  } else if(type === "armorer"){
+    foundation(g, 1.8,1.3, 0.95,0.85, 0.12);
+    bx(g, 1.7,0.45,1.2, C.stone, 0.95,0.12,0.85); bx(g, 1.7,0.3,1.2, 0x5a6672, 0.95,0.57,0.85);
+    for(const x of [0.3,0.95,1.6]) bx(g, 0.08,0.75,0.08, C.dark, x,0.12,1.46);
+    gable(g, 1.7,1.2,0.6, 0x4a5a6c, 0.95,0.87,0.85); shingles(g, 1.7,1.2,0.6, 0.87, 0.95,0.85, 5, 0x34404e);
+    bx(g, 0.36,1.5,0.36, C.stoneL, 0.4,0.12,0.45); bx(g, 0.44,0.1,0.44, C.stone, 0.4,1.55,0.45); bx(g, 0.3,0.08,0.3, C.dark, 0.4,1.66,0.45);
+    const forge = bx(g, 0.5,0.28,0.05, 0xff6a22, 1.0,0.22,1.48); forge.material = new THREE.MeshBasicMaterial({color:0xff7733}); forge.userData.noShadow = true;
+    cyl(g, 0.2,0.24,0.3, 0x5a4026, 1.95,0,1.55); bx(g, 0.32,0.1,0.2, C.iron, 1.95,0.3,1.55);
+    for(const x of [2.4,2.85]){ bx(g, 0.05,0.8,0.05, C.wood, x,0,0.45); cyl(g, 0.15,0.17,0.4, 0x8a97a3, x,0.38,0.45); const hm = new THREE.Mesh(new THREE.SphereGeometry(0.11,8,6), mat(0xc0c8d0)); hm.position.set(x,0.95,0.45); g.add(hm); bx(g, 0.35,0.04,0.04, C.wood, x,0.75,0.45); }
+    bx(g, 0.5,0.3,0.4, 0x4a6fa5, 2.6,0,1.4); bx(g, 0.4,0.25,0.3, 0x6f93c9, 2.6,0.3,1.4);
+    brazier(g, 2.4,0.1,1.9, 0.8);
+    worker(g, 1.75,1.85, "hammer", 0x555a5e);
   } else if(type === "smithy"){
     foundation(g, 1.8,1.3, 0.95,0.85, 0.12);
     bx(g, 1.7,0.45,1.2, C.stone, 0.95,0.12,0.85); bx(g, 1.7,0.3,1.2, 0x8a6a42, 0.95,0.57,0.85);
@@ -1655,7 +1668,7 @@ function recalcNets(){
 }
 
 /* ---------- Träger ---------- */
-const LOADCOL = {holz:0x8a5e34, brett:0xd8b878, stein:0x9a9a92, fisch:0x6fa7c4, korn:0xd9b84a, mehl:0xf0ead8, brot:0xc98a3c, bier:0xb87333, erz:0x8c3d2b, kohle:0x2a2a2a, eisen:0x7b8a96, wolle:0xf0ebdd, stoff:0x4a6fa5, fleisch:0xc9635a, gold:0xe0b53a, honig:0xe0a21b, met:0xd9a63a, waffen:0xb9c4cf};
+const LOADCOL = {holz:0x8a5e34, brett:0xd8b878, stein:0x9a9a92, fisch:0x6fa7c4, korn:0xd9b84a, mehl:0xf0ead8, brot:0xc98a3c, bier:0xb87333, erz:0x8c3d2b, kohle:0x2a2a2a, eisen:0x7b8a96, wolle:0xf0ebdd, stoff:0x4a6fa5, fleisch:0xc9635a, gold:0xe0b53a, honig:0xe0a21b, met:0xd9a63a, waffen:0xb9c4cf, ruestung:0x7c8b99};
 /* Kleine 3D-Modelle der getragenen Waren (über dem Kopf des Trägers), je Ware eine eindeutige Form */
 const LOADGEO = {};
 const LG = (k, f) => LOADGEO[k] || (LOADGEO[k] = f());
@@ -1688,6 +1701,7 @@ function loadModel(g){
     case "stoff": add(cyl(0.09, 0.3, 10), 0x4a6fa5, 0, 0.1, 0, 0, 0, Z); add(cyl(0.06, 0.305, 10), 0x6f93c9, 0, 0.1, 0, 0, 0, Z); add(box(0.3, 0.012, 0.1), 0x5b80b8, 0, 0.0, 0.1, 0.3, 0, 0); break;
     case "fleisch": add(sph(0.13), 0xd9736a, 0, 0.12, 0, 0, 0, 0, 1.2, 0.95, 1); add(cyl(0.025, 0.2, 6), 0xf1ead6, 0.2, 0.17, 0, 0, 0, 0.6); add(sph(0.04), 0xf1ead6, 0.27, 0.24, 0); add(sph(0.05), 0xf0a29a, -0.03, 0.2, 0.08); break;
     case "waffen": add(box(0.04, 0.36, 0.015), 0xdfe6ee, -0.04, 0.2, 0.0, 0, 0, 0.5, 1, 1, 1, {specular:0x889999}); add(box(0.1, 0.025, 0.03), 0x8a6a2a, -0.13, 0.04, 0, 0, 0, 0.5); add(cyl(0.15, 0.025, 12), 0xa5432b, 0.08, 0.14, 0.04, Z, 0, 0); add(cyl(0.04, 0.03, 8), 0xc0c8d0, 0.08, 0.14, 0.06, Z, 0, 0); break;
+    case "ruestung": add(sph(0.14), 0x8a97a3, 0, 0.16, 0, 0, 0, 0, 1, 0.8, 1, {specular:0xaabbcc}); add(box(0.04, 0.12, 0.03), 0xc0c8d0, 0, 0.2, 0.13); add(cyl(0.15, 0.025, 12), 0x5f6b76, 0, 0.06, 0); add(cyl(0.02, 0.1, 6), 0xa5432b, 0, 0.32, 0); break;
     case "honig": add(cyl(0.11, 0.2, 10), 0xc9742a, 0, 0.1, 0); add(sph(0.1), 0xc9742a, 0, 0.2, 0, 0, 0, 0, 1.1, 0.5, 1.1); add(cyl(0.09, 0.03, 10), 0xe0a21b, 0, 0.26, 0, 0, 0, 0, 1, 1, 1, {emissive:0x6a4200}); add(cyl(0.115, 0.03, 10), 0x6a4a26, 0, 0.17, 0); add(box(0.04, 0.06, 0.03), 0xe0a21b, 0.09, 0.06, 0.1); break;
     case "met": add(cyl(0.1, 0.22, 10), 0xd9a63a, 0, 0.11, 0, 0, 0, 0, 1, 1, 1, {emissive:0x3a2800}); add(tor(0.07, 0.022), 0xb07a22, 0.14, 0.12, 0, 0, 0, 0); add(cyl(0.105, 0.04, 10), 0xfff2c0, 0, 0.24, 0); add(cyl(0.107, 0.02, 10), 0x6a4a26, 0, 0.03, 0); add(cyl(0.107, 0.02, 10), 0x6a4a26, 0, 0.19, 0); break;
     default: add(box(0.22, 0.18, 0.22), LOADCOL[g] || 0x8a5e34, 0, 0.09, 0);
@@ -2357,14 +2371,15 @@ function garAdd(b, delta){
 function warSlot(b, i, n){ const row = Math.floor(i/8), c8 = i%8, inRow = Math.min(8, n - row*8); return [b.w/2 + (c8 - (inRow-1)/2)*0.38, b.h + 0.4 + row*0.4]; }
 function syncWarriors(b){
   if(!b.vis) return;
-  const n = b.status === "done" ? freeWar(b) : 0;
-  if(b.warG && b.warG.userData.n === n) return;
+  if((b.arm||0) > (b.war||0)) b.arm = b.war||0;
+  const n = b.status === "done" ? freeWar(b) : 0, an = Math.min(n, b.arm||0), key = n+":"+an;
+  if(b.warG && b.warG.userData.n === key) return;
   if(b.warG){ b.vis.remove(b.warG); b.warG = null; }
   if(n <= 0) return;
-  const g = new THREE.Group(); g.userData.n = n;
+  const g = new THREE.Group(); g.userData.n = key;
   for(let i=0; i<n; i++){
-    const col = i%2 ? 0x3b5d8c : 0xa5432b;
-    const w = makePersonMesh(col, 0x9aa3ab); w.scale.setScalar(1.15);
+    const col = i < an ? 0x7c8b99 : i%2 ? 0x3b5d8c : 0xa5432b;
+    const w = makePersonMesh(col, i < an ? 0xcfd8e0 : 0x9aa3ab); w.scale.setScalar(1.15);
     const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.03,10), mat(i%2 ? 0xa5432b : 0x3b5d8c)); sh.rotation.x = Math.PI/2; sh.position.set(-0.13,0.25,0.06); w.add(sh);
     const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.75,5), mat(0x8a6a42)); sp.position.set(0.14,0.38,0); w.add(sp);
     const tip = new THREE.Mesh(new THREE.ConeGeometry(0.03,0.09,5), mat(0xc7d0d9)); tip.position.set(0.14,0.79,0); w.add(tip);
@@ -2383,7 +2398,7 @@ function produce(b, dt){
     const eat = b.inb.brot > 0 ? "brot" : b.inb.fleisch > 0 ? "fleisch" : null;
     if(b.inb.waffen >= 1 && b.inb.bier >= 1 && eat){
       b.inb.waffen--; b.inb.bier--; b.inb[eat]--; noteUse("waffen"); noteUse("bier"); noteUse(eat);
-      b.war = (b.war || 0) + 1; b.timer = 0; S.trained = (S.trained || 0) + 1; syncWarriors(b);
+      b.war = (b.war || 0) + 1; if(b.inb.ruestung >= 1){ b.inb.ruestung--; noteUse("ruestung"); b.arm = (b.arm||0)+1; } b.timer = 0; S.trained = (S.trained || 0) + 1; syncWarriors(b);
     } else b.timer = D.cycle - 1;
     return;
   }
@@ -2519,6 +2534,7 @@ const GOALS = [
   {t:"Baue eine Köhlerei",                    f:() => cntDone("charcoal") >= 1},
   {t:"Baue eine Schmiede",                    f:() => cntDone("smithy") >= 1},
   {t:"Schmiede Waffen",                       f:() => S.made.waffen >= 1},
+  {t:"Schmiede eine Rüstung",                f:() => S.made.ruestung >= 1},
   {t:"Bilde einen Krieger aus",                f:() => (S.trained||0) >= 1 || warTotal() >= 1},
   {t:"Schmiede 5 Eisen",                      f:() => made("eisen", 5)},
   {t:"5 Eisen im Langhaus",                   f:() => S.stock.eisen >= 5},
@@ -2548,7 +2564,7 @@ function saveGame(){
       rocks:S.rocks.map(r => r ? [r.x, r.y, r.amt, r.s, r.yaw, r.k, r.m] : 0),
       dep:Array.from(S.depK.keys()).filter(i => S.depK[i] || S.depKnown[i]).map(i => [i, S.depK[i], S.depA[i], S.depR[i], S.depKnown[i]]), marks:S.marks,
       roads:Array.from(S.road.keys()).filter(i => S.road[i]),
-      b:S.b.map(b => b ? {type:b.type, x:b.x, y:b.y, status:b.status, got:b.got, prog:b.prog, inb:b.inb, outb:b.outb, timer:b.timer, fed:b.fed, eat:b.eat, meals:b.meals, war:b.war || 0, gar:b.gar || [], dmg:b.dmg ? 1 : 0, build:b.build, y0:b.y0, rot:b.rot || 0, terr:b.terr || 0, lvl:b.lvl || 1, upT:b.upT || 0, prio:b.prio ? 1 : 0,
+      b:S.b.map(b => b ? {type:b.type, x:b.x, y:b.y, status:b.status, got:b.got, prog:b.prog, inb:b.inb, outb:b.outb, timer:b.timer, fed:b.fed, eat:b.eat, meals:b.meals, war:b.war || 0, arm:b.arm || 0, gar:b.gar || [], dmg:b.dmg ? 1 : 0, build:b.build, y0:b.y0, rot:b.rot || 0, terr:b.terr || 0, lvl:b.lvl || 1, upT:b.upT || 0, prio:b.prio ? 1 : 0,
         exp:b.expedition ? 1 : 0, col:b.colony ? 1 : 0, name:b.name, stock:b.isDepot && b !== S.b[0] ? b.stock : null, cfg:b.isDepot ? b.cfg : null} : 0),
       ships:S.ships.map(s => ({cur:s.cur, x:s.x, z:s.z, tang:s.tang, cargo:s.cargo, mode:s.mode, rep:s.rep, q:(s.path.length ? [{t:"go", to:s.path[s.path.length-1]}] : []).concat(s.q)}))};
     localStorage.setItem(SAVE_KEY, JSON.stringify(d));
@@ -2577,7 +2593,7 @@ function loadGame(){
       if(!b){ S.b.push(null); return; }
       const T = TYPES[b.type], rot = b.rot || 0, [bw, bh] = dimsOf(T, rot);
       const o = {id:i, type:b.type, def:T, x:b.x, y:b.y, w:bw, h:bh, rot, status:b.status, need:Object.assign(emptyG(), T.cost), got:Object.assign(emptyG(), b.got), transit:emptyG(),
-        prog:b.prog, inb:Object.assign(emptyG(), b.inb), outb:Object.assign(emptyG(), b.outb), resOut:emptyG(), timer:b.timer, fed:b.fed, eat:b.eat, meals:b.meals || 0, war:b.war || 0, gar:b.gar || [], dmg:!!b.dmg, rep:0, build:b.build || 0,
+        prog:b.prog, inb:Object.assign(emptyG(), b.inb), outb:Object.assign(emptyG(), b.outb), resOut:emptyG(), timer:b.timer, fed:b.fed, eat:b.eat, meals:b.meals || 0, war:b.war || 0, arm:b.arm || 0, gar:b.gar || [], dmg:!!b.dmg, rep:0, build:b.build || 0,
         y0:b.y0, vis:null, warn:null, dep:-1, isDepot:false, expedition:!!b.exp, colony:!!b.col, sea:-1, name:b.name || "", terr:b.terr || 0, cfg:b.cfg || {}, lvl:b.lvl || 1, upT:b.upT || 0, prio:!!b.prio};
       o.need.stein += o.terr;
       if(T.coast) o.sea = findSea(o.x, o.y, o.w, o.h);
@@ -2770,8 +2786,8 @@ function showCat(id){
   items.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === tool));
 }
 /* Rohstoffleiste: Nahrung (Fisch, Brot, Fleisch) zusammengefasst; weitere Waren erscheinen, sobald es sie gibt */
-const FOOD = ["fisch","brot","fleisch"], BAR_ALWAYS = new Set(["holz","brett","stein","nahrung"]), BAR_ORDER = ["holz","brett","stein","nahrung","bier","korn","mehl","erz","kohle","eisen","wolle","stoff","gold","honig","met","waffen"];
-const BAR_ROWS = [["Baustoffe",["holz","brett","stein"]],["Nahrung",["nahrung","bier","korn","mehl","honig","met"]],["Erze",["erz","kohle","eisen","waffen","gold"]],["Güter",["wolle","stoff"]]];
+const FOOD = ["fisch","brot","fleisch"], BAR_ALWAYS = new Set(["holz","brett","stein","nahrung"]), BAR_ORDER = ["holz","brett","stein","nahrung","bier","korn","mehl","erz","kohle","eisen","wolle","stoff","gold","honig","met","waffen","ruestung"];
+const BAR_ROWS = [["Baustoffe",["holz","brett","stein"]],["Nahrung",["nahrung","bier","korn","mehl","honig","met"]],["Erze",["erz","kohle","eisen","waffen","ruestung","gold"]],["Güter",["wolle","stoff"]]];
 let barSeen = {}, barKey = "";
 function updateGoodsBar(){
   const val = (g) => g === "nahrung" ? FOOD.reduce((a, k) => a + S.stock[k], 0) : S.stock[g];
@@ -2873,7 +2889,7 @@ function renderInfo(force){
     if(b.def.cult === "thing") li.push("Wirkt in " + b.def.fxr + " Feldern: Träger +25 % Tempo, Bewohner essen langsamer.");
     if(b.def.cult === "thor") li.push("Wirkt in " + b.def.fxr + " Feldern auf Rohstoff-Betriebe.");
     if(b.def.cult === "odin") li.push("Wirkt auf der ganzen Karte: Schiffe und Werft +30 %.");
-    if(b.def.barracks && b.status === "done") li.push("🛡️ Krieger in der Kaserne: " + ((b.war||0)-outOf(b)) + " / " + warCap(b) + ((b.away||0) > 0 ? " (" + b.away + " im Einsatz)" : "") + (outOf(b) > 0 ? " – " + outOf(b) + " zusätzlich stationiert" : "") + ".");
+    if(b.def.barracks && b.status === "done") li.push("🛡️ Krieger in der Kaserne: " + ((b.war||0)-outOf(b)) + " / " + warCap(b) + ((b.arm||0) > 0 ? ", davon " + Math.min(b.arm, b.war||0) + " gerüstet" : "") + ((b.away||0) > 0 ? " (" + b.away + " im Einsatz)" : "") + (outOf(b) > 0 ? " – " + outOf(b) + " zusätzlich stationiert" : "") + ".");
     if(isStation(b)){ const gl = cleanGar(b); li.push("🛡️ Besatzung: " + gl.length + " / " + GARCAP[b.type] + ". Sie überwachen " + GARR[b.type] + " Felder rundum und rücken bei einem Angriff von hier aus.");  }
     if(b.type === "tower") li.push("Sichtradius: " + b.def.view + " Felder.");
     if(b.type === "explorerhut") li.push("Hier ist der Entdecker einquartiert (🧭 oben in der Leiste).");
@@ -3149,7 +3165,7 @@ function showStats(){
 }
 setInterval(() => { if(statsOpen) renderStats(); }, 2000);
 /* ---------- Handelspartner: fremde Händlerschiffe ---------- */
-const TRADE_VALUE = {holz:1, stein:1.5, brett:2, fisch:1, korn:1, mehl:1.5, brot:2, bier:2.5, erz:2.5, kohle:2, eisen:4, wolle:1.5, stoff:3, fleisch:2, gold:5, honig:2, met:3.5, waffen:7};
+const TRADE_VALUE = {holz:1, stein:1.5, brett:2, fisch:1, korn:1, mehl:1.5, brot:2, bier:2.5, erz:2.5, kohle:2, eisen:4, wolle:1.5, stoff:3, fleisch:2, gold:5, honig:2, met:3.5, waffen:7, ruestung:9};
 const TRADE_STAY = 150;
 function traderShip(){
   const g = makeShip(), tint = {};
@@ -3213,31 +3229,46 @@ function updateTrader(dt){
 }
 /* ---------- Plünderer (Etappe 3) ---------- */
 const RAID = {leicht:{base:2, gap:[900,1200], cap:8}, mittel:{base:3, gap:[600,850], cap:14}, schwer:{base:5, gap:[420,600], cap:22}};
+document.getElementById("raidHud").onclick = () => { const R = S.rd; if(!R) return; const u = R.units.find(e => e.hp > 0 && e.st !== "gone"); if(u){ cam.tx = u.x; cam.tz = u.z; cam.dist = Math.min(cam.dist, 11); } else { cam.tx = R.ship.x; cam.tz = R.ship.z; } };
 const RAID_FIRST = 1650, REPAIR_COST = {holz:2, brett:2}, REPAIR_TIME = 8;
-const RU = {rSpeed:1.7, dSpeed:2.4, rHp:3, dHp:4, rDps:0.8, dDps:1.2, reach:0.8};
+const RU = {rSpeed:1.7, dSpeed:2.4, rHp:3, dHp:4, dHpA:7, rDps:0.8, dDps:1.2, reach:0.8, stop:0.62};
 function raidShipMesh(){
   const g = makeShip(), tint = {};
   g.traverse(o => { if(!o.isMesh) return; const h = o.material.color.getHex(); if(h === 0xd8cfb4 || h === 0xa5432b || h === 0xd8b878){ const k = h === 0xd8cfb4 ? 0x2d2a2a : h === 0xa5432b ? 0x6b1d1d : 0x4a3a2a; if(!tint[h]) tint[h] = new THREE.MeshPhongMaterial({color:k, flatShading:true}); o.material = tint[h]; } });
   const flag = new THREE.Mesh(new THREE.BoxGeometry(0.32,0.2,0.02), mat(0x111111)); flag.position.set(0.16,1.75,0); flag.rotation.y = Math.PI/2; g.add(flag);
   return g;
 }
-function raidMesh(kind){
-  if(kind === "d"){ const w = makePersonMesh(0x3b5d8c, 0x9aa3ab); w.scale.setScalar(1.15); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.03,10), mat(0xa5432b)); sh.rotation.x = Math.PI/2; sh.position.set(-0.13,0.25,0.06); w.add(sh); const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.75,5), mat(0x8a6a42)); sp.position.set(0.14,0.38,0); w.add(sp); return w; }
+function raidMesh(kind, armor){
+  if(kind === "d"){ const w = makePersonMesh(armor ? 0x7c8b99 : 0x3b5d8c, armor ? 0xcfd8e0 : 0x9aa3ab); w.scale.setScalar(1.15); if(armor){ const cp = new THREE.Mesh(new THREE.BoxGeometry(0.24,0.2,0.2), mat(0xa9b4bf)); cp.position.set(0,0.27,0); w.add(cp); } const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.03,10), mat(0xa5432b)); sh.rotation.x = Math.PI/2; sh.position.set(-0.13,0.25,0.06); w.add(sh); const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.75,5), mat(0x8a6a42)); sp.position.set(0.14,0.38,0); w.add(sp); return w; }
   const w = makePersonMesh(0x2a2626, 0x111111); w.scale.setScalar(1.15);
   const ax = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.09,0.03), mat(0x9aa3ab)); ax.position.set(0.15,0.5,0); w.add(ax);
   const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.4,5), mat(0x5a3e24)); hd.position.set(0.15,0.36,0); w.add(hd);
   return w;
 }
 function raidUnit(kind, x, z, extra){
-  const u = Object.assign({kind, x, z, hp: kind === "d" ? RU.dHp : RU.rHp, mesh:raidMesh(kind), st:"walk", t:0, loot:null}, extra || {});
+  const ar = !!(extra && extra.armor), u = Object.assign({kind, x, z, hp: kind === "d" ? (ar ? RU.dHpA : RU.dHp) : RU.rHp, mesh:raidMesh(kind, ar), st:"walk", t:0, loot:null, hitT:0, sp:0, fx:1, fz:0}, extra || {});
   shipsGroup.add(u.mesh); placeUnit(u); return u;
 }
-function placeUnit(u){ u.mesh.position.set(u.x, groundH(u.x, u.z)+0.02, u.z); u.mesh.visible = !!S.seen[idx(Math.max(0, Math.min(N-1, Math.floor(u.x))), Math.max(0, Math.min(N-1, Math.floor(u.z))))]; }
+function placeUnit(u){
+  u.mesh.position.set(u.x, groundH(u.x, u.z)+0.02, u.z);
+  if(u.atk && u.hp > 0){ const ph = Math.abs(Math.sin(S.t*9+(u.gi||0)*1.7)); u.mesh.position.x += u.fx*0.16*ph; u.mesh.position.z += u.fz*0.16*ph; u.mesh.rotation.z = -0.38*ph; }
+  else u.mesh.rotation.z = 0;
+  const hs = 1.15*(1+(u.hitT > 0 ? 0.22*u.hitT/0.15 : 0)); u.mesh.scale.setScalar(hs);
+  u.mesh.visible = !!S.seen[idx(Math.max(0, Math.min(N-1, Math.floor(u.x))), Math.max(0, Math.min(N-1, Math.floor(u.z))))]; }
 function stepTo(u, tx, tz, sp, dt){
   const dx = tx-u.x, dz = tz-u.z, d = Math.hypot(dx, dz);
-  if(d > 0.001){ const s = Math.min(d, sp*dt); u.x += dx/d*s; u.z += dz/d*s; u.mesh.rotation.y = Math.atan2(-dz, dx); }
+  if(d > 0.001){ const s = Math.min(d, sp*dt); u.x += dx/d*s; u.z += dz/d*s; u.mesh.rotation.y = Math.atan2(-dz, dx); u.fx = dx/d; u.fz = dz/d; }
   return d;
 }
+function engage(u, en, sp, dps, dt){
+  const d = stepTo(u, en.x, en.z, d0(u, en) > RU.stop ? sp : 0, dt);
+  if(d <= RU.stop+0.18){
+    u.atk = true; const dx = en.x-u.x, dz = en.z-u.z, l = Math.hypot(dx, dz) || 1; u.fx = dx/l; u.fz = dz/l; u.mesh.rotation.y = Math.atan2(-dz, dx);
+    en.hp -= dps*dt; en.hitT = 0.15;
+    u.sp -= dt; if(u.sp <= 0){ u.sp = 0.22; const y = groundH(en.x, en.z)+0.45; for(let k=0;k<3;k++) emit((u.x+en.x)/2, y, (u.z+en.z)/2, (Math.random()-0.5)*1.6, 0.8+Math.random()*0.9, (Math.random()-0.5)*1.6, 0.4, 0.09, 0.02, 1, 0.82, 0.4, 0.95); }
+  }
+}
+const d0 = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
 function rectDist(b, x, z){ const px = Math.max(b.x, Math.min(b.x+b.w, x)), pz = Math.max(b.y, Math.min(b.y+b.h, z)); return Math.hypot(x-px, z-pz); }
 function raidActive(){ return !!(S.rd); }
 function spawnRaid(force){
@@ -3279,13 +3310,15 @@ function dispatchDefenders(R){
   const raks = S.b.filter(r => r && r.def.barracks && r.status === "done" && freeWar(r) > 0 && Math.hypot(r.x+r.w/2-sh.x, r.y+r.h/2-sh.z) <= 70).sort((a,e) => Math.hypot(a.x-sh.x,a.y-sh.z)-Math.hypot(e.x-sh.x,e.y-sh.z));
   for(const r of raks){
     const have = freeWar(r), go = Math.min(have, need);
-    for(let i=0; i<go; i++){ const sl = warSlot(r, have-1-i, have); R.defs.push(raidUnit("d", r.x+sl[0], r.y+sl[1], {home:r.id, gi:R.defs.length})); }
+    const armN = Math.round(go*Math.min(1,(r.arm||0)/Math.max(1,r.war||1)));
+    for(let i=0; i<go; i++){ const sl = warSlot(r, have-1-i, have); R.defs.push(raidUnit("d", r.x+sl[0], r.y+sl[1], {home:r.id, gi:R.defs.length, armor:i < armN})); }
     r.away = (r.away||0)+go; need -= go; syncWarriors(r); if(need <= 0) break;
   }
 }
 function raidEnd(abort){
   const R = S.rd; if(!R) return;
   for(const u of R.units.concat(R.defs)){ shipsGroup.remove(u.mesh); if(u.stn != null){ const st = S.b[u.stn]; if(st){ st.garAway = Math.max(0, (st.garAway||0)-1); syncGarrison(st); } } else if(u.home != null){ const r = S.b[u.home]; if(r){ r.away = Math.max(0, (r.away||0)-1); syncWarriors(r); } } }
+  for(const c of (R.dead || [])) shipsGroup.remove(c.mesh);
   shipsGroup.remove(R.ship.vis); S.rd = null;
   if(abort) return;
   const L = RAID[S.raid] || RAID.mittel;
@@ -3318,7 +3351,7 @@ function updateRaid(dt){
         if(!tb || tb.dmg){ raidEnd(); return; }
         for(let i=0; i<R.n; i++) R.units.push(raidUnit("r", sh.x+(Math.random()-0.5)*0.8, sh.z+(Math.random()-0.5)*0.8, {home:null}));
         dispatchDefenders(R);
-        toast("🏴 Plünderer gehen an Land und marschieren auf " + (tb.isDepot ? "dein Lager" : tb.def.name) + " zu!" + (R.defs.length ? " Deine Krieger rücken aus." : ""));
+        toast("🏴 Plünderer gehen an Land und marschieren auf " + (tb.isDepot ? "dein Lager" : tb.def.name) + " zu!" + (R.defs.length ? " Deine Krieger rücken aus." : "") + " Tippe oben auf 🏴, um zum Kampf zu springen.");
       } else { raidEnd(); return; }
     }
   }
@@ -3333,15 +3366,16 @@ function updateRaid(dt){
     const cx = st.x+st.w/2, cz = st.y+st.h/2;
     if(!rs.some(e => e.hp > 0 && e.st !== "gone" && Math.hypot(e.x-cx, e.z-cz) <= GARR[st.type])) continue;
     const from = gar.length-n;
-    for(let i=0; i<n; i++){ const sl = garSlot(st, i, n); ds.push(raidUnit("d", st.x+sl[0], st.y+sl[1], {home:gar[from+i], stn:st.id, gi:ds.length})); }
+    for(let i=0; i<n; i++){ const sl = garSlot(st, i, n); ds.push(raidUnit("d", st.x+sl[0], st.y+sl[1], {home:gar[from+i], stn:st.id, gi:ds.length, armor:(((i*0.618)%1) < ((S.b[gar[from+i]] && S.b[gar[from+i]].arm || 0)/Math.max(1, S.b[gar[from+i]] && S.b[gar[from+i]].war || 1)))})); }
     st.garAway = (st.garAway||0)+n; syncGarrison(st);
     toast("🛡️ Die Besatzung von " + st.def.name + " rückt aus!");
   }
+  for(const u of ds.concat(rs)){ u.atk = false; if(u.hitT > 0) u.hitT = Math.max(0, u.hitT-dt); }
   /* Krieger */
   for(const u of ds){
     if(u.hp <= 0) continue;
     const en = nearestOf(u, rs, 999);
-    if(en){ const d = stepTo(u, en.x, en.z, RU.dSpeed, dt); if(d <= RU.reach) en.hp -= RU.dDps*dt; }
+    if(en) engage(u, en, RU.dSpeed, RU.dDps, dt);
     else if(R.state === "land" && rs.every(e => e.hp <= 0 || e.st === "gone")){ const r = S.b[u.stn != null ? u.stn : u.home]; if(!r){ u.hp = -99; u.back = true; } else { const d = stepTo(u, r.x+r.w/2, r.y+r.h+0.6, RU.dSpeed, dt); if(d < 0.3){ u.hp = -99; u.back = true; } } }
     placeUnit(u);
   }
@@ -3349,7 +3383,7 @@ function updateRaid(dt){
   for(const u of rs){
     if(u.hp <= 0 || u.st === "gone") continue;
     const en = nearestOf(u, ds, 1.6);
-    if(en){ const d = stepTo(u, en.x, en.z, RU.rSpeed, dt); if(d <= RU.reach) en.hp -= RU.rDps*dt; placeUnit(u); continue; }
+    if(en){ engage(u, en, RU.rSpeed, RU.rDps, dt); placeUnit(u); continue; }
     if(u.st === "walk"){
       if(!tb){ u.st = "flee"; }
       else { const d = rectDist(tb, u.x, u.z); if(d <= 0.55){ u.st = "loot"; u.t = 5; } else stepTo(u, tb.x+tb.w/2, tb.y+tb.h/2, RU.rSpeed, dt); }
@@ -3369,17 +3403,27 @@ function updateRaid(dt){
     }
     placeUnit(u);
   }
+  { const all = ds.concat(rs).filter(u => u.hp > 0 && u.st !== "gone");
+    for(let i=0; i<all.length; i++) for(let j=i+1; j<all.length; j++){
+      const a = all[i], c = all[j]; if(a.st === "loot" && c.st === "loot") continue;
+      const dx = c.x-a.x, dz = c.z-a.z, d = Math.hypot(dx, dz);
+      if(d < 0.42){ const k = d > 0.001 ? (0.42-d)/2/d : 0.2, px = d > 0.001 ? dx*k : 0.2, pz = d > 0.001 ? dz*k : 0; a.x -= px; a.z -= pz; c.x += px; c.z += pz; }
+    }
+    for(const u of all) placeUnit(u); }
+  R.dead = R.dead || [];
+  for(const c of R.dead){ c.t -= dt; const pr = 1-c.t/1.3; c.mesh.rotation.z = Math.min(1, pr*3.5)*1.45; c.mesh.position.y = groundH(c.x, c.z)+0.02-0.05*Math.min(1,pr*3); if(c.t < 0.4) c.mesh.scale.setScalar(1.15*Math.max(0.01, c.t/0.4)); }
+  R.dead = R.dead.filter(c => { if(c.t > 0) return true; shipsGroup.remove(c.mesh); return false; });
   /* Gefallene */
   for(const u of ds.slice()){
     if(u.hp > 0) continue;
-    shipsGroup.remove(u.mesh); ds.splice(ds.indexOf(u), 1);
-    const r = S.b[u.home];
+    if(u.back) shipsGroup.remove(u.mesh); else R.dead.push({mesh:u.mesh, t:1.3, x:u.x, z:u.z}); ds.splice(ds.indexOf(u), 1);
+    const r = S.b[u.home]; if(u.armor && !u.back && r) r.arm = Math.max(0, (r.arm||0)-1);
     if(u.stn != null){ const st = S.b[u.stn]; if(st){ st.garAway = Math.max(0, (st.garAway||0)-1); if(!u.back && st.gar){ const k = st.gar.indexOf(u.home); if(k >= 0) st.gar.splice(k, 1); } syncGarrison(st); } if(!u.back && r){ r.war = Math.max(0, (r.war||0)-1); R.fallen++; toast("⚰️ Ein Krieger ist gefallen."); } if(r) syncWarriors(r); }
     else if(r){ r.away = Math.max(0, (r.away||0)-1); if(!u.back){ r.war = Math.max(0, (r.war||0)-1); R.fallen++; toast("⚰️ Ein Krieger ist gefallen."); } syncWarriors(r); }
   }
   for(const u of rs.slice()){
     if(u.hp > 0 || u.st === "gone") continue;
-    shipsGroup.remove(u.mesh); rs.splice(rs.indexOf(u), 1); R.killed++;
+    R.dead.push({mesh:u.mesh, t:1.3, x:u.x, z:u.z}); rs.splice(rs.indexOf(u), 1); R.killed++;
     if(u.loot){ const dp = tb && tb.isDepot ? tb : S.b[tb && tb.dep] && S.b[tb.dep].isDepot ? S.b[tb.dep] : S.b[0]; for(const g in u.loot) dp.stock[g] += u.loot[g]; R.stolen -= Object.values(u.loot).reduce((a,c) => a+c, 0); }
   }
   /* Ende: alle Plünderer tot oder geflohen -> Schiff fährt ab */
@@ -4269,7 +4313,7 @@ function stepParticles(dt){
   pGeo.setDrawRange(0, P.n);
   for(const a of ["position","aSize","aAlpha","aColor"]) pGeo.attributes[a].needsUpdate = true;
 }
-const SMOKE = {hut:[0.6,1.5,0.5], hall:[1.2,1.7,0.5], hq:[1.5,2.1,1.5], bakery:[1.5,1.5,0.7], smithy:[2.0,1.8,0.8], charcoal:[1.0,1.0,1.0], brewery:[1.5,1.4,0.7], meadery:[1.3,1.4,0.7], armory:[2.0,1.8,0.8]};
+const SMOKE = {hut:[0.6,1.5,0.5], hall:[1.2,1.7,0.5], hq:[1.5,2.1,1.5], bakery:[1.5,1.5,0.7], smithy:[2.0,1.8,0.8], charcoal:[1.0,1.0,1.0], brewery:[1.5,1.4,0.7], meadery:[1.3,1.4,0.7], armory:[2.0,1.8,0.8], armorer:[2.0,1.8,0.8]};
 function emitFx(dt){
   const near = (x, z) => Math.hypot(x-cam.tx, z-cam.tz) < cam.dist*1.3+14;
   const wind = 0.35;
@@ -4311,7 +4355,7 @@ function stepGulls(dt, tt){
   }
 }
 /* Nachtlichter an Gebäuden */
-const GLOWSET = new Set(["barracks","hut","hall","hq","smithy","armory","brewery","meadery","bakery","harbor","tower","thing","odin"]);
+const GLOWSET = new Set(["armorer","barracks","hut","hall","hq","smithy","armory","brewery","meadery","bakery","harbor","tower","thing","odin"]);
 let glowTex = null;
 function glowSprite(){
   if(!glowTex){ const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), gr = x.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,"rgba(255,200,110,1)"); gr.addColorStop(0.35,"rgba(255,150,60,0.45)"); gr.addColorStop(1,"rgba(255,120,40,0)"); x.fillStyle = gr; x.fillRect(0,0,64,64); glowTex = new THREE.CanvasTexture(c); }
