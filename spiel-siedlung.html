@@ -142,7 +142,7 @@ const TREECAP = 9000;
 const OUTCAP = 6, MAXSHIPS = 3, SHIP_CAP = 12, SHIP_SPEED = 3.4, BUILD_TIME = 9, CARRIER_SPEED = 2.3, SHIP_BUILD = 40;
 const SHIP_RESERVE = {holz:8, brett:4, stein:2};
 const OUTMAX = {mehl:30, brot:40, bier:30, kohle:30, eisen:40};   /* ab diesem Lagerstand wird nicht mehr weiterverarbeitet */
-const KEEP = {holz:12, brett:6};
+const KEEP = {holz:0, brett:0};   /* keine versteckte Reserve: Baustellen werden über siteNeed bevorzugt, Mindestbestände stellt der Spieler ein */
 const cfgOf = (dp, g) => (dp && dp.cfg && dp.cfg[g]) || {};
 const outMax = (dp, g) => { const c = cfgOf(dp, g); return c.max != null ? c.max : OUTMAX[g]; };
 const prioOf = (dp, g) => { const c = cfgOf(dp, g); return c.prio != null ? c.prio : 1; };
