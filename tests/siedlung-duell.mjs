@@ -33,7 +33,7 @@ await page.route((u) => !u.href.startsWith(base) && !u.href.startsWith("data:") 
 // Ein Speicherstand des Einzelspiels liegt schon im Browser: Er darf weder gelesen noch verändert werden.
 const SINGLE = '{"v":4,"marker":"einzelspiel"}';
 await page.addInitScript((v) => { if (!sessionStorage.getItem("init")) { sessionStorage.setItem("init", "1"); localStorage.setItem("siedlung-save-v4", v); } }, SINGLE);
-await page.goto(base + "/spiel-mehrspieler-siedlung.html");
+await page.goto(base + "/spiel-mehrspieler-siedlung.html?net=lokal&name=Test");
 await page.waitForFunction(() => window.__siedlung && window.__siedlung.state() && window.__siedlung.state().b[0], null, { timeout: 60000 });
 
 /* ---------- Etappe 0 ---------- */
