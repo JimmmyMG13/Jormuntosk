@@ -1716,14 +1716,16 @@ function dispatchDepot(dp){
   } };
   /* Verhungernde Werkstätten (Eingang leer, nichts unterwegs) bekommen einen Träger vor dem Abholen der Produzentenlager, sonst steht z. B. das Sägewerk still, solange Holzfäller alle Träger belegen */
   const starvedSeen = new Set();
-  const starved = (d) => { if(d.b.status !== "done" || !d.b.def.use || !(d.g in d.b.def.use) || d.b.inb[d.g] >= d.b.def.use[d.g] || d.b.transit[d.g] > 0) return false; const k = d.b.id + ":" + d.g; if(starvedSeen.has(k)) return false; starvedSeen.add(k); return true; };
+  const starved = (d) => { if(d.b.status !== "done") return false; const need = d.b.type === "shipyard" ? d.b.def.inn[d.g] : d.b.def.use && d.b.def.use[d.g]; if(!need || d.b.inb[d.g] >= need || d.b.transit[d.g] > 0) return false; const k = d.b.id + ":" + d.g; if(starvedSeen.has(k)) return false; starvedSeen.add(k); return true; };
   const early = dem.filter(d => isPrio(d) || starved(d)), earlySet = new Set(early);
   serve(early);   /* priorisierte Baustellen: der nächste freie Träger gehört ihnen */
   /* Fast volle Produzentenlager zuerst leeren, sonst steht die Produktion still, weil alle Träger mit Lieferungen belegt sind */
+  const freeC = () => { let n = 0; for(const c of S.carriers) if(c.home === dp.id && !c.job) n++; return n; };
+  const reserve = dem.length && S.carriers.filter(c => c.home === dp.id).length >= 3 ? 1 : 0;   /* ein Träger bleibt für Lieferungen an Betriebe frei */
   for(const p of prods){
     if(p === dp) continue;
     const g = p.def.out;
-    while(p.outb[g]-p.resOut[g] > 0 && p.outb[g] >= Math.min(3, OUTLIM(p)-1)){ if(!createJob(p, dp, g, dp)) break; made++; }
+    while(p.outb[g]-p.resOut[g] > 0 && p.outb[g] >= Math.min(3, OUTLIM(p)-1) && freeC() > reserve){ if(!createJob(p, dp, g, dp)) break; made++; }
   }
   serve(dem.filter(d => !earlySet.has(d)));
   for(const p of prods){
