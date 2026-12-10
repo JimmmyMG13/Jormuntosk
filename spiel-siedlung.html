@@ -72,9 +72,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 #confirm:not([hidden]) ~ #hint{bottom:222px}
 #mini{position:fixed;right:8px;bottom:164px;padding:4px;line-height:0}
 #mini canvas{position:static;inset:auto;width:132px;height:132px;display:block;border-radius:6px;cursor:pointer;image-rendering:pixelated}
-#stockTbl{width:100%;border-collapse:collapse;font-size:14px}
-#stockTbl th,#stockTbl td{padding:3px 6px;text-align:right;border-bottom:1px solid rgba(255,235,190,.12)}
-#stockTbl th:first-child,#stockTbl td:first-child{text-align:left}
+#stockTbl,#statTbl{width:100%;border-collapse:collapse;font-size:14px}
+#stockTbl th,#stockTbl td,#statTbl th,#statTbl td{padding:3px 6px;text-align:right;border-bottom:1px solid rgba(255,235,190,.12)}
+#stockTbl th:first-child,#stockTbl td:first-child,#statTbl th:first-child,#statTbl td:first-child{text-align:left}
 @media (max-width:640px){
   #top{flex-wrap:wrap}
   #res{flex:1 1 220px;min-width:0;font-size:13px;gap:0;justify-content:space-between}
@@ -113,6 +113,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
     <button class="btn" id="mapBtn" title="Minikarte">🗺️</button>
     <button class="btn" id="flowBtn" title="Warenfluss anzeigen">🔥</button>
     <button class="btn" id="stockBtn" title="Lager">📦</button>
+    <button class="btn" id="statBtn" title="Statistik">📊</button>
     <button class="btn" id="menuBtn" title="Menü">☰</button>
   </div>
 </div>
@@ -1721,7 +1722,7 @@ function moveCarriers(dt){
         const dst = j.dst;
         if(S.b[dst.id] === dst){
           if(dst.isDepot){ dst.stock[j.g]++; if(dst.isMarket) dst.inc[j.g] = Math.max(0, dst.inc[j.g]-1); }
-          else { dst.transit[j.g]--; if(dst.status === "site") dst.got[j.g]++; else dst.inb[j.g]++; }
+          else { dst.transit[j.g]--; if(dst.status === "site"){ dst.got[j.g]++; noteUse(j.g); } else dst.inb[j.g]++; }
         }
         c.job = null; c.carry = null; c.load.visible = false; c.idleT = 0;
       }
@@ -1881,9 +1882,9 @@ function produce(b, dt){
     if(b.eat >= D.eats){
       b.eat = 0;
       if(b.type === "hut"){
-        if(b.inb.brot > 0){ b.inb.brot--; b.fed = true; b.meals++; } else if(b.inb.fisch > 0){ b.inb.fisch--; b.fed = true; b.meals++; } else if(b.inb.fleisch > 0){ b.inb.fleisch--; b.fed = true; b.meals++; } else b.fed = false;
+        if(b.inb.brot > 0){ b.inb.brot--; b.fed = true; b.meals++; noteUse("brot"); } else if(b.inb.fisch > 0){ b.inb.fisch--; b.fed = true; b.meals++; noteUse("fisch"); } else if(b.inb.fleisch > 0){ b.inb.fleisch--; b.fed = true; b.meals++; noteUse("fleisch"); } else b.fed = false;
       } else {
-        if((b.inb.brot > 0 || b.inb.fleisch > 0) && b.inb.bier > 0){ if(b.inb.brot > 0) b.inb.brot--; else b.inb.fleisch--; b.inb.bier--; b.fed = true; b.meals++; } else b.fed = false;
+        if((b.inb.brot > 0 || b.inb.fleisch > 0) && b.inb.bier > 0){ if(b.inb.brot > 0){ b.inb.brot--; noteUse("brot"); } else { b.inb.fleisch--; noteUse("fleisch"); } b.inb.bier--; noteUse("bier"); b.fed = true; b.meals++; } else b.fed = false;
       }
     }
     return;
@@ -1892,7 +1893,7 @@ function produce(b, dt){
     if(b.build > 0){
       b.build += dt*(odinOn() ? 1.3 : 1)*(1+0.25*(lvlOf(b)-1));
       if(b.build >= SHIP_BUILD){ b.build = 0; if(b.sea >= 0){ spawnShip(b.sea); toast("Ein Langschiff läuft vom Stapel!"); } }
-    } else if(S.ships.length < maxShips() && b.inb.holz >= 3 && b.inb.brett >= 6 && b.inb.stoff >= 2){ b.inb.holz -= 3; b.inb.brett -= 6; b.inb.stoff -= 2; b.build = 0.001; }
+    } else if(S.ships.length < maxShips() && b.inb.holz >= 3 && b.inb.brett >= 6 && b.inb.stoff >= 2){ b.inb.holz -= 3; b.inb.brett -= 6; b.inb.stoff -= 2; noteUse("holz", 3); noteUse("brett", 6); noteUse("stoff", 2); b.build = 0.001; }
     return;
   }
   if(!D.cycle) return;
@@ -1930,7 +1931,7 @@ function produce(b, dt){
   } else if(D.use){
     const out = D.out;
     if(Object.keys(D.use).every(g => b.inb[g] >= D.use[g]) && b.outb[out] + D.outN <= OUTCAP){
-      for(const g in D.use) b.inb[g] -= D.use[g];
+      for(const g in D.use){ b.inb[g] -= D.use[g]; noteUse(g, D.use[g]); }
       b.outb[out] += D.outN; ok = true;
     }
   }
@@ -1960,6 +1961,7 @@ const cntDone = (t) => S.b.filter(b => b && b.type === t && b.status === "done")
 const population = () => S.b.reduce((n, b) => n + (b && b.status === "done" && b.fed ? (b.type === "hut" ? 4 : b.type === "hall" ? 8 : 0) : 0), 0);
 const coloniesDone = () => S.b.filter(b => b && b.type === "harbor" && b.isDepot && b !== S.b[0]).length;
 const made = (g, n) => S.made[g] >= n;
+const noteUse = (g, n) => { (S.used || (S.used = emptyG()))[g] += (n || 1); };
 const hasOn = (pred) => S.b.some(b => b && b.status === "done" && pred(b));
 const GOALS = [
   {t:"Baue einen Holzfäller",                 f:() => cntDone("woodcutter") >= 1},
@@ -2014,7 +2016,7 @@ function checkGoals(){
 /* ---------- Speichern ---------- */
 function saveGame(){
   try{
-    const d = {v:3, seed:S.seed, t:S.t, stock:S.stock, made:S.made, won:S.won, colN:S.colN, shipId:S.shipId,
+    const d = {v:3, seed:S.seed, t:S.t, stock:S.stock, made:S.made, used:S.used || emptyG(), won:S.won, colN:S.colN, shipId:S.shipId,
       hv:Array.from(S.hv, v => Math.round(v*1000)), seen:Array.from(S.seen).join(""), river:Array.from(S.river.keys()).filter(i => S.river[i]), ford:Array.from(S.ford.keys()).filter(i => S.ford[i] === 1), bridge:Array.from(S.ford.keys()).filter(i => S.ford[i] === 2),
       expl:S.expl ? {state:S.expl.state, cell:S.expl.cell, x:S.expl.x, z:S.expl.z, tgt:S.expl.tgt, isl:S.expl.isl, landing:S.expl.landing, landLand:S.expl.landLand, t:S.expl.t} : null, caves:S.caves.map(c => [c.x, c.y, c.done ? 1 : 0, c.msg || "", c.order ? (c.order.stage === "run" ? Math.max(1, Math.round(c.order.t)) : 0) : -1]), wall:Array.from(S.wall.keys()).filter(i => S.wall[i]).map(i => i*3+S.wall[i]), dirt:Array.from(S.dirt.keys()).filter(i => S.dirt[i]),
       trees:S.trees.map(t => t ? [t.x, t.y, +t.g.toFixed(2), +t.jx.toFixed(2), +t.jz.toFixed(2), +t.s.toFixed(2), +t.c.toFixed(2), +t.yaw.toFixed(2)] : 0),
@@ -2031,7 +2033,7 @@ function loadGame(){
   if(!d || d.v !== 3) return false;
   try{
     S = newState(d.seed); S.t = d.t; S.won = !!d.won; S.colN = d.colN || 0; S.shipId = d.shipId || 0;
-    S.hv = Float32Array.from(d.hv, v => v/1000); S.stock = Object.assign(emptyG(), d.stock); S.made = Object.assign(emptyG(), d.made || {});
+    S.hv = Float32Array.from(d.hv, v => v/1000); S.stock = Object.assign(emptyG(), d.stock); S.made = Object.assign(emptyG(), d.made || {}); S.used = Object.assign(emptyG(), d.used || {}); S.hist = [];
     for(const i of d.dirt) S.dirt[i] = 1;
     for(const i of d.river || []) S.river[i] = 1;
     for(const i of d.ford || []) S.ford[i] = 1;
@@ -2070,6 +2072,7 @@ function loadGame(){
 
 /* ---------- Spielschleife ---------- */
 function update(dt){
+  if(!S.hist) S.hist = []; if(!S.hist.length || S.t-S.hist[S.hist.length-1].t >= 5){ S.hist.push({t:S.t, made:Object.assign({}, S.made), used:Object.assign({}, S.used || {})}); if(S.hist.length > 30) S.hist.shift(); }
   S.t += dt;
   for(const b of S.b) if(b && b.upT > 0){ b.upT -= dt; if(b.upT <= 0){ b.upT = 0; b.lvl = lvlOf(b)+1; addLevelMarks(b); toast(b.def.name + " ist jetzt Stufe " + b.lvl + "."); } }
   for(const t of S.trees) if(t && t.g < 1) t.g = Math.min(1, t.g + dt/80);
@@ -2443,6 +2446,48 @@ function updateCritters(dt){
     v.g.position.set(v.x, groundH(v.x, v.z)+0.02+(v.has ? Math.abs(Math.sin(S.t*8+v.ph))*0.012 : 0), v.z);
   }
 }
+/* ---------- Statistik ---------- */
+let statsOpen = false;
+function statsData(){
+  const depots = S.b.filter(b => b && b.isDepot), stockOf = g => depots.reduce((a, d) => a+(d.stock ? d.stock[g] : 0), 0);
+  const h = S.hist || [], now = S.used || emptyG(); let old = null;
+  for(const e of h) if(S.t-e.t <= 130){ old = e; break; }
+  const span = old ? S.t-old.t : 0, rate = (cur, was, g) => span >= 20 ? Math.round(((cur[g]||0)-(was[g]||0))/span*600)/10 : null;
+  const waiting = emptyG(), eaters = S.b.filter(b => b && b.status === "done" && b.def.eats && !b.fed);
+  for(const b of S.b){ if(!b) continue;
+    if(b.status === "site" && !b.expedition){ for(const g of GOODS) if((b.need[g]||0) > b.got[g]) waiting[g]++; }
+    else if(b.status === "done" && b.def.inn && !b.def.eats && !b.isDepot){ for(const g in b.def.inn) if(b.inb[g] < ((b.def.use && b.def.use[g]) || 1)) waiting[g]++; } }
+  for(const b of eaters){ const foods = Object.keys(b.def.inn); if(foods.every(g => stockOf(g) <= 0)) for(const g of foods) waiting[g]++; }
+  const rows = GOODS.map(g => {
+    const st = stockOf(g), pr = old ? rate(S.made, old.made, g) : null, us = old ? rate(now, old.used, g) : null, w = waiting[g], mx = OUTMAX[g];
+    let v = {ic:"🟢", t:"in Ordnung"};
+    if(st <= 0 && w > 0) v = {ic:"🔴", t:"Engpass: nichts im Lager, " + w + (w === 1 ? " Gebäude wartet" : " Gebäude warten")};
+    else if(w > 0 && st < 3 && !(pr > 0)) v = {ic:"🟠", t:"knapp: " + w + " warten, keine Produktion"};
+    else if(mx != null && st >= mx) v = {ic:"💤", t:"Lager voll (Max. " + mx + ")"};
+    else if(st <= 0 && !(pr > 0) && !(us > 0) && !(S.made[g] > 0)) v = {ic:"⚪", t:"unbenutzt"};
+    return {g, st, pr, us, v, w};
+  });
+  const probs = new Map();
+  for(const b of S.b){ if(!b || b.status !== "done") continue; let r = null; try{ r = statusOf(b); }catch(e){} if(!r || r.ic === "⏳" || r.ic === "💤") continue;
+    const k = r.ic + " " + r.t, o = probs.get(k) || {ic:r.ic, t:r.t, n:0, names:[]}; o.n++; if(o.names.length < 3) o.names.push(b.name || b.def.name); probs.set(k, o); }
+  return {rows, probs:[...probs.values()].sort((a, b) => b.n-a.n), span};
+}
+function statsHtml(){
+  const D = statsData(), f = v => v == null ? "–" : v;
+  const rows = D.rows.map(r => `<tr><td>${GI[r.g]} ${GN[r.g]}</td><td>${r.st}</td><td>${f(r.pr)}</td><td>${f(r.us)}</td><td style="text-align:left">${r.v.ic} ${r.v.t}</td></tr>`).join("");
+  const pr = D.probs.length ? "<ul style='margin:6px 0 0 16px;padding:0'>" + D.probs.slice(0, 10).map(p => `<li>${p.ic} ${p.t} <small>(${p.n}× – ${p.names.join(", ")}${p.n > 3 ? ", …" : ""})</small></li>`).join("") + "</ul>" : "<p>Keine Störungen.</p>";
+  return `<h2>📊 Statistik</h2><p style="font-size:13px;color:#c9bd9e">Produktion und Verbrauch pro Minute (letzte ca. 2 Minuten${D.span < 20 ? " – noch zu wenig Daten" : ""}). Lager = alle Lager zusammen.</p>
+    <table id="statTbl"><tr><th></th><th>Lager</th><th>Prod./min</th><th>Verbr./min</th><th style="text-align:left">Lage</th></tr>${rows}</table>
+    <h3 style="margin:12px 0 0">Störungen</h3>${pr}<div class="row"><button class="btn primary" id="mBack">Schliessen</button></div>`;
+}
+function showStats(){
+  openModal(statsHtml()); statsOpen = true;
+  document.getElementById("mBack").onclick = closeModal;
+}
+setInterval(() => {
+  if(!statsOpen || document.getElementById("modal").hidden || !document.getElementById("statTbl")){ if(statsOpen && document.getElementById("modal").hidden) statsOpen = false; return; }
+  document.getElementById("modalBox").innerHTML = statsHtml(); document.getElementById("mBack").onclick = closeModal;
+}, 1500);
 /* ---------- Handelspartner: fremde Händlerschiffe ---------- */
 const TRADE_VALUE = {holz:1, stein:1.5, brett:2, fisch:1, korn:1, mehl:1.5, brot:2, bier:2.5, erz:2.5, kohle:2, eisen:4, wolle:1.5, stoff:3, fleisch:2};
 const TRADE_STAY = 150;
@@ -2735,8 +2780,8 @@ function finishCave(c, dp){
   c.done = true; c.msg = loot.t + (Object.keys(loot.g).length ? " Fund: " + Object.entries(loot.g).map(([g,n]) => n + "× " + GI[g]).join(", ") + "." : "");
   toast("Höhle: " + loot.t); refreshCaves(); saveGame();
 }
-function openModal(html){ const m = document.getElementById("modal"); document.getElementById("modalBox").innerHTML = html; m.hidden = false; }
-function closeModal(){ document.getElementById("modal").hidden = true; }
+function openModal(html){ statsOpen = false; const m = document.getElementById("modal"); document.getElementById("modalBox").innerHTML = html; m.hidden = false; }
+function closeModal(){ document.getElementById("modal").hidden = true; statsOpen = false; }
 function showHelp(){
   openModal(`<h2>Siedlung</h2>
   <p>Baue aus dem Langhaus ein Dorf, das den Winter übersteht, und besiedle die Nachbarinseln. Wie in «Die Siedler» sorgen Träger auf deinen Strassen dafür, dass alles dort ankommt, wo es gebraucht wird.</p>
@@ -2753,6 +2798,7 @@ function showHelp(){
    <li><b>Ausbau &amp; Namen:</b> Im Info-Fenster kannst du Gebäude benennen und bis Stufe 3 ausbauen (Material aus dem Lager, +25 % Tempo je Stufe, Wohnhäuser und Hallen bringen mehr Träger). 🔥 oben rechts zeigt den Warenfluss: rote Strassen sind überlastet.</li>
    <li><b>Entdecker 🧭</b> (Symbol oben): Zuerst baust du die Entdeckerhütte (Logistik), dort ist er einquartiert. Er läuft über Land und deckt Nebel auf, auf der eigenen Insel allein, auf anderen Inseln mit einem Schiff, das ihn absetzt und nach der Erkundung wieder abholt. Strassen decken den Nebel nur noch direkt daneben auf.</li>
    <li><b>Bauernhöfe</b>: Wähle beim Bauen die Zucht: Getreidehof (Korn für Mehl, Brot und Bier), Schafzucht (Wolle, in der Webstube zu Stoff) oder Schweinezucht (Fleisch als Nahrung). Die Werft braucht pro Schiff 2 Stoff für das Segel.</li>
+   <li><b>Statistik 📊</b> (oben rechts): Zeigt pro Ware Lager, Produktion und Verbrauch pro Minute und die Lage (🔴 Engpass, 🟠 knapp, 💤 Lager voll). Darunter stehen die aktuellen Störungen der Gebäude.</li>
    <li><b>Händler</b>: Mit einem Hafen am Langhaus legen alle paar Minuten fremde Händlerschiffe an. Tippe oben auf 🏴, um Waren aus dem Langhaus-Lager zu tauschen. Der Händler bleibt nur kurz.</li>
    <li><b>Leben im Dorf</b>: Träger ohne Auftrag rasten, schlendern über die Strassen oder treffen sich am Thing-Platz bzw. Marktplatz. Satte Bewohner gehen vor ihrem Haus spazieren, und an Holzfäller, Steinbruch, Mine, Fischer, Hof, Förster und Schmiede arbeitet eine Figur, solange das Gebäude arbeitet.</li>
    <li><b>Grafik &amp; Tageszeit</b>: Im Menü (☰) schaltest du Schatten (hoch/niedrig) und optional den Tag-Nacht-Wechsel ein (standardmässig immer Tag). Nachts leuchten Fenster und Feuer; Schornsteine rauchen, Mühlen drehen sich, Möwen kreisen. Auf dem Handy ist die Grafik standardmässig niedrig.</li>
@@ -2936,6 +2982,7 @@ document.getElementById("rotBtn").onclick = rotateGhost;
 document.getElementById("noBtn").onclick = () => { hideConfirm(); moveGhost(null); };
 document.getElementById("menuBtn").onclick = showMenu;
 document.getElementById("stockBtn").onclick = showStock;
+document.getElementById("statBtn").onclick = showStats;
 let flowOn = false, flowMesh = null, flowT = 0;
 function refreshFlow(){
   if(flowMesh){ scene.remove(flowMesh); flowMesh.geometry.dispose(); flowMesh = null; }

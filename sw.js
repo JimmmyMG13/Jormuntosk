@@ -4,7 +4,7 @@
 // Anfragen, Aktivitätsprotokoll etc.) werden NIE gecacht, sondern laufen immer
 // live über das Netz — sonst würden veraltete Vereinsdaten angezeigt.
 
-const CACHE_NAME = "jormuntosk-shell-v76";
+const CACHE_NAME = "jormuntosk-shell-v77";
 
 const APP_SHELL = [
   "uebersicht.html",
