@@ -86,10 +86,10 @@ body.statdock.stockdock #info{right:854px}
 #palette .sep{flex:0 0 1px;background:rgba(255,235,190,.2);margin:4px 2px}
 #toast{position:fixed;left:50%;bottom:226px;transform:translateX(-50%);max-width:min(560px,(92vw / var(--ui, 1)));padding:9px 16px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:5}
 #toast.on{opacity:1}
-#hint{position:fixed;left:50%;bottom:164px;transform:translateX(-50%);padding:6px 14px;font-size:13px;color:#d9cfb6;pointer-events:none;max-width:(92vw / var(--ui, 1));text-align:center}
+#hint{position:fixed;left:50%;bottom:164px;transform:translateX(-50%);padding:6px 14px;font-size:13px;color:#d9cfb6;pointer-events:none;max-width:calc(92vw / var(--ui, 1));text-align:center}
 #confirm{position:fixed;left:50%;bottom:164px;transform:translateX(-50%);display:flex;gap:8px;padding:8px}
 #modal{position:fixed;inset:0;background:rgba(10,8,5,.66);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
-#modal .box{max-width:560px;width:100%;max-height:(92vh / var(--ui, 1));overflow:auto;padding:20px 22px;background:#231d14;border:1px solid #5f8f4e;border-radius:12px}
+#modal .box{max-width:560px;width:100%;max-height:calc(92vh / var(--ui, 1));overflow:auto;padding:20px 22px;background:#231d14;border:1px solid #5f8f4e;border-radius:12px}
 #modal h2{margin:0 0 8px;font:400 28px Georgia,serif}
 #modal p,#modal li{color:#d9cfb6}
 #modal ul{padding-left:18px;margin:6px 0}
@@ -1913,6 +1913,18 @@ function moveCarriers(dt){
           else { dst.transit[j.g]--; if(dst.status === "site"){ dst.got[j.g]++; noteUse(j.g); } else dst.inb[j.g]++; }
         }
         c.job = null; c.carry = null; c.load.visible = false; c.idleT = 0;
+        /* Rückfracht: liegt am eben belieferten Betrieb fertige Ware bereit, nimmt der Träger sie gleich mit ins Lager */
+        if(S.b[dst.id] === dst && !dst.isDepot && dst.status === "done" && dst.def.out && dst.dep === c.home && H.isDepot){
+          const og = dst.def.out;
+          if(sup(dst, og) > 0){
+            const r = bfs(doorOf(H));
+            if(r.dist[c.cur] >= 0){
+              dst.outb[og]--; if(H.isMarket) H.inc[og]++; S.backhaul = (S.backhaul || 0) + 1;
+              c.job = {src:dst, dst:H, g:og, stage:"toDst"}; c.carry = og; c.load.material = mat(LOADCOL[og]); c.load.visible = true; c.idleT = 0; c.idle = null;
+              c.path = routeFrom(c.cur, r);
+            }
+          }
+        }
       }
     } else {
       c.idleT += dt;
