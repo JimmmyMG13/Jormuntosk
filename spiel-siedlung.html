@@ -115,10 +115,7 @@ body.statdock.stockdock #info{right:854px}
 <div id="top">
   <a class="btn panel" href="spiele.html" title="Zurück zu den Spielen">←</a>
   <div id="res" class="panel">
-    <span title="Holz">🪵 <b id="rHolz">0</b></span>
-    <span title="Bretter">📏 <b id="rBrett">0</b></span>
-    <span title="Steine">🪨 <b id="rStein">0</b></span>
-    <span title="Fisch">🐟 <b id="rFisch">0</b></span>
+    <span id="resGoods" style="display:contents"></span>
     <span title="Freie Träger / alle Träger">🚶 <b id="rTraeger">0</b></span>
     <span title="Einwohner">👥 <b id="rPop">0</b></span>
     <span title="Flotte verwalten" id="fleetBtn" style="cursor:pointer">⛵ <b id="rShips">0</b></span>
@@ -2442,9 +2439,29 @@ function showCat(id){
   document.querySelectorAll("#tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.cat === cat.id));
   items.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === tool));
 }
+/* Rohstoffleiste: Nahrung (Fisch, Brot, Fleisch) zusammengefasst; weitere Waren erscheinen, sobald es sie gibt */
+const FOOD = ["fisch","brot","fleisch"], BAR_ALWAYS = new Set(["holz","brett","stein","nahrung"]), BAR_ORDER = ["holz","brett","stein","nahrung","bier","korn","mehl","erz","kohle","eisen","wolle","stoff","gold"];
+let barSeen = {}, barKey = "";
+function updateGoodsBar(){
+  const val = (g) => g === "nahrung" ? FOOD.reduce((a, k) => a + S.stock[k], 0) : S.stock[g];
+  for(const g of BAR_ORDER) if(val(g) > 0) barSeen[g] = true;
+  const vis = BAR_ORDER.filter(g => BAR_ALWAYS.has(g) || barSeen[g]), key = vis.join(",");
+  const box = document.getElementById("resGoods");
+  if(key !== barKey){
+    barKey = key;
+    box.innerHTML = vis.map(g => `<span data-g="${g}" style="cursor:pointer">${g === "nahrung" ? "🍖" : GI[g]} <b></b></span>`).join("");
+    box.querySelectorAll("span").forEach(e => e.onclick = showStock);
+  }
+  box.querySelectorAll("span").forEach(e => {
+    const g = e.dataset.g, v = String(val(g)), b = e.firstElementChild;
+    if(b.textContent !== v) b.textContent = v;
+    const t = g === "nahrung" ? "Nahrung: " + FOOD.map(k => GN[k] + " " + S.stock[k]).join(", ") : GN[g];
+    if(e.title !== t) e.title = t;
+  });
+}
 function updateHud(){
   const f = (id, v) => { const e = document.getElementById(id); if(e.textContent !== String(v)) e.textContent = v; };
-  f("rHolz", S.stock.holz); f("rBrett", S.stock.brett); f("rStein", S.stock.stein); f("rFisch", S.stock.fisch);
+  updateGoodsBar();
   f("rTraeger", S.carriers.filter(c => !c.job).length + "/" + S.carriers.length); f("rPop", population()); f("rShips", S.ships.length + "/" + maxShips());
   { const tb = document.getElementById("tradeBtn"), on = !!(S.trader && S.trader.state === "dock"); tb.style.display = on ? "" : "none"; if(on) f("rTrade", Math.ceil(S.trader.t) + " s"); }
   const m = Math.floor(S.t/60), s = Math.floor(S.t%60); f("rTime", m + ":" + String(s).padStart(2, "0"));
