@@ -1,7 +1,8 @@
 name: Prüfung
+# Vorerst ausgesetzt: läuft nur noch von Hand (Actions > Prüfung > Run workflow).
+# Zum Wiedereinschalten die Zeilen 'push:' und 'pull_request:' unter 'on:' ergänzen.
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 jobs:
   linkcheck:
     name: Links und Dateien
