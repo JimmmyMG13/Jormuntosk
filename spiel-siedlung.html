@@ -57,14 +57,22 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 #info h3{margin:0 0 4px;font:600 17px Georgia,serif}
 #info p{margin:4px 0;color:#d9cfb6;font-size:14px}
 #info .row{display:flex;gap:6px;margin-top:8px}
-#top,#goals,#info,#statDock,#stockDock,#palette,#toast,#hint,#modal .box{zoom:var(--ui, 1)}
+#top,#goals,#info,#statDock,#stockDock,#routeDock,#palette,#toast,#hint,#modal .box{zoom:var(--ui, 1)}
 #statDock{position:fixed;right:8px;top:calc(var(--toph, 66px) / var(--ui, 1));width:390px;max-width:calc((100vw / var(--ui, 1)) - 16px);max-height:max(180px, calc((100vh - var(--toph, 66px) - 250px) / var(--ui, 1)));overflow:auto;padding:10px 12px;font-size:13px;z-index:3}
-#statDock[hidden],#stockDock[hidden]{display:none}
+#statDock[hidden],#stockDock[hidden],#routeDock[hidden]{display:none}
 #statDock h2{margin:0 0 4px;font:600 17px Georgia,serif;display:flex;justify-content:space-between;align-items:center}
 #statDock h3{font-size:14px}
 #statDock #statTbl{font-size:12px}
 #statDock #statTbl th,#statDock #statTbl td{padding:2px 4px}
 #stockDock{position:fixed;right:8px;top:calc(var(--toph, 66px) / var(--ui, 1));width:440px;max-width:calc((100vw / var(--ui, 1)) - 16px);max-height:max(180px, calc((100vh - var(--toph, 66px) - 250px) / var(--ui, 1)));overflow:auto;padding:10px 12px;font-size:13px;z-index:3}
+#routeDock{position:fixed;right:8px;top:calc(var(--toph, 66px) / var(--ui, 1));width:440px;max-width:calc((100vw / var(--ui, 1)) - 16px);max-height:max(180px, calc((100vh - var(--toph, 66px) - 250px) / var(--ui, 1)));overflow:auto;padding:10px 12px;font-size:13px;z-index:3}
+#routeDock h2{margin:0 0 4px;font:600 17px Georgia,serif;display:flex;justify-content:space-between;align-items:center}
+#routeDock .rt{border:1px solid #5a4a30;border-radius:8px;padding:8px;margin:8px 0}
+#routeDock .rt h4{margin:0 0 6px;font-size:14px;display:flex;gap:6px;align-items:center}
+#routeDock .rt h4 input{flex:1;min-width:0}
+#routeDock .st{display:flex;gap:6px;align-items:center;padding:2px 0}
+#routeDock .st a{flex:1;cursor:pointer;text-decoration:underline dotted}
+#routeDock select{max-width:100%}
 #stockDock h2{margin:0 0 4px;font:600 17px Georgia,serif;display:flex;justify-content:space-between;align-items:center}
 #stockDock h3{font-size:14px;margin:10px 0 6px}
 #stockDock #stockTbl,#stockDock #cfgTbl{font-size:12px}
@@ -109,7 +117,7 @@ body.statdock.stockdock #info{right:854px}
   #speed{margin-left:auto}
   #goals{top:calc(var(--toph, 66px) / var(--ui, 1));width:230px;font-size:13px}
   #info{top:calc(var(--toph, 66px) / var(--ui, 1))}
-  #statDock,#stockDock{top:calc(var(--toph, 66px) / var(--ui, 1));left:8px;right:auto !important;width:auto;max-height:calc((100vh / var(--ui, 1)) - 330px)}
+  #statDock,#stockDock,#routeDock{top:calc(var(--toph, 66px) / var(--ui, 1));left:8px;right:auto !important;width:auto;max-height:calc((100vh / var(--ui, 1)) - 330px)}
   body.statdock #info,body.stockdock #info{right:8px}
   #mini{display:none;bottom:auto;top:136px}
   #palette{left:50%;max-width:calc((100vw / var(--ui, 1)) - 16px)}
@@ -131,6 +139,7 @@ body.statdock.stockdock #info{right:854px}
     <span title="Einwohner">👥 <b id="rPop">0</b></span>
     <span title="Flotte verwalten" id="fleetBtn" style="cursor:pointer">⛵ <b id="rShips">0</b></span>
     <span title="Händler im Hafen" id="tradeBtn" style="cursor:pointer;display:none">🏴 <b id="rTrade">0</b></span>
+    <span title="Lieferrouten verwalten" id="routeBtn" style="cursor:pointer">🚚 <b id="rRoutes">0</b></span>
     <span title="Entdecker" id="explBtn" style="cursor:pointer">🧭</span>
     <span title="Spielzeit">⏱ <b id="rTime" style="min-width:3.2em">0:00</b></span>
   </div>
@@ -151,6 +160,7 @@ body.statdock.stockdock #info{right:854px}
 <div id="info" class="panel" hidden></div>
 <div id="statDock" class="panel" hidden></div>
 <div id="stockDock" class="panel" hidden></div>
+<div id="routeDock" class="panel" hidden></div>
 <div id="toast" class="panel"></div>
 <div id="confirm" class="panel" hidden><button class="btn primary" id="okBtn">✓ Hier bauen</button><button class="btn" id="rotBtn" title="Drehen (R)">⟳</button><button class="btn" id="noBtn">✕</button></div>
 <div id="hint" class="panel" hidden></div>
@@ -2555,7 +2565,7 @@ function updateGoodsBar(){
 function updateHud(){
   const f = (id, v) => { const e = document.getElementById(id); if(e.textContent !== String(v)) e.textContent = v; };
   updateGoodsBar();
-  f("rTraeger", S.carriers.filter(c => !c.job).length + "/" + S.carriers.length); f("rPop", population()); f("rShips", S.ships.length + "/" + maxShips());
+  f("rTraeger", S.carriers.filter(c => !c.job).length + "/" + S.carriers.length); f("rPop", population()); f("rShips", S.ships.length + "/" + maxShips()); f("rRoutes", S.routes.length);
   { const tb = document.getElementById("tradeBtn"), on = !!(S.trader && S.trader.state === "dock"); tb.style.display = on ? "" : "none"; if(on) f("rTrade", Math.ceil(S.trader.t) + " s"); }
   const m = Math.floor(S.t/60), s = Math.floor(S.t%60); f("rTime", m + ":" + String(s).padStart(2, "0"));
   if(selected && S.b[selected.id] === selected) renderInfo(); else if(selected) selectBuilding(null);
@@ -2889,6 +2899,7 @@ function renderStats(){
 }
 function showStats(){
   if(!statsOpen && window.innerWidth / UI_SCALE < 1300 && !document.getElementById("stockDock").hidden) showStock();
+  if(!statsOpen && !document.getElementById("routeDock").hidden) showRoutes();
   statsOpen = !statsOpen;
   const box = document.getElementById("statDock"); box.hidden = !statsOpen; document.body.classList.toggle("statdock", statsOpen);
   document.getElementById("statBtn").classList.toggle("on", statsOpen);
@@ -3437,8 +3448,51 @@ function renderStock(force){
   });
   box.scrollTop = y0;
 }
+/* Routenverwaltung (Panel oben in der Mitte: 🚚) */
+let routeSel = "";
+function routeEligible(dpId){ return S.b.filter(b => b && !b.isDepot && b.status === "done" && !b.route && b.dep === dpId && (b.def.out || b.def.inn) && !b.expedition); }
+function renderRoutes(force){
+  const box = document.getElementById("routeDock"), y0 = box.scrollTop;
+  if(!force && box.contains(document.activeElement) && document.activeElement !== box && /INPUT|SELECT/.test(document.activeElement.tagName)) return;
+  const dn = (d) => d === S.b[0] ? "Langhaus" : (d.name || (d.isMarket ? "Marktplatz" : "Kolonie"));
+  const bn = (b) => b.def.icon + " " + b.def.name + (b.name ? " – " + b.name : "") + " (" + b.x + "/" + b.y + ")";
+  const esc = (t) => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const rts = S.routes.map(r => {
+    const H = S.b[r.dp], nc = S.carriers.filter(c => c.route === r.id), busy = nc.filter(c => c.job).length;
+    const stops = r.stops.map(i => S.b[i]).filter(Boolean), elig = routeEligible(r.dp);
+    return `<div class="rt" data-r="${r.id}"><h4>🚚 <input data-act="name" maxlength="24" placeholder="Route ${r.id}" value="${esc(r.name || "")}"><button class="btn" data-act="del" title="Route auflösen">🗑</button></h4>
+      <div style="color:#c9bd9e;margin-bottom:4px">Lager: ${H ? dn(H) : "?"} · Träger: ${nc.length}/${r.n} (${busy} unterwegs) <button class="btn" data-act="less">➖</button><button class="btn" data-act="more">➕</button></div>
+      ${stops.map(b => `<div class="st"><a data-act="go" data-b="${b.id}">${bn(b)}</a>${b.st ? `<span title="${esc(b.st.t)}">${b.st.ic}</span>` : ""}<button class="btn" data-act="out" data-b="${b.id}" title="Aus Route nehmen">✕</button></div>`).join("")}
+      ${elig.length ? `<div class="st"><select data-act="addsel">${elig.map(b => `<option value="${b.id}">${esc(bn(b))}</option>`).join("")}</select><button class="btn" data-act="add">➕ Station</button></div>` : ""}</div>`;
+  }).join("") || `<p style="color:#c9bd9e">Noch keine Routen. Lege unten eine an oder wähle einen Betrieb und tippe auf «🚚 Route anlegen».</p>`;
+  const freeB = S.b.filter(b => b && !b.isDepot && b.status === "done" && !b.route && b.dep >= 0 && (b.def.out || b.def.inn) && !b.expedition);
+  box.innerHTML = `<h2><span>🚚 Lieferrouten</span><button class="btn" id="routeClose" title="Ausblenden" style="min-width:30px;height:28px;padding:0 8px">✕</button></h2>
+    <p style="font-size:12px;color:#c9bd9e;margin:2px 0 4px">Routen-Träger (orange) liefern Rohstoffe aus dem Lager an die Stationen und nehmen fertige Ware gleich mit zurück. Betriebe auf einer Route bedienen die normalen Träger nicht mehr.</p>${rts}
+    <h3 style="font-size:14px;margin:10px 0 6px">Neue Route</h3>${freeB.length ? `<div class="st"><select id="rtNewSel">${freeB.map(b => `<option value="${b.id}">${esc(bn(b))}</option>`).join("")}</select><button class="btn" id="rtNewBtn">🚚 Anlegen</button></div>` : `<p style="color:#c9bd9e">Kein freier Betrieb vorhanden.</p>`}`;
+  document.getElementById("routeClose").onclick = showRoutes;
+  const nb = document.getElementById("rtNewBtn"); if(nb) nb.onclick = () => { const b = S.b[+document.getElementById("rtNewSel").value]; if(b && routeCreate(b)){ saveGame(); renderRoutes(true); } };
+  box.querySelectorAll(".rt").forEach(div => {
+    const r = routeOf(+div.dataset.r); if(!r) return;
+    div.querySelector("[data-act=name]").onchange = (e) => { r.name = e.target.value.trim().slice(0, 24); saveGame(); };
+    div.querySelector("[data-act=del]").onclick = () => { routeDissolve(r); saveGame(); renderRoutes(true); };
+    div.querySelector("[data-act=more]").onclick = () => { routeSetN(r, r.n+1); saveGame(); renderRoutes(true); };
+    div.querySelector("[data-act=less]").onclick = () => { routeSetN(r, r.n-1); saveGame(); renderRoutes(true); };
+    div.querySelectorAll("[data-act=go]").forEach(a => a.onclick = () => { const b = S.b[+a.dataset.b]; if(b){ cam.tx = b.x+b.w/2; cam.tz = b.y+b.h/2; selectBuilding(b); } });
+    div.querySelectorAll("[data-act=out]").forEach(a => a.onclick = () => { const b = S.b[+a.dataset.b]; if(b){ routeRemoveStop(r, b); if(!r.stops.length) routeDissolve(r); saveGame(); renderRoutes(true); } });
+    const ad = div.querySelector("[data-act=add]"); if(ad) ad.onclick = () => { r.stops.push(+div.querySelector("[data-act=addsel]").value); syncRoutes(); S.dirty = true; saveGame(); renderRoutes(true); };
+  });
+  box.scrollTop = y0;
+}
+function showRoutes(){
+  const box = document.getElementById("routeDock"), on = box.hidden;
+  if(on){ if(!document.getElementById("stockDock").hidden) showStock(); if(statsOpen) showStats(); }
+  box.hidden = !on; document.getElementById("routeBtn").classList.toggle("on", on);
+  if(on) renderRoutes(true);
+}
+setInterval(() => { if(!document.getElementById("routeDock").hidden) renderRoutes(); }, 2000);
 function showStock(){
   const box = document.getElementById("stockDock"), on = box.hidden;
+  if(on && !document.getElementById("routeDock").hidden) showRoutes();
   if(on && window.innerWidth / UI_SCALE < 1300 && statsOpen) showStats();   /* auf schmalen Bildschirmen nur ein Panel */
   box.hidden = !on; document.body.classList.toggle("stockdock", on); document.getElementById("stockBtn").classList.toggle("on", on);
   if(on) renderStock(true);
@@ -3628,6 +3682,7 @@ document.getElementById("rotBtn").onclick = rotateGhost;
 document.getElementById("noBtn").onclick = () => { hideConfirm(); moveGhost(null); };
 document.getElementById("menuBtn").onclick = showMenu;
 document.getElementById("stockBtn").onclick = showStock;
+document.getElementById("routeBtn").onclick = showRoutes;
 document.getElementById("statBtn").onclick = showStats;
 let flowOn = false, flowMesh = null, flowT = 0;
 function refreshFlow(){
