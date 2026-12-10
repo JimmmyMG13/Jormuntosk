@@ -1039,9 +1039,9 @@ function makeModel(type){
     for(const [x,z] of [[0.35,0.35],[1.65,0.35],[0.35,1.65],[1.65,1.65]]) bx(g, 0.14,2.3,0.14, C.dark, x,0,z);
     bx(g, 1.7,0.35,1.7, C.stoneL, 1,0,1);
     bx(g, 1.7,0.12,1.7, C.plank, 1,2.0,1); for(const [x,z,w,d] of [[1,0.18,1.8,0.06],[1,1.82,1.8,0.06],[0.18,1,0.06,1.8],[1.82,1,0.06,1.8]]) bx(g, w,0.35,d, C.wood, x,2.12,z);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.25,0.75,4), mat(C.roof)); roof.position.set(1,3.0,1); roof.rotation.y = Math.PI/4; g.add(roof);
-    for(const [x,z] of [[0.3,0.3],[1.7,0.3],[0.3,1.7],[1.7,1.7]]) bx(g, 0.07,0.95,0.07, C.dark, x,2.1,z);
-    bx(g, 0.05,0.5,0.05, C.dark, 1,3.3,1); bx(g, 0.5,0.3,0.03, C.red, 1.28,3.45,1);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.25,0.75,4), mat(C.roof)); roof.position.set(1,3.95,1); roof.rotation.y = Math.PI/4; g.add(roof);
+    for(const [x,z] of [[0.3,0.3],[1.7,0.3],[0.3,1.7],[1.7,1.7]]) bx(g, 0.07,1.85,0.07, C.dark, x,2.1,z);
+    bx(g, 0.05,0.5,0.05, C.dark, 1,4.25,1); bx(g, 0.5,0.3,0.03, C.red, 1.28,4.4,1);
     bx(g, 0.1,1.9,0.5, C.plank, 1,0.35,1).rotation.set(0,0,0);
     for(const [x,z] of [[0.6,0.12],[1.4,0.12],[0.6,1.88],[1.4,1.88]]){ const d = new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.03,8), mat(x < 1 ? C.red : 0xd8b878)); d.rotation.x = Math.PI/2; d.position.set(x, 2.3, z); g.add(d); }
     brazier(g, 0.3,1.98,0.3, 0.8);
@@ -2319,6 +2319,14 @@ const isStation = (b) => b && b.status === "done" && GARCAP[b.type] != null;
 function cleanGar(b){ if(b.gar) b.gar = b.gar.filter(id => S.b[id] && S.b[id].def.barracks); return b.gar || (b.gar = []); }
 function outOf(r){ let n = 0; for(const b of S.b) if(b && b.gar) for(const id of b.gar) if(id === r.id) n++; return n; }
 function freeWar(r){ return Math.max(0, (r.war||0)-(r.away||0)-outOf(r)); }
+function garSlot(b, i, n){
+  if(b.type === "tower"){ const P = [[0.65,0.75],[1.35,0.75],[0.65,1.35],[1.35,1.35]][i%4]; return [P[0], P[1], 2.12]; }
+  const row = Math.floor(i/4), inRow = Math.min(4, n-row*4), off = ((i%4)-(inRow-1)/2)*0.5, d = 0.5+row*0.4, rot = b.rot || 0;
+  if(rot === 0) return [b.w/2+off, -d, 0];
+  if(rot === 2) return [b.w/2+off, b.h+d, 0];
+  if(rot === 1) return [b.w+d, b.h/2+off, 0];
+  return [-d, b.h/2+off, 0];
+}
 function syncGarrison(b){
   if(!b.vis) return;
   const gar = cleanGar(b), n = isStation(b) ? Math.max(0, gar.length-(b.garAway||0)) : 0;
@@ -2326,7 +2334,7 @@ function syncGarrison(b){
   if(b.garG){ b.vis.remove(b.garG); b.garG = null; }
   if(n <= 0) return;
   const g = new THREE.Group(); g.userData.n = n;
-  for(let i=0; i<n; i++){ const w = raidMesh("d"); const sl = warSlot(b, i, n); w.position.set(sl[0], 0, sl[1]); g.add(w); }
+  for(let i=0; i<n; i++){ const w = raidMesh("d"); const sl = garSlot(b, i, n); w.position.set(sl[0], sl[2], sl[1]); g.add(w); }
   b.garG = g; b.vis.add(g);
 }
 function garAdd(b, delta){
@@ -3325,7 +3333,7 @@ function updateRaid(dt){
     const cx = st.x+st.w/2, cz = st.y+st.h/2;
     if(!rs.some(e => e.hp > 0 && e.st !== "gone" && Math.hypot(e.x-cx, e.z-cz) <= GARR[st.type])) continue;
     const from = gar.length-n;
-    for(let i=0; i<n; i++){ const sl = warSlot(st, i, n); ds.push(raidUnit("d", st.x+sl[0], st.y+sl[1], {home:gar[from+i], stn:st.id, gi:ds.length})); }
+    for(let i=0; i<n; i++){ const sl = garSlot(st, i, n); ds.push(raidUnit("d", st.x+sl[0], st.y+sl[1], {home:gar[from+i], stn:st.id, gi:ds.length})); }
     st.garAway = (st.garAway||0)+n; syncGarrison(st);
     toast("🛡️ Die Besatzung von " + st.def.name + " rückt aus!");
   }
