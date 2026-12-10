@@ -3031,18 +3031,18 @@ function updateGeologists(dt){
     } else if(G.state === "search"){
       G.t -= dt;
       if(G.t <= 0){
-        const i = G.queue[0];
+        const gx = G.cell%N, gy = (G.cell/N)|0;
+        let i, bd = 1e9; for(const j of G.queue){ const d = Math.hypot(j%N-gx, ((j/N)|0)-gy); if(d < bd){ bd = d; i = j; } }
         if(i === undefined) geoBack(G);
         else {
-          const gx = G.cell%N, gy = (G.cell/N)|0;
-          if(Math.hypot(i%N-gx, ((i/N)|0)-gy) > GEO_RC){ const p = walkBFS(G.cell, k => k === i); if(p && p.length) G.path = p; else G.queue.shift(); G.t = 0.1; }
+          if(Math.hypot(i%N-gx, ((i/N)|0)-gy) > GEO_RC){ const p = walkBFS(G.cell, k => k === i); if(p && p.length) G.path = p; else G.queue.splice(G.queue.indexOf(i), 1); G.t = 0.1; }
           else { G.queue = G.queue.filter(j => { if(Math.hypot(j%N-gx, ((j/N)|0)-gy) <= GEO_RC){ geoCheck(G, j); return false; } return true; }); G.t = GEO_STEP; if(!G.queue.length) geoBack(G); }
         }
       }
     }
     const h = groundH(G.x, G.z), moving = G.path.length > 0;
     const zc = ["waitShip","aboard","walk","search"].includes(G.state) ? (G.state === "search" ? G.queue : (G.zone || [])) : [];
-    if(G.zkey !== G.state + ":" + zc.length && (!G.zT || S.t-G.zT > 0.8 || !zc.length)){ G.zkey = G.state + ":" + zc.length; G.zT = S.t; G.zmesh = dropMesh(G.zmesh); if(zc.length){ G.zmesh = cellsMesh(zc, 0x7fd05a, 0.6, 4, 0.16); geoGroup.add(G.zmesh); } }
+    if(G.zkey !== G.state + ":" + zc.length && (!G.zT || S.t-G.zT > 0.8 || !zc.length)){ G.zkey = G.state + ":" + zc.length; G.zT = S.t; G.zmesh = dropMesh(G.zmesh); if(zc.length){ G.zmesh = cellsMesh(zc, 0x2fb4ff, 0.7, 4, 0.16); geoGroup.add(G.zmesh); } }
     G.vis.visible = G.state !== "home" && G.state !== "aboard";
     G.vis.position.set(G.x, h+0.02+(moving ? Math.abs(Math.sin(S.t*8))*0.04 : 0), G.z);
     if(G.yaw !== undefined) G.vis.rotation.y = G.yaw;
