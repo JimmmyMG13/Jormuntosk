@@ -1319,7 +1319,7 @@ function createJob(src, dst, g, dp){
   best.path = (best.path.length ? [a] : []).concat(routeFrom(a, r));
   best.job = {src, dst, g, stage:"toSrc"}; best.idleT = 0;
   if(src.isDepot) src.res[g]++; else src.resOut[g]++;
-  if(!dst.isDepot) dst.transit[g]++; else if(dst.isMarket) dst.inc[g]++;
+  if(!dst.isDepot){ dst.transit[g]++; dst.lastIn = S.t; } else if(dst.isMarket) dst.inc[g]++;
   return true;
 }
 function dispatch(){
@@ -1336,7 +1336,7 @@ function dispatchDepot(dp){
     else if(b.def.inn){
       if(b.type === "shipyard" && S.ships.length >= MAXSHIPS && !b.build) continue;
       if(b.def.out && outMax(dp, b.def.out) != null && dp.stock[b.def.out] + b.outb[b.def.out] >= outMax(dp, b.def.out)) continue;   /* genug auf Lager: nicht weiter verarbeiten */
-      for(const g in b.def.inn){ const have = b.inb[g]+b.transit[g], n = b.def.inn[g]-have; for(let k=0; k<n; k++) dem.push({b, g, lv:(have+k)/b.def.inn[g]}); }
+      for(const g in b.def.inn){ const have = b.inb[g]+b.transit[g], n = b.def.inn[g]-have, use = (b.def.use && b.def.use[g]) || 1; for(let k=0; k<n; k++) dem.push({b, g, lv:(k === 0 && have > 0 && have < use) ? -1 : (have+k)/b.def.inn[g]}); }   /* angefangene Charge zuerst vollmachen, sonst verhungert die Brauerei neben der Mühle */
     }
   }
   /* Marktplatz: fehlende Waren aus dem Hauptlager holen */
@@ -1363,7 +1363,8 @@ function dispatchDepot(dp){
     const sa = a.b.status === "site", sb = b.b.status === "site";
     if(sa !== sb) return sa ? -1 : 1;
     const pa = prioOf(dp, a.g), pb = prioOf(dp, b.g); if(pa !== pb) return pb-pa;
-    return (sa ? 0 : a.lv) - (sb ? 0 : b.lv);
+    if(!sa && a.lv !== b.lv) return a.lv - b.lv;
+    return sa ? 0 : (a.b.lastIn || 0) - (b.b.lastIn || 0);   /* bei Gleichstand: wer am längsten nichts bekam */
   });
   let made = 0;
   /* Fast volle Produzentenlager zuerst leeren, sonst steht die Produktion still, weil alle Träger mit Lieferungen belegt sind */
