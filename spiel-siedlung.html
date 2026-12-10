@@ -1689,6 +1689,7 @@ function dispatchRoutes(){
           const rank = (si - (r.rd || 0) + nS) % nS;
           for(const g in inn){
             const have = b.inb[g] + b.transit[g]; if(have >= inn[g] || sup(H, g) <= 0) continue;
+            if(r.direct && stops.some(o => o !== b && o.def.out === g)) continue;   /* Direktroute: diese Ware kommt von einer Station der Route, nie aus dem Lager */
             /* Reserve wie bei normalen Lieferungen: Baustellen und eingestellte Mindestbestände gehen vor */
             if(KEEP[g] !== undefined || cfgOf(H, g).min != null){ let sn = 0; for(const o of S.b) if(o && o.status === "site" && !o.expedition && o.dep === H.id) sn += Math.max(0, (o.need[g]||0)-o.got[g]-o.transit[g]); if(sup(H, g) <= keepOf(H, g)+sn) continue; }
             const need = inn[g]-have;
@@ -1699,7 +1700,13 @@ function dispatchRoutes(){
         if(og && sup(b, og) > 0){
           /* Standard: alles zuerst ins Lager. Nur wenn die Route «direkt» ist, geht die Ware an eine Station derselben Route, die sie braucht */
           let to = H;
-          if(r.direct){ const t = stops.find(o => o !== b && o.def.inn && o.def.inn[og] && o.inb[og] + o.transit[og] < o.def.inn[og] && !(o.type === "shipyard" && S.ships.length >= maxShips() && !o.build)); if(t) to = t; }
+          if(r.direct){
+            const cons = stops.filter(o => o !== b && o.def.inn && o.def.inn[og]);
+            if(cons.length){   /* Direktroute: geht nur an eine Station der Route, nie ins Lager; ist keine bereit, bleibt die Ware liegen */
+              const t = cons.find(o => o.inb[og] + o.transit[og] < o.def.inn[og] && !(o.type === "shipyard" && S.ships.length >= maxShips() && !o.build));
+              if(!t) return; to = t;
+            }
+          }
           const rank = (si - (r.rr || 0) + nS) % nS;
           if(rank < bpr){ bpr = rank; bp = {src:b, dst:to, g:og, si}; }
         }
@@ -2675,7 +2682,7 @@ function renderInfo(force){
     if(rr){
       const nc = S.carriers.filter(c => c.route === rr.id).length;
       li.push("🚚 <b>" + esc(routeName(rr)) + "</b>: " + rr.stops.length + " Station" + (rr.stops.length === 1 ? "" : "en") + ", " + nc + " Träger" + (nc ? "" : " (keiner verfügbar)") + ". Die Routen-Träger liefern Rohstoffe aus dem Lager hierher und nehmen fertige Ware gleich mit zurück.");
-      routeUi = `<button class="btn" id="rtMore">➕ Träger</button><button class="btn" id="rtLess">➖ Träger</button><button class="btn${rr.direct ? " on" : ""}" id="rtDirect" title="An: Ware geht direkt an eine Station dieser Route, die sie braucht. Aus: alles zuerst ins Lager.">🔗 Direkt ${rr.direct ? "an" : "aus"}</button><button class="btn" id="rtOut">Aus Route nehmen</button><button class="btn" id="rtDel">Route auflösen</button>`;
+      routeUi = `<button class="btn" id="rtMore">➕ Träger</button><button class="btn" id="rtLess">➖ Träger</button><button class="btn${rr.direct ? " on" : ""}" id="rtDirect" title="An: Ware zwischen den Stationen dieser Route geht nur direkt, nie über das Lager. Aus: alles zuerst ins Lager.">🔗 Direkt ${rr.direct ? "an" : "aus"}</button><button class="btn" id="rtOut">Aus Route nehmen</button><button class="btn" id="rtDel">Route auflösen</button>`;
     } else {
       routeUi = `<button class="btn" id="rtNew">🚚 Route anlegen</button>` + S.routes.filter(r => r.dp === b.dep).map(r => `<button class="btn" data-rt="${r.id}">➕ zu ${esc(routeName(r))}</button>`).join("");
     }
@@ -3478,7 +3485,7 @@ function renderRoutes(force){
     const stops = r.stops.map(i => S.b[i]).filter(Boolean), elig = routeEligible(r.dp);
     return `<div class="rt${r.id === routeFocus ? " on" : ""}" data-r="${r.id}"><h4><button class="btn${r.id === routeFocus ? " on" : ""}" data-act="focus" title="Route auf der Karte anzeigen">👁</button> <input data-act="name" maxlength="24" placeholder="Route ${r.id}" value="${esc(r.name || "")}"><button class="btn" data-act="del" title="Route auflösen">🗑</button></h4>
       <div style="color:#c9bd9e;margin-bottom:4px">Lager: ${H ? dn(H) : "?"} · Träger: ${nc.length}/${r.n} (${busy} unterwegs) <button class="btn" data-act="less">➖</button><button class="btn" data-act="more">➕</button></div>
-      <label style="display:block;margin:4px 0" title="Aus: Alles geht zuerst ins Lager. An: Ware geht direkt an eine Station dieser Route, die sie braucht (z. B. Holzfäller → Sägewerk)."><input type="checkbox" data-act="direct"${r.direct ? " checked" : ""}> Direkt zwischen Stationen liefern</label>
+      <label style="display:block;margin:4px 0" title="Aus: Alles geht zuerst ins Lager. An: Ware, die eine andere Station dieser Route braucht, geht nur direkt dorthin und nie über das Lager (z. B. Holzfäller → Sägewerk). Endprodukte kommen ins Lager."><input type="checkbox" data-act="direct"${r.direct ? " checked" : ""}> Direkt zwischen Stationen liefern</label>
       ${stops.map(b => `<div class="st"><a data-act="go" data-b="${b.id}">${bn(b)}</a>${b.st ? `<span title="${esc(b.st.t)}">${b.st.ic}</span>` : ""}<button class="btn" data-act="out" data-b="${b.id}" title="Aus Route nehmen">✕</button></div>`).join("")}
       ${elig.length ? `<div class="st"><select data-act="addsel">${elig.map(b => `<option value="${b.id}">${esc(bn(b))}</option>`).join("")}</select><button class="btn" data-act="add">➕ Station</button></div>` : ""}</div>`;
   }).join("") || `<p style="color:#c9bd9e">Noch keine Routen. Lege unten eine an oder wähle einen Betrieb und tippe auf «🚚 Route anlegen».</p>`;
