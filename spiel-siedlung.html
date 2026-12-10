@@ -32,9 +32,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 #res{display:flex;gap:6px;flex-wrap:wrap;padding:5px 8px;align-items:center}
 #res span{display:inline-flex;gap:4px;align-items:center;padding:2px 6px;white-space:nowrap}
 #res b{font-weight:600;min-width:1.4em;text-align:right}
-#speed{margin-left:auto;display:flex;gap:4px}
+#speed{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc((100vw / var(--ui, 1)) - 16px)}
 #speed .btn{min-width:34px;padding:0 8px}
-#goals{position:fixed;left:8px;top:66px;width:250px;max-width:calc(100vw - 16px);padding:10px 12px;font-size:14px}
+#goals{position:fixed;left:8px;top:calc(var(--toph, 66px) / var(--ui, 1));width:250px;max-width:calc((100vw / var(--ui, 1)) - 16px);padding:10px 12px;font-size:14px}
 #goals h3{margin:0 0 6px;font:600 14px system-ui;display:flex;justify-content:space-between;cursor:pointer}
 #goals ul{list-style:none;margin:0;padding:0}
 #goals li{padding:2px 0 2px 22px;position:relative;color:#d9cfb6}
@@ -45,18 +45,19 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 #goals li.ok{color:#9fd18a;text-decoration:line-through;text-decoration-color:rgba(159,209,138,.5)}
 #goals li.ok::before{content:"✓";color:#9fd18a}
 #goals.min ul{display:none}
-#info{position:fixed;right:8px;top:66px;width:260px;max-width:calc(100vw - 16px);padding:12px 14px}
+#info{position:fixed;right:8px;top:calc(var(--toph, 66px) / var(--ui, 1));width:260px;max-width:calc((100vw / var(--ui, 1)) - 16px);padding:12px 14px}
 #info h3{margin:0 0 4px;font:600 17px Georgia,serif}
 #info p{margin:4px 0;color:#d9cfb6;font-size:14px}
 #info .row{display:flex;gap:6px;margin-top:8px}
-#statDock{position:fixed;right:8px;top:66px;width:390px;max-width:calc(100vw - 16px);max-height:calc(100vh - 250px);overflow:auto;padding:10px 12px;font-size:13px;z-index:3}
+#top,#goals,#info,#statDock,#palette,#toast,#hint,#modal .box{zoom:var(--ui, 1)}
+#statDock{position:fixed;right:8px;top:calc(var(--toph, 66px) / var(--ui, 1));width:390px;max-width:calc((100vw / var(--ui, 1)) - 16px);max-height:max(180px, calc((100vh - var(--toph, 66px) - 250px) / var(--ui, 1)));overflow:auto;padding:10px 12px;font-size:13px;z-index:3}
 #statDock[hidden]{display:none}
 #statDock h2{margin:0 0 4px;font:600 17px Georgia,serif;display:flex;justify-content:space-between;align-items:center}
 #statDock h3{font-size:14px}
 #statDock #statTbl{font-size:12px}
 #statDock #statTbl th,#statDock #statTbl td{padding:2px 4px}
 body.statdock #info{right:406px}
-#palette{position:fixed;left:calc(50% - var(--mapw, 0px)/2);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 16px - var(--mapw, 0px));box-sizing:border-box;bottom:8px;display:flex;flex-direction:column;gap:4px;padding:5px 6px 6px}
+#palette{position:fixed;left:calc(50% - (var(--mapw, 0px) / var(--ui, 1))/2);transform:translateX(-50%);width:max-content;max-width:calc((100vw / var(--ui, 1)) - 16px - (var(--mapw, 0px) / var(--ui, 1)));box-sizing:border-box;bottom:8px;display:flex;flex-direction:column;gap:4px;padding:5px 6px 6px}
 #tabs{display:flex;justify-content:safe center;gap:4px;overflow-x:auto;scrollbar-width:none}
 #tabs .tab{flex:0 0 auto;height:32px;min-width:0;padding:0 11px;font-size:13px;border-radius:16px;background:rgba(40,32,22,.7)}
 #tabs .tab.on{background:#4d7a3a;border-color:#7fb069;color:#fff}
@@ -66,12 +67,12 @@ body.statdock #info{right:406px}
 #palette .btn.on small{color:#e7f5df}
 #palette .btn .ic{font-size:20px;line-height:1}
 #palette .sep{flex:0 0 1px;background:rgba(255,235,190,.2);margin:4px 2px}
-#toast{position:fixed;left:50%;bottom:226px;transform:translateX(-50%);max-width:min(560px,92vw);padding:9px 16px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:5}
+#toast{position:fixed;left:50%;bottom:226px;transform:translateX(-50%);max-width:min(560px,(92vw / var(--ui, 1)));padding:9px 16px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:5}
 #toast.on{opacity:1}
-#hint{position:fixed;left:50%;bottom:164px;transform:translateX(-50%);padding:6px 14px;font-size:13px;color:#d9cfb6;pointer-events:none;max-width:92vw;text-align:center}
+#hint{position:fixed;left:50%;bottom:164px;transform:translateX(-50%);padding:6px 14px;font-size:13px;color:#d9cfb6;pointer-events:none;max-width:(92vw / var(--ui, 1));text-align:center}
 #confirm{position:fixed;left:50%;bottom:164px;transform:translateX(-50%);display:flex;gap:8px;padding:8px}
 #modal{position:fixed;inset:0;background:rgba(10,8,5,.66);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
-#modal .box{max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:20px 22px;background:#231d14;border:1px solid #5f8f4e;border-radius:12px}
+#modal .box{max-width:560px;width:100%;max-height:(92vh / var(--ui, 1));overflow:auto;padding:20px 22px;background:#231d14;border:1px solid #5f8f4e;border-radius:12px}
 #modal h2{margin:0 0 8px;font:400 28px Georgia,serif}
 #modal p,#modal li{color:#d9cfb6}
 #modal ul{padding-left:18px;margin:6px 0}
@@ -88,12 +89,12 @@ body.statdock #info{right:406px}
   #res{flex:1 1 220px;min-width:0;font-size:13px;gap:0;justify-content:space-between}
   #res span{padding:2px 3px}
   #speed{margin-left:auto}
-  #goals{top:128px;width:230px;font-size:13px}
-  #info{top:128px}
-  #statDock{top:128px;left:8px;width:auto;max-height:calc(100vh - 330px)}
+  #goals{top:calc(var(--toph, 66px) / var(--ui, 1));width:230px;font-size:13px}
+  #info{top:calc(var(--toph, 66px) / var(--ui, 1))}
+  #statDock{top:calc(var(--toph, 66px) / var(--ui, 1));left:8px;width:auto;max-height:calc((100vh / var(--ui, 1)) - 330px)}
   body.statdock #info{right:8px}
   #mini{display:none;bottom:auto;top:136px}
-  #palette{left:50%;max-width:calc(100vw - 16px)}
+  #palette{left:50%;max-width:calc((100vw / var(--ui, 1)) - 16px)}
   #mini.show{display:block}
   #mini canvas{width:min(var(--ms), 92vw);height:min(var(--ms), 92vw)}
 }
@@ -3246,12 +3247,19 @@ function showFleet(){
   box.querySelectorAll("[data-stop]").forEach(el => el.onclick = () => { const sh = S.ships[+el.dataset.stop]; sh.q = []; sh.rep = null; showFleet(); });
   box.querySelectorAll("[data-pick]").forEach(el => el.onclick = () => { pickShip = S.ships[+el.dataset.pick]; closeModal(); toast("Tippe auf ein Meeresfeld, das Schiff fährt dorthin."); });
 }
+const UI_STEPS = [1, 1.25, 1.5, 1.75, 2];
+let UI_SCALE = (() => { try{ const v = +localStorage.getItem("siedlung-ui"); return UI_STEPS.includes(v) ? v : 1; }catch(e){ return 1; } })();
+function syncTop(){ const t = document.getElementById("top"); if(t) document.documentElement.style.setProperty("--toph", Math.round(t.getBoundingClientRect().bottom + 8) + "px"); }
+window.addEventListener("resize", syncTop); setInterval(syncTop, 700);
+function setUiScale(v){ UI_SCALE = v; document.documentElement.style.setProperty("--ui", v); try{ localStorage.setItem("siedlung-ui", v); }catch(e){} if(typeof syncMapW === "function") syncMapW(); syncTop(); }
+document.documentElement.style.setProperty("--ui", UI_SCALE);
 function showMenu(){
   const best = (() => { try{ return +localStorage.getItem(BEST_KEY) || 0; }catch(e){ return 0; } })();
   openModal(`<h2>Menü</h2><p>${best ? "Bestzeit: " + Math.floor(best/60) + ":" + String(Math.floor(best%60)).padStart(2,"0") : "Noch keine Bestzeit."} Der Spielstand wird automatisch gespeichert.</p>
-  <div class="row"><button class="btn primary" id="mBack">Weiterspielen</button><button class="btn" id="mHelp">Hilfe</button><button class="btn" id="mGfx" title="Schatten an oder aus">Grafik: ${GFX === "high" ? "hoch" : "niedrig"}</button><button class="btn" id="mDay">Tageszeit: ${DAYCYCLE ? "wechselt" : "immer Tag"}</button><button class="btn" id="mCode">🔑 Code</button><button class="btn" id="mNew">Neue Insel</button></div>`);
+  <div class="row"><button class="btn primary" id="mBack">Weiterspielen</button><button class="btn" id="mHelp">Hilfe</button><button class="btn" id="mUi" title="Bedienoberfläche grösser oder kleiner">Oberfläche: ${Math.round(UI_SCALE*100)} %</button><button class="btn" id="mGfx" title="Schatten an oder aus">Grafik: ${GFX === "high" ? "hoch" : "niedrig"}</button><button class="btn" id="mDay">Tageszeit: ${DAYCYCLE ? "wechselt" : "immer Tag"}</button><button class="btn" id="mCode">🔑 Code</button><button class="btn" id="mNew">Neue Insel</button></div>`);
   document.getElementById("mBack").onclick = closeModal;
   document.getElementById("mHelp").onclick = showHelp;
+  document.getElementById("mUi").onclick = () => { const k = UI_STEPS.indexOf(UI_SCALE); setUiScale(UI_STEPS[(k+1) % UI_STEPS.length]); showMenu(); };
   document.getElementById("mCode").onclick = showCheat;
   document.getElementById("mGfx").onclick = () => { try{ localStorage.setItem("siedlung-gfx", GFX === "high" ? "low" : "high"); }catch(e){} saveGame(); location.reload(); };
   document.getElementById("mDay").onclick = () => { try{ localStorage.setItem("siedlung-day", DAYCYCLE ? "off" : "on"); }catch(e){} location.reload(); };
