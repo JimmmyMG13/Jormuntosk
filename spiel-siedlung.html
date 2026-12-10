@@ -1639,11 +1639,18 @@ function validateCarriers(){
   }
 }
 
+const sameNet = (hid, dp) => { const h = S.b[hid]; return !!h && h.isDepot && h.root === dp.root; };
 const sup = (b,g) => b.isDepot ? b.stock[g]-b.res[g] : (b.status === "done" && b.def.out === g ? b.outb[g]-b.resOut[g] : 0);
 function createJob(src, dst, g, dp){
   const r = bfs(doorOf(src)); let best = null, bd = 1e9;
   for(const c of S.carriers){
     if(c.job || c.home !== dp.id) continue;
+    const a = c.path.length ? c.path[0] : c.cur, d = r.dist[a];
+    if(d >= 0 && d < bd){ bd = d; best = c; }
+  }
+  /* Eigene Träger alle belegt (z. B. am Marktplatz): freie Träger eines anderen Lagers im selben Wegenetz helfen aus */
+  if(!best) for(const c of S.carriers){
+    if(c.job || c.home === dp.id || !sameNet(c.home, dp)) continue;
     const a = c.path.length ? c.path[0] : c.cur, d = r.dist[a];
     if(d >= 0 && d < bd){ bd = d; best = c; }
   }
@@ -1681,7 +1688,7 @@ function dispatchDepot(dp){
     const c = S.carriers.find(c => c.home === dp.id && c.job && c.job.stage === "toSrc" && c.job.dst && c.job.dst.isDepot && !c.carry);
     if(c){ releaseJob(c.job, false); c.job = null; c.path = c.path.length ? [c.path[0]] : []; dp.preT = S.t; }
   }
-  if(!S.carriers.some(c => c.home === dp.id && !c.job)) return;
+  if(!S.carriers.some(c => !c.job && (c.home === dp.id || sameNet(c.home, dp)))) return;
   const prods = [dp], dem = [];
   for(const b of S.b){
     if(!b || b === dp || b.dep !== dp.id || b.isDepot) continue;
@@ -1749,7 +1756,7 @@ function dispatchDepot(dp){
   const early = dem.filter(d => isPrio(d) || starved(d)), earlySet = new Set(early);
   serve(early);   /* priorisierte Baustellen: der nächste freie Träger gehört ihnen */
   /* Nur volle Produzentenlager zuerst leeren (sonst steht die Produktion still); alles andere geht direkt an die Abnehmer, ohne Umweg über das Lager */
-  const freeC = () => { let n = 0; for(const c of S.carriers) if(c.home === dp.id && !c.job) n++; return n; };
+  const freeC = () => { let n = 0; for(const c of S.carriers) if(!c.job && (c.home === dp.id || sameNet(c.home, dp))) n++; return n; };
   const reserve = dem.length && S.carriers.filter(c => c.home === dp.id).length >= 3 ? 1 : 0;   /* ein Träger bleibt für Lieferungen an Betriebe frei */
   for(const p of prods){
     if(p === dp) continue;
