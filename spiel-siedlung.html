@@ -226,7 +226,7 @@ const TYPES = {
   armory:    {name:"Waffenschmiede", icon:"⚔️", w:3, h:2, cost:{holz:2, brett:4, stein:3}, cycle:16, out:"waffen", outN:1, inn:{eisen:4, kohle:2}, use:{eisen:2, kohle:1}, desc:"Schmiedet aus Eisen und Holzkohle Waffen. Aus Waffen bildet später die Kaserne Krieger aus."},
   smithy:    {name:"Schmiede",     icon:"⚒️", w:3, h:2, cost:{holz:2, brett:4, stein:3}, cycle:14, out:"eisen", outN:1, inn:{erz:4, kohle:4}, use:{erz:1, kohle:1}, desc:"Schmilzt Erz mit Holzkohle zu Eisen."},
   shipyard:  {name:"Werft",        icon:"⛵", w:3, h:2, cost:{holz:3, brett:6, stein:2}, inn:{holz:3, brett:6, stoff:2}, coast:true, desc:"Baut Langschiffe (Holz 3, Bretter 6, Stoff 2 für das Segel). Braucht Zugang zum offenen Meer."},
-  barracks:  {name:"Kaserne", icon:"🛡️", w:3, h:2, cost:{holz:3, brett:5, stein:4}, cycle:40, barracks:true, inn:{waffen:2, brot:2, fleisch:2, bier:2}, use:{waffen:1, bier:1}, desc:"Bildet Krieger aus: je Krieger 1 Waffe, 1 Bier und 1 Brot oder Fleisch (ca. 40 s). Pro Ausbaustufe 4 Krieger. Einmal ausgebildet, brauchen sie keinen Nachschub mehr."},
+  barracks:  {name:"Kaserne", icon:"🛡️", w:3, h:2, cost:{holz:3, brett:5, stein:4}, cycle:40, barracks:true, inn:{waffen:2, brot:2, fleisch:2, bier:2}, use:{waffen:1, bier:1}, desc:"Bildet Krieger aus: je Krieger 1 Waffe, 1 Bier und 1 Brot oder Fleisch (ca. 40 s). Ausbau auf bis zu 5 Stufen: 4, 8, 12, 20, 30 Krieger. Einmal ausgebildet, brauchen sie keinen Nachschub mehr."},
   tower:     {name:"Wachturm",     icon:"🗼", w:2, h:2, cost:{holz:2, brett:4, stein:3}, view:20, noRoad:true, desc:"Von oben sieht man weit: deckt in einem Umkreis von 20 Feldern das Land auf (Ring)."},
   thing:     {name:"Thing-Platz",  icon:"🗿", w:3, h:3, cost:{holz:2, brett:4, stein:6}, cult:"thing", fxr:24, noRoad:true, desc:"Versammlungsplatz der Sippe. In 24 Feldern Umkreis laufen die Träger 25 % schneller und die Bewohner essen langsamer."},
   thor:      {name:"Thor-Heiligtum", icon:"🔨", w:2, h:2, cost:{holz:2, brett:3, stein:8, eisen:2, gold:2}, cult:"thor", fxr:20, noRoad:true, desc:"Thors Segen: Holzfäller, Steinbrüche, Minen, Höfe, Fischer und Förster in 20 Feldern Umkreis arbeiten 25 % schneller (mehr Ernte)."},
@@ -1427,10 +1427,10 @@ function setBuildingLook(b){
   addLevelMarks(b);
 }
 /* ---------- Stufen ---------- */
-const MAXLVL = 3;
+const MAXLVL = 3, WARCAP = [4,8,12,20,30], maxLvl = (b) => b.def.barracks ? WARCAP.length : MAXLVL;
 const upgradable = (b) => b && b !== S.b[0] && b.status === "done" && !b.isDepot && !b.def.noRoad && !b.def.cult && !b.isMarket && (b.def.cycle || b.def.eats || b.type === "shipyard");
 const lvlOf = (b) => b.lvl || 1;
-function upCost(b){ const k = lvlOf(b) === 1 ? 1 : 1.5, c = {}; for(const g in b.def.cost) c[g] = Math.ceil(b.def.cost[g]*k); return c; }
+function upCost(b){ const k = b.def.barracks ? [1,1.5,2.5,4,6][lvlOf(b)-1] : lvlOf(b) === 1 ? 1 : 1.5, c = {}; for(const g in b.def.cost) c[g] = Math.ceil(b.def.cost[g]*k); return c; }
 function addLevelMarks(b){
   if(b.lvlG){ b.vis.remove(b.lvlG); b.lvlG = null; }
   if(b.status !== "done" || lvlOf(b) < 2) return;
@@ -1439,7 +1439,7 @@ function addLevelMarks(b){
   b.lvlG = g; b.vis.add(g);
 }
 function upgradeBuilding(b){
-  if(!upgradable(b) || lvlOf(b) >= MAXLVL || b.upT > 0) return false;
+  if(!upgradable(b) || lvlOf(b) >= maxLvl(b) || b.upT > 0) return false;
   const near = S.b[b.dep]; if(!near || !near.isDepot){ toast("Nicht an ein Lager angeschlossen."); return false; }
   const c = upCost(b), root = S.b[b.root];
   const okAt = (d) => d && d.isDepot && Object.keys(c).every(g => d.stock[g]-(d.res ? d.res[g] : 0) >= c[g]);
@@ -2017,7 +2017,7 @@ function statusOf(b){
   }
   const cx = b.x+b.w/2, cy = b.y+b.h/2;
   if(D.barracks){
-    if((b.war||0) >= warCap(b)) return {ic:"🛡️", t:"Kaserne voll (" + warCap(b) + " Krieger). Mit einer höheren Ausbaustufe finden mehr Platz."};
+    if((b.war||0) >= warCap(b)) return {ic:"🛡️", t:"Kaserne voll (" + warCap(b) + " Krieger)." + (lvlOf(b) < maxLvl(b) ? " Mit einer höheren Ausbaustufe finden mehr Platz." : "")};
     const miss = []; if(b.inb.waffen < 1) miss.push("Waffen"); if(b.inb.bier < 1) miss.push("Bier"); if(!(b.inb.brot > 0 || b.inb.fleisch > 0)) miss.push("Brot oder Fleisch");
     return miss.length ? {ic:"⏳", t:"Wartet auf " + miss.join(", ") + "."} : null;
   }
@@ -2310,7 +2310,7 @@ function shipVisuals(tt){
 }
 
 /* ---------- Produktion und Bau ---------- */
-function warCap(b){ return 4*lvlOf(b); }
+function warCap(b){ return WARCAP[Math.min(lvlOf(b), WARCAP.length)-1]; }
 function warTotal(){ let n = 0; for(const b of S.b) if(b && b.def.barracks && b.status === "done") n += b.war || 0; return n; }
 function syncWarriors(b){
   if(!b.vis) return;
@@ -2325,8 +2325,8 @@ function syncWarriors(b){
     const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.03,10), mat(i%2 ? 0xa5432b : 0x3b5d8c)); sh.rotation.x = Math.PI/2; sh.position.set(-0.13,0.25,0.06); w.add(sh);
     const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.75,5), mat(0x8a6a42)); sp.position.set(0.14,0.38,0); w.add(sp);
     const tip = new THREE.Mesh(new THREE.ConeGeometry(0.03,0.09,5), mat(0xc7d0d9)); tip.position.set(0.14,0.79,0); w.add(tip);
-    const row = Math.floor(i/4), col4 = i%4;
-    w.position.set(b.w/2 - 0.75 + col4*0.5, 0, b.h + 0.4 + row*0.45);
+    const row = Math.floor(i/8), c8 = i%8, inRow = Math.min(8, n - row*8);
+    w.position.set(b.w/2 + (c8 - (inRow-1)/2)*0.38, 0, b.h + 0.4 + row*0.4);
     g.add(w);
   }
   b.warG = g; b.vis.add(g);
@@ -2335,7 +2335,7 @@ function produce(b, dt){
   const D = b.def;
   if(D.barracks){
     if((b.war || 0) >= warCap(b)){ b.timer = 0; return; }
-    b.timer += dt*(1+0.25*(lvlOf(b)-1));
+    b.timer += dt;
     if(b.timer < D.cycle) return;
     const eat = b.inb.brot > 0 ? "brot" : b.inb.fleisch > 0 ? "fleisch" : null;
     if(b.inb.waffen >= 1 && b.inb.bier >= 1 && eat){
@@ -2838,7 +2838,7 @@ function renderInfo(force){
   if(b.st) li.unshift("<b>" + b.st.ic + " " + b.st.t + "</b>");
   if(upgradable(b)){
     const l = lvlOf(b);
-    li.unshift(b.upT > 0 ? "⬆ Ausbau läuft: noch " + Math.ceil(b.upT) + " s" : "Stufe " + l + " von " + MAXLVL + (l > 1 ? " (+" + (l-1)*25 + " % Tempo)" : ""));
+    li.unshift(b.upT > 0 ? "⬆ Ausbau läuft: noch " + Math.ceil(b.upT) + " s" : "Stufe " + l + " von " + maxLvl(b) + (b.def.barracks ? "" : l > 1 ? " (+" + (l-1)*25 + " % Tempo)" : ""));
   }
   const esc = (t) => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   let routeUi = "";
@@ -2854,7 +2854,7 @@ function renderInfo(force){
   }
   const feastUi = (b.type === "hq" || (b.type === "hall" && b.status === "done")) ? `<button class="btn${S.feast > 0 ? " on" : ""}" id="infoFeast" title="Kostet ${Object.entries(FEAST.cost).map(([g,n]) => n + " " + GN[g]).join(" und ")} aus dem Langhaus. Danach laufen alle Träger ${Math.round(FEAST.dur/60)} Minuten lang ${Math.round((FEAST.mul-1)*100)} % schneller.">🍻 Gelage ausrufen ${Object.entries(FEAST.cost).map(([g,n]) => GI[g]+n).join(" ")}</button>` : "";
   if(feastUi){ const fw = feastWhy(); li.push(S.feast > 0 ? "🍻 Gelage läuft noch " + Math.ceil(S.feast) + " s: Träger +30 % Tempo." : fw ? "🍻 Gelage: " + fw : "🍻 Gelage möglich: Träger +30 % Tempo für " + Math.round(FEAST.dur/60) + " Minuten."); }
-  const upBtn = upgradable(b) && lvlOf(b) < MAXLVL && !(b.upT > 0) ? `<button class="btn" id="infoUp" title="Kosten aus dem Lager">⬆ Ausbauen ${Object.entries(upCost(b)).map(([g,n]) => GI[g]+n).join(" ")}</button>` : "";
+  const upBtn = upgradable(b) && lvlOf(b) < maxLvl(b) && !(b.upT > 0) ? `<button class="btn" id="infoUp" title="Kosten aus dem Lager">⬆ Ausbauen ${Object.entries(upCost(b)).map(([g,n]) => GI[g]+n).join(" ")}</button>` : "";
   const html = `<h3>${b.def.icon} ${b.def.name}${b.name ? " – " + esc(b.name) : ""}</h3><input id="infoName" maxlength="24" placeholder="Name vergeben" value="${esc(b.name || "")}" style="width:100%;box-sizing:border-box;margin-bottom:6px">` + (conn ? "" : `<p style="color:#ffb4a8">Nicht an ein Lager angeschlossen. Lege eine Strasse zum gelben Eingangsfeld.</p>`) +
     (b.def.desc ? `<p>${b.def.desc}</p>` : "") + li.map(t => `<p>${t}</p>`).join("") +
     `<div class="row">${routeUi}${feastUi}${b.status === "site" && !b.expedition ? `<button class="btn${b.prio ? " on" : ""}" id="infoPrio" title="Der nächste freie Träger liefert zuerst an diese Baustelle">⭐ ${b.prio ? "Priorität aus" : "Priorisieren"}</button>` : ""}${upBtn}${b === S.b[0] ? "" : '<button class="btn" id="infoDel">🔨 Abreissen</button>'}${movable(b) ? '<button class="btn" id="infoMove">🚚 Versetzen</button>' : ""}<button class="btn" id="infoX">✕</button></div>`;
