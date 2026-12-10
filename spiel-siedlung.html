@@ -211,7 +211,7 @@ const mat = (c) => MATS[c] || (MATS[c] = new THREE.MeshPhongMaterial({color:c, f
 /* Meer */
 let seaMesh = null, seaMat = null; const seaTime = {value:0}; const treeTime = {value:0};
 const outerSea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshBasicMaterial({color:0x121a24}));
-outerSea.rotation.x = -Math.PI/2; outerSea.position.set(N/2, -0.04, N/2); scene.add(outerSea);
+outerSea.rotation.x = -Math.PI/2; outerSea.position.set(N/2, -0.6, N/2); scene.add(outerSea);
 const cavesGroup = new THREE.Group(); scene.add(cavesGroup);
 /* ---------- Spielzustand ---------- */
 let S = null;
