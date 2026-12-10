@@ -76,6 +76,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 #routeDock .st a{flex:1;cursor:pointer;text-decoration:underline dotted}
 #routeDock select{max-width:100%}
 #stockDock h2{margin:0 0 4px;font:600 17px Georgia,serif;display:flex;justify-content:space-between;align-items:center}
+#stockDock .info{cursor:pointer;color:#ffe08a;text-decoration:none;font-size:14px}
+#stockDock .infobox{margin:8px 0;padding:8px 10px;border:1px solid #6a5a3a;border-radius:8px;background:rgba(255,224,138,.08);font-size:13px;line-height:1.35}
+#stockDock .infobox[hidden]{display:none}
 #stockDock h3{font-size:14px;margin:10px 0 6px}
 #stockDock #stockTbl,#stockDock #cfgTbl{font-size:12px}
 #stockDock #stockTbl th,#stockDock #stockTbl td,#stockDock #cfgTbl th,#stockDock #cfgTbl td{padding:2px 4px}
@@ -3489,6 +3492,7 @@ function showHelp(){
   document.getElementById("mClose").onclick = () => { closeModal(); try{ localStorage.setItem(HELP_KEY, "1"); }catch(e){} };
 }
 let stockSel = 0;
+let stockInfo = "";
 function renderStock(force){
   const box = document.getElementById("stockDock"), y0 = box.scrollTop;
   if(!force && box.contains(document.activeElement) && document.activeElement !== box && /INPUT|SELECT/.test(document.activeElement.tagName)) return;
@@ -3504,10 +3508,19 @@ function renderStock(force){
       <td><select data-g="${g}" data-f="prio"><option value="2"${pr === 2 ? " selected" : ""}>hoch</option><option value="1"${pr === 1 ? " selected" : ""}>normal</option><option value="0"${pr === 0 ? " selected" : ""}>niedrig</option></select></td></tr>`; }).join("");
   box.innerHTML = `<h2><span>📦 Lager</span><button class="btn" id="stockClose" title="Lager ausblenden" style="min-width:30px;height:28px;padding:0 8px">✕</button></h2><table id="stockTbl"><tr><th></th>${head}</tr>${rows}</table>
     <h3 style="margin:14px 0 6px">Einstellungen</h3><div class="row" style="flex-wrap:wrap;margin-bottom:8px">${sel}</div>
-    <table id="cfgTbl"><tr><th></th><th>Bestand</th><th title="Mindestvorrat: Werkstätten bekommen die Ware erst darüber. Auf Kolonien liefern Schiffe bis zu diesem Wert nach.">Min.</th><th title="Obergrenze: Darüber wird nicht weiterverarbeitet, Kolonien schicken den Überschuss zurück.">Max.</th><th title="Hohe Priorität wird bei der Verteilung und auf Schiffen zuerst bedient.">Priorität</th></tr>${cf}</table>
+    <div id="cfgInfo" class="infobox" hidden></div>
+    <table id="cfgTbl"><tr><th></th><th>Bestand</th><th>Min. <a class="info" data-info="min" title="Erklärung">ⓘ</a></th><th>Max. <a class="info" data-info="max" title="Erklärung">ⓘ</a></th><th>Priorität <a class="info" data-info="prio" title="Erklärung">ⓘ</a></th></tr>${cf}</table>
     <p style="font-size:13px;color:#c9bd9e">Leer lassen = Automatik (graue Zahl). Min.: Werkstätten und Schiffe lassen diese Menge im Lager. Max.: darüber wird nicht weiterverarbeitet, Überschüsse in Kolonien fahren ins Langhaus.</p>
     <p>Schiffe: ${S.ships.length} von ${maxShips()}.</p>`;
   document.getElementById("stockClose").onclick = showStock;
+  const INFO = {
+    min:"<b>Min. (Mindestbestand)</b>: Diese Menge bleibt im Lager als Reserve für Neubauten. Baustellen dürfen sie verbrauchen. Werkstätten, Werft, Wohnhäuser und Hallen bekommen die Ware erst, wenn der Bestand darüber liegt (plus dem, was Baustellen noch brauchen). Auf Kolonien liefern Schiffe bis zu diesem Wert nach. Beim Spielstart steht im Langhaus für jeden Baurohstoff 10. Leer = Automatik.",
+    max:"<b>Max. (Höchstbestand)</b>: Ist diese Menge im Lager (inklusive Ausgang der Betriebe) erreicht, wird die Ware nicht weiter hergestellt, die Rohstoffe bleiben für andere Produkte frei. Kolonien schicken Überschüsse ins Langhaus zurück. Leer = keine Obergrenze.",
+    prio:"<b>Priorität</b>: Bei der Verteilung im Lager und beim Beladen von Schiffen wird Ware mit hoher Priorität zuerst bedient, niedrige zuletzt."
+  };
+  document.querySelectorAll("#cfgTbl [data-info]").forEach(a => a.onclick = () => { stockInfo = stockInfo === a.dataset.info ? "" : a.dataset.info; showInfo(); });
+  const showInfo = () => { const bx = document.getElementById("cfgInfo"); bx.hidden = !stockInfo; if(stockInfo) bx.innerHTML = INFO[stockInfo]; };
+  showInfo();
   document.querySelectorAll("#stockDock [data-dp]").forEach(el => el.onclick = () => { stockSel = +el.dataset.dp; renderStock(true); });
   document.querySelectorAll("#cfgTbl [data-g]").forEach(el => el.onchange = () => {
     const g = el.dataset.g, f = el.dataset.f; dp.cfg = dp.cfg || {}; const c = dp.cfg[g] = dp.cfg[g] || {};
