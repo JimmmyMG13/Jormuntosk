@@ -1309,15 +1309,21 @@ function refreshWalls(){
   const w = (x,y) => inb(x,y) && S.wall[idx(x,y)] >= 1;
   for(let y=0; y<N; y++) for(let x=0; x<N; x++){
     const v = S.wall[idx(x,y)]; if(!v) continue;
-    if(v === 2){ gates.push([x,y]); continue; }
-    const cx = x+0.5, cz = y+0.5;
-    pts.push([cx, cz, hash2(x, y, 7)]);
-    for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]){
-      if(!w(x+dx,y+dy)) continue;
+    if(v === 2) gates.push([x,y]); else pts.push([x+0.5, y+0.5, hash2(x, y, 7)]);
+    for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1],[-1,0],[0,-1]]){
+      const nx = x+dx, ny = y+dy; if(!w(nx,ny)) continue;
+      const nv = S.wall[idx(nx,ny)];
+      if(v === 2 && nv === 2) continue;
+      if(v === 2 || nv === 2){   /* Übergang Palisade-Tor: Pfähle enden am Torpfosten */
+        if(dx && dy) continue;
+        if(v === 2){ const sx = nx+0.5, sz = ny+0.5, ux = -dx, uz = -dy; for(let k=1; k<=3; k++) pts.push([sx+ux*k/7, sz+uz*k/7, hash2(nx*3+k, ny*3+ux*2+uz, 8)]); bars.push([sx+ux*0.27, sz+uz*0.27, 0.54, Math.atan2(-uz, ux)]); }
+        continue;
+      }
+      if(dx < 0 || dy < 0 && dx <= 0) continue;   /* jede Verbindung nur einmal */
       if(dx && dy && (w(x+dx,y) || w(x,y+dy))) continue;   /* Diagonale nur, wenn kein rechter Winkel besteht */
-      const len = Math.hypot(dx,dy), gate = S.wall[idx(x+dx,y+dy)] === 2, n = Math.round(len*7);
-      for(let k=1; k<=n; k++){ if(k === n && !gate) continue; const t = k/n; pts.push([cx+dx*t, cz+dy*t, hash2(x*3+k, y*3+dx*2+dy, 8)]); }
-      bars.push([cx+dx/2, cz+dy/2, len, Math.atan2(-dy, dx)]);
+      const len = Math.hypot(dx,dy), n = Math.round(len*7);
+      for(let k=1; k<n; k++){ const t = k/n; pts.push([x+0.5+dx*t, y+0.5+dy*t, hash2(x*3+k, y*3+dx*2+dy, 8)]); }
+      bars.push([x+0.5+dx/2, y+0.5+dy/2, len, Math.atan2(-dy, dx)]);
     }
   }
   if(pts.length){
