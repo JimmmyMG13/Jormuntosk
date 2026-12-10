@@ -1059,9 +1059,11 @@ function addLevelMarks(b){
 }
 function upgradeBuilding(b){
   if(!upgradable(b) || lvlOf(b) >= MAXLVL || b.upT > 0) return false;
-  const dp = S.b[b.dep]; if(!dp || !dp.isDepot){ toast("Nicht an ein Lager angeschlossen."); return false; }
-  const c = upCost(b);
-  if(!Object.keys(c).every(g => dp.stock[g]-dp.res[g] >= c[g])){ toast("Im Lager fehlt Material für den Ausbau: " + Object.keys(c).map(g => GI[g] + c[g]).join(" ")); return false; }
+  const near = S.b[b.dep]; if(!near || !near.isDepot){ toast("Nicht an ein Lager angeschlossen."); return false; }
+  const c = upCost(b), root = S.b[b.root];
+  const okAt = (d) => d && d.isDepot && Object.keys(c).every(g => d.stock[g]-(d.res ? d.res[g] : 0) >= c[g]);
+  const dp = okAt(near) ? near : okAt(root) ? root : near;
+  if(!okAt(dp)){ toast("Im Lager fehlt Material für den Ausbau: " + Object.keys(c).map(g => GI[g] + c[g]).join(" ")); return false; }
   for(const g in c) dp.stock[g] -= c[g];
   b.upT = 15; toast(b.def.name + " wird ausgebaut (15 s)."); return true;
 }
