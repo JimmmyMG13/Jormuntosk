@@ -124,7 +124,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 <div id="toast" class="panel"></div>
 <div id="confirm" class="panel" hidden><button class="btn primary" id="okBtn">✓ Hier bauen</button><button class="btn" id="rotBtn" title="Drehen (R)">⟳</button><button class="btn" id="noBtn">✕</button></div>
 <div id="hint" class="panel" hidden></div>
-<div id="mini" class="panel" style="position:fixed"><canvas id="miniC" width="400" height="400"></canvas><button id="miniBig" title="Karte vergrössern / verkleinern" style="position:absolute;left:8px;top:8px;width:26px;height:26px;border-radius:6px;border:1px solid rgba(255,235,190,.35);background:rgba(20,16,10,.7);color:#f1e6c8;font-size:15px;line-height:1;cursor:pointer;padding:0">⤢</button></div>
+<div id="mini" class="panel" style="position:fixed"><canvas id="miniC" width="400" height="400"></canvas><button id="miniBig" title="Karte vergrössern / verkleinern" style="position:absolute;left:8px;top:8px;width:26px;height:26px;border-radius:6px;border:1px solid rgba(255,235,190,.35);background:rgba(20,16,10,.7);color:#f1e6c8;font-size:15px;line-height:1;cursor:pointer;padding:0">⤢</button><button id="miniHide" title="Karte ausblenden (🗺️ oben rechts blendet sie wieder ein)" style="position:absolute;left:38px;top:8px;width:26px;height:26px;border-radius:6px;border:1px solid rgba(255,235,190,.35);background:rgba(20,16,10,.7);color:#f1e6c8;font-size:15px;line-height:1;cursor:pointer;padding:0">✕</button></div>
 <div id="palette" class="panel"></div>
 <div id="modal" hidden><div class="box" id="modalBox"></div></div>
 
@@ -3216,7 +3216,14 @@ document.getElementById("flowBtn").onclick = () => { flowOn = !flowOn; document.
 document.getElementById("fleetBtn").onclick = showFleet;
 document.getElementById("explBtn").onclick = showExplorer;
 document.getElementById("tradeBtn").onclick = showTrade;
-document.getElementById("mapBtn").onclick = () => { const m = document.getElementById("mini"); if(window.innerWidth < 640) m.classList.toggle("show"); else m.style.display = m.style.display === "none" ? "" : "none"; drawMini(); };
+function toggleMini(){
+  const m = document.getElementById("mini");
+  if(window.innerWidth < 640) m.classList.toggle("show"); else { m.style.display = m.style.display === "none" ? "" : "none"; try{ localStorage.setItem("siedlung-mini-hide", m.style.display === "none" ? "1" : "0"); }catch(e){} }
+  drawMini();
+}
+document.getElementById("mapBtn").onclick = toggleMini;
+document.getElementById("miniHide").onclick = toggleMini;
+try{ if(window.innerWidth >= 640 && localStorage.getItem("siedlung-mini-hide") === "1") document.getElementById("mini").style.display = "none"; }catch(e){}
 document.getElementById("modal").addEventListener("pointerdown", e => { if(e.target.id === "modal" && document.getElementById("mClose")) { closeModal(); } });
 document.querySelectorAll("#speed [data-sp]").forEach(b => b.onclick = () => { S.speed = +b.dataset.sp; document.querySelectorAll("#speed [data-sp]").forEach(x => x.classList.toggle("on", x === b)); });
 document.getElementById("goals").querySelector("h3").onclick = () => { const g = document.getElementById("goals"); g.classList.toggle("min"); document.getElementById("goalsTog").textContent = g.classList.contains("min") ? "▸" : "▾"; };
