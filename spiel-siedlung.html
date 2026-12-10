@@ -2250,7 +2250,7 @@ let placeRot = 0, lastCell = null;
 function setGhostTool(){
   if(ghost){ overlayGroup.remove(ghost); ghost = null; }
   if(!cursor){ cursor = makeCursor(); overlayGroup.add(cursor); }
-  cursor.visible = false;
+  cursor.visible = false; geoPrev = null; if(geoPrevRing) geoPrevRing.visible = false;
   if(TYPES[tool] && tool !== "hq"){
     const T = TYPES[tool], g = new THREE.Group(), [w, h] = dimsOf(T, placeRot), [dx, dy] = doorXY(0, 0, w, h, placeRot);
     const m = orient(makeModel(tool), T, placeRot);
@@ -2274,7 +2274,8 @@ function rotateGhost(){
 }
 function moveGhost(cell){
   ghostCell = cell; if(cell) lastCell = cell;
-  if(!cell){ if(ghost) ghost.visible = false; if(cursor) cursor.visible = false; return; }
+  if(!cell){ if(ghost) ghost.visible = false; if(cursor) cursor.visible = false; if(geoPrevRing) geoPrevRing.visible = false; return; }
+  if(tool === "geo") geoPreview(cell); else if(geoPrevRing) geoPrevRing.visible = false;
   if(ghost){
     const T = TYPES[tool], [w, h] = dimsOf(T, placeRot), x = Math.max(0, Math.min(N-w, cell.x-Math.floor(w/2))), y = Math.max(0, Math.min(N-h, cell.y-Math.floor(h/2)));
     ghostCell = {x, y};
@@ -2295,7 +2296,7 @@ function setTool(t){
   document.querySelectorAll("#items [data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === t));
   setGhostTool();
   if(t !== "select") selectBuilding(null);
-  const hints = {geo:"Tippe auf ein Landfeld: Der Geologe geht hin und prüft den Boden im Umkreis von etwa 3 Feldern. Schilder zeigen Erz (rot), Kohle (schwarz) und Gold (gelb), graue Scheiben bedeuten leer. Auf anderen Inseln setzt ihn ein Schiff ab und holt ihn wieder ab.", demolish:"Tippe ein Gebäude an, um es abzureissen. Strassen, Palisaden und Brücken kannst du ziehend entfernen.", wall:"Ziehe über freies Land, um eine Palisade zu errichten (1 Holz je Feld aus dem Langhaus). Strassen kreuzt du mit einem Tor.", gate:"Tippe ein Strassenstück an, um ein Tor zu setzen.", bridge:"Ziehe über schmales Wasser (bis 5 Felder) auf derselben Insel. Jedes Feld kostet 1 Holz und 1 Brett aus dem Langhaus.", road:"Ziehe mit Finger oder Maus über die Karte, um Strassen zu legen."};
+  const hints = {geo:"Tippe auf ein Landfeld: Der Geologe geht hin und prüft den Boden im Umkreis von etwa 6 Feldern (Ring). Schilder zeigen Erz (rot), Kohle (schwarz) und Gold (gelb), graue Scheiben bedeuten leer. Auf anderen Inseln setzt ihn ein Schiff ab und holt ihn wieder ab.", demolish:"Tippe ein Gebäude an, um es abzureissen. Strassen, Palisaden und Brücken kannst du ziehend entfernen.", wall:"Ziehe über freies Land, um eine Palisade zu errichten (1 Holz je Feld aus dem Langhaus). Strassen kreuzt du mit einem Tor.", gate:"Tippe ein Strassenstück an, um ein Tor zu setzen.", bridge:"Ziehe über schmales Wasser (bis 5 Felder) auf derselben Insel. Jedes Feld kostet 1 Holz und 1 Brett aus dem Langhaus.", road:"Ziehe mit Finger oder Maus über die Karte, um Strassen zu legen."};
   if(hints[t]) setHint(hints[t]);
 }
 function placeAt(){
@@ -2870,7 +2871,7 @@ function showExplorer(){
   q("exBack", () => { closeModal(); explRecall(); });
 }
 /* ---------- Geologe: Vorkommen suchen und markieren ---------- */
-const GEO_SPEED = 2.0, GEO_R = 3.5, GEO_STEP = 1.6, MARK_MAX = 90, MARK_COL = [0x888888, 0xb5502f, 0x2a2a2a, 0xe0b53a];
+const GEO_SPEED = 2.0, GEO_R = 6, GEO_STEP = 0.7, MARK_MAX = 180, MARK_COL = [0x888888, 0xb5502f, 0x2a2a2a, 0xe0b53a];
 const geoGroup = new THREE.Group(); scene.add(geoGroup);
 const markGroup = new THREE.Group(); scene.add(markGroup);
 function refreshMarks(){
@@ -2896,11 +2897,42 @@ function geoFigure(){
   const hd = new THREE.Mesh(new THREE.BoxGeometry(0.2,0.05,0.04), mat(C.iron)); hd.position.y = 0.36; pv.add(hd);
   g.userData.pv = pv; g.scale.setScalar(0.85); return g;
 }
+function makeGeoRing(col){
+  const g = new THREE.Group(), m = (geo, op) => { const o = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:op, depthWrite:false, depthTest:false, side:THREE.DoubleSide})); o.rotation.x = -Math.PI/2; o.renderOrder = 4; return o; };
+  g.add(m(new THREE.CircleGeometry(GEO_R, 48), 0.16), m(new THREE.RingGeometry(GEO_R-0.14, GEO_R, 72), 0.9));
+  const dot = m(new THREE.CircleGeometry(0.22, 12), 0.95); dot.renderOrder = 6; g.add(dot);
+  g.visible = false; return g;
+}
+function placeGeoRing(r, i, col){
+  r.position.set((i%N)+0.5, groundH((i%N)+0.5, ((i/N)|0)+0.5)+0.15, ((i/N)|0)+0.5);
+  r.traverse(o => { if(o.material) o.material.color.setHex(col); }); r.visible = true;
+}
+function geoWhy(i){
+  if(!S.seen[i]) return "Dieses Gebiet ist noch unerforscht.";
+  if(!walkable(i) || S.water[i]) return "Dort kann der Geologe nicht hingehen (Wasser).";
+  const L = S.isl[i], huts = geoHuts();
+  if(!huts.length) return "Baue zuerst eine Geologenhütte (Bergbau).";
+  if(huts.some(b => islandAt(b.x, b.y) === L)) return "";
+  if(!homeDock() || !S.ships.length) return "Für andere Inseln braucht es einen Hafen am Langhaus und ein Schiff.";
+  return "";
+}
+let geoPrev = null, geoPrevRing = null;
+function geoPreview(c){
+  if(!geoPrevRing){ geoPrevRing = makeGeoRing(0xffd34a); overlayGroup.add(geoPrevRing); }
+  if(!c){ geoPrevRing.visible = false; return; }
+  const i = idx(c.x, c.y), why = geoWhy(i), far = !why && S.isl[i] !== S.homeIsl;
+  placeGeoRing(geoPrevRing, i, why ? 0xff5a4a : 0xffd34a);
+  setHint(why ? why : "Suchgebiet: Radius " + GEO_R + " Felder" + (far ? " (Überfahrt per Schiff)" : "") + ".", !!why);
+}
+function geoTap(c, e){
+  if(e.pointerType !== "mouse" && !(geoPrev && Math.hypot(geoPrev.x-c.x, geoPrev.y-c.y) <= 1.5)){ geoPrev = {x:c.x, y:c.y}; geoPreview(c); toast("Tippe dieselbe Stelle nochmals, um den Geologen zu schicken."); return; }
+  geoPrev = null; geoPreview(c); orderGeologist(c);
+}
 const geoHuts = () => S.b.filter(b => b && b.type === "geologist" && b.status === "done");
 function geoSync(){
   if(!S.geoInit){ geoGroup.clear(); S.geoInit = true; }
   const huts = geoHuts();
-  for(let k=S.geos.length-1; k>=0; k--) if(!huts.some(b => b.id === S.geos[k].hut)){ geoGroup.remove(S.geos[k].vis); S.geos.splice(k, 1); }
+  for(let k=S.geos.length-1; k>=0; k--) if(!huts.some(b => b.id === S.geos[k].hut)){ geoGroup.remove(S.geos[k].vis); if(S.geos[k].ring) geoGroup.remove(S.geos[k].ring); S.geos.splice(k, 1); }
   for(const b of huts) if(!S.geos.some(G => G.hut === b.id)){
     const d = doorOf(b), G = {hut:b.id, state:"home", cell:d, x:(d%N)+0.5, z:((d/N)|0)+0.5, path:[], queue:[], t:0, tgt:-1, isl:islandAt(b.x,b.y), landing:-1, landLand:-1, assigned:-1, found:{erz:0, kohle:0, gold:0}, ph:Math.random()*6};
     G.vis = geoFigure(); geoGroup.add(G.vis); S.geos.push(G);
@@ -2978,6 +3010,8 @@ function updateGeologists(dt){
       if(G.t <= 0){ const i = G.queue.shift(); if(i !== undefined) geoCheck(G, i); G.t = GEO_STEP; if(!G.queue.length) geoBack(G); }
     }
     const h = groundH(G.x, G.z), moving = G.path.length > 0;
+    if(!G.ring){ G.ring = makeGeoRing(0x7fb069); geoGroup.add(G.ring); }
+    if(G.tgt >= 0 && ["waitShip","aboard","walk","search"].includes(G.state)) placeGeoRing(G.ring, G.tgt, 0x7fb069); else G.ring.visible = false;
     G.vis.visible = G.state !== "home" && G.state !== "aboard";
     G.vis.position.set(G.x, h+0.02+(moving ? Math.abs(Math.sin(S.t*8))*0.04 : 0), G.z);
     if(G.yaw !== undefined) G.vis.rotation.y = G.yaw;
@@ -3257,7 +3291,7 @@ function endPointer(e){
     }
     else if(tool === "demolish") demolishAt(c);
     else if(tool === "gate") setGate(c.x, c.y);
-    else if(tool === "geo") orderGeologist(c);
+    else if(tool === "geo") geoTap(c, e);
     else if(ghost){ moveGhost(c); placeAt(); }
   }
 }
