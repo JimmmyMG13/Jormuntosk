@@ -1433,6 +1433,10 @@ function statusOf(b){
   if(b.type === "mine" && !nearRock(cx, cy, D.r, "erz")) return {ic:"🚫", t:"Kein Erz mehr in Reichweite."};
   if(b.type === "farm" && freeLand(cx, cy, D.r) < 6) return {ic:"🚫", t:"Zu wenig freies Land für Felder."};
   if(b.type === "fisher" && !nearWater(b.x, b.y, b.w, b.h, D.r)) return {ic:"🚫", t:"Kein Wasser in Reichweite."};
+  if(D.out && D.inn){
+    const dp = S.b[b.dep], mx = dp ? outMax(dp, D.out) : null;
+    if(mx != null && dp.stock[D.out] + b.outb[D.out] >= mx) return {ic:"💤", t:"Genug " + GN[D.out] + " auf Lager (Max. " + mx + "): es wird nichts mehr geliefert und verarbeitet. Die Obergrenze kannst du unter 📦 anheben."};
+  }
   if(D.use){
     const miss = Object.keys(D.use).filter(g => b.inb[g] < D.use[g]);
     if(miss.length) return {ic:"⏳", t:"Wartet auf " + miss.map(g => GN[g]).join(" und ") + "."};
