@@ -191,7 +191,7 @@ function vnoise(x,y,s){const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,u
 /* ---------- Three.js Grundaufbau ---------- */
 const canvas = document.getElementById("c");
 const GFX = (() => { try{ const v = localStorage.getItem("siedlung-gfx"); if(v) return v; }catch(e){} return (window.innerWidth < 700 || /Android|iPhone|iPad/i.test(navigator.userAgent)) ? "low" : "high"; })();
-const DAYCYCLE = (() => { try{ return localStorage.getItem("siedlung-day") !== "off"; }catch(e){ return true; } })();
+const DAYCYCLE = (() => { try{ return localStorage.getItem("siedlung-day") === "on"; }catch(e){ return false; } })();
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
 if(GFX === "high"){ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -2104,7 +2104,7 @@ function showHelp(){
    <li><b>Marktplatz &amp; Brücken:</b> Ein Marktplatz (Logistik) ist ein Verteilerknoten: Gebäude in der Nähe werden von ihm versorgt, er hat eigene Träger und holt fehlende Waren im Hauptlager. Brücken überspannen schmales Wasser (bis 5 Felder) auf derselben Insel.</li>
    <li><b>Verteidigung &amp; Kult:</b> Wachtürme erweitern die Sicht, Palisaden und Tore (Verteidigung) umgrenzen deine Siedlung. Kultstätten geben Boni: Thing-Platz (Träger schneller, Bewohner essen langsamer), Thor-Heiligtum (Rohstoff-Betriebe in der Nähe +25 %), Odin-Heiligtum (Schiffe und Werft +30 %). Angriffe gibt es noch nicht: Palisaden und Türme sind bisher Grenze und Aussicht.</li>
    <li><b>Ausbau &amp; Namen:</b> Im Info-Fenster kannst du Gebäude benennen und bis Stufe 3 ausbauen (Material aus dem Lager, +25 % Tempo je Stufe, Wohnhäuser und Hallen bringen mehr Träger). 🔥 oben rechts zeigt den Warenfluss: rote Strassen sind überlastet.</li>
-   <li><b>Grafik &amp; Tageszeit</b>: Im Menü (☰) schaltest du Schatten (hoch/niedrig) und den Tag-Nacht-Wechsel. Nachts leuchten Fenster und Feuer; Schornsteine rauchen, Mühlen drehen sich, Möwen kreisen. Auf dem Handy ist die Grafik standardmässig niedrig.</li>
+   <li><b>Grafik &amp; Tageszeit</b>: Im Menü (☰) schaltest du Schatten (hoch/niedrig) und optional den Tag-Nacht-Wechsel ein (standardmässig immer Tag). Nachts leuchten Fenster und Feuer; Schornsteine rauchen, Mühlen drehen sich, Möwen kreisen. Auf dem Handy ist die Grafik standardmässig niedrig.</li>
    <li><b>Statussymbole</b> über den Gebäuden zeigen, warum etwas stillsteht: ⏳ wartet auf Material, 📦 Lager voll, 🚫 nichts mehr in Reichweite, 🍞 Hunger, ⛔ nicht angeschlossen. Unter 📦 stellst du pro Lager Mindest- und Höchstbestände und Prioritäten ein.</li>
   </ul>
   <p><b>Steuerung:</b> Maus: ziehen = verschieben, Rechtsklick ziehen = drehen, Rad = zoomen. Handy: ein Finger = verschieben, zwei Finger = zoomen und drehen. Die Minikarte springt per Tippen zum Ort. 📦 zeigt alle Lager. Tasten: WASD, Q/E, +/−, Esc.</p>
