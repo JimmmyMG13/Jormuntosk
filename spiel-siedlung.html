@@ -68,6 +68,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 #routeDock{position:fixed;right:8px;top:calc(var(--toph, 66px) / var(--ui, 1));width:440px;max-width:calc((100vw / var(--ui, 1)) - 16px);max-height:max(180px, calc((100vh - var(--toph, 66px) - 250px) / var(--ui, 1)));overflow:auto;padding:10px 12px;font-size:13px;z-index:3}
 #routeDock h2{margin:0 0 4px;font:600 17px Georgia,serif;display:flex;justify-content:space-between;align-items:center}
 #routeDock .rt{border:1px solid #5a4a30;border-radius:8px;padding:8px;margin:8px 0}
+#routeDock .rt.on{border-color:#ff4fb8;box-shadow:0 0 0 1px #ff4fb8 inset}
 #routeDock .rt h4{margin:0 0 6px;font-size:14px;display:flex;gap:6px;align-items:center}
 #routeDock .rt h4 input{flex:1;min-width:0}
 #routeDock .st{display:flex;gap:6px;align-items:center;padding:2px 0}
@@ -2578,15 +2579,16 @@ function updateHud(){
 }
 let selRing = null;
 /* Anzeige der Route des gewählten Betriebs: Linien Lager–Stationen, Routen-Träger mit Ring und Markierung */
+let routeFocus = 0;
 const routeViz = {grp:null, key:"", lines:null, rings:[]};
 function updateRouteViz(tt){
-  const b = selected, r = b && b.route ? routeOf(b.route) : null;
+  const dockOn = !document.getElementById("routeDock").hidden, b = selected, r = (dockOn && routeFocus && routeOf(routeFocus)) || (b && b.route ? routeOf(b.route) : null);
   if(!r || !S.b[r.dp]){
     if(routeViz.grp){ overlayGroup.remove(routeViz.grp); routeViz.grp.traverse(o => { if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); }); routeViz.grp = null; routeViz.key = ""; routeViz.rings = []; }
     return;
   }
   const H = S.b[r.dp], stops = routeStops(r), n = S.carriers.filter(c => c.route === r.id).length;
-  const key = r.id + ":" + H.id + ":" + stops.map(x => x.id).join(",") + ":" + n + ":" + (selected && selected.id);
+  const key = (b && b.id) + "|" + r.id + ":" + H.id + ":" + stops.map(x => x.id).join(",") + ":" + n + ":" + (selected && selected.id);
   if(!routeViz.grp || routeViz.key !== key){
     if(routeViz.grp){ overlayGroup.remove(routeViz.grp); routeViz.grp.traverse(o => { if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); }); }
     const g = new THREE.Group(), pts = [];
@@ -3466,7 +3468,7 @@ function renderRoutes(force){
   const rts = S.routes.map(r => {
     const H = S.b[r.dp], nc = S.carriers.filter(c => c.route === r.id), busy = nc.filter(c => c.job).length;
     const stops = r.stops.map(i => S.b[i]).filter(Boolean), elig = routeEligible(r.dp);
-    return `<div class="rt" data-r="${r.id}"><h4>🚚 <input data-act="name" maxlength="24" placeholder="Route ${r.id}" value="${esc(r.name || "")}"><button class="btn" data-act="del" title="Route auflösen">🗑</button></h4>
+    return `<div class="rt${r.id === routeFocus ? " on" : ""}" data-r="${r.id}"><h4><button class="btn${r.id === routeFocus ? " on" : ""}" data-act="focus" title="Route auf der Karte anzeigen">👁</button> <input data-act="name" maxlength="24" placeholder="Route ${r.id}" value="${esc(r.name || "")}"><button class="btn" data-act="del" title="Route auflösen">🗑</button></h4>
       <div style="color:#c9bd9e;margin-bottom:4px">Lager: ${H ? dn(H) : "?"} · Träger: ${nc.length}/${r.n} (${busy} unterwegs) <button class="btn" data-act="less">➖</button><button class="btn" data-act="more">➕</button></div>
       <label style="display:block;margin:4px 0" title="Aus: Alles geht zuerst ins Lager. An: Ware geht direkt an eine Station dieser Route, die sie braucht (z. B. Holzfäller → Sägewerk)."><input type="checkbox" data-act="direct"${r.direct ? " checked" : ""}> Direkt zwischen Stationen liefern</label>
       ${stops.map(b => `<div class="st"><a data-act="go" data-b="${b.id}">${bn(b)}</a>${b.st ? `<span title="${esc(b.st.t)}">${b.st.ic}</span>` : ""}<button class="btn" data-act="out" data-b="${b.id}" title="Aus Route nehmen">✕</button></div>`).join("")}
@@ -3480,12 +3482,13 @@ function renderRoutes(force){
   const nb = document.getElementById("rtNewBtn"); if(nb) nb.onclick = () => { const b = S.b[+document.getElementById("rtNewSel").value]; if(b && routeCreate(b)){ saveGame(); renderRoutes(true); } };
   box.querySelectorAll(".rt").forEach(div => {
     const r = routeOf(+div.dataset.r); if(!r) return;
+    div.querySelector("[data-act=focus]").onclick = () => { routeFocus = routeFocus === r.id ? 0 : r.id; renderRoutes(true); };
     div.querySelector("[data-act=name]").onchange = (e) => { r.name = e.target.value.trim().slice(0, 24); saveGame(); };
     div.querySelector("[data-act=direct]").onchange = (e) => { r.direct = e.target.checked; saveGame(); };
     div.querySelector("[data-act=del]").onclick = () => { routeDissolve(r); saveGame(); renderRoutes(true); };
     div.querySelector("[data-act=more]").onclick = () => { routeSetN(r, r.n+1); saveGame(); renderRoutes(true); };
     div.querySelector("[data-act=less]").onclick = () => { routeSetN(r, r.n-1); saveGame(); renderRoutes(true); };
-    div.querySelectorAll("[data-act=go]").forEach(a => a.onclick = () => { const b = S.b[+a.dataset.b]; if(b){ cam.tx = b.x+b.w/2; cam.tz = b.y+b.h/2; selectBuilding(b); } });
+    div.querySelectorAll("[data-act=go]").forEach(a => a.onclick = () => { const b = S.b[+a.dataset.b]; if(b){ cam.tx = b.x+b.w/2; cam.tz = b.y+b.h/2; routeFocus = r.id; selectBuilding(b); renderRoutes(true); } });
     div.querySelectorAll("[data-act=out]").forEach(a => a.onclick = () => { const b = S.b[+a.dataset.b]; if(b){ routeRemoveStop(r, b); if(!r.stops.length) routeDissolve(r); saveGame(); renderRoutes(true); } });
     const ad = div.querySelector("[data-act=add]"); if(ad) ad.onclick = () => { r.stops.push(+div.querySelector("[data-act=addsel]").value); syncRoutes(); S.dirty = true; saveGame(); renderRoutes(true); };
   });
