@@ -2314,6 +2314,7 @@ function shipVisuals(tt){
 /* ---------- Produktion und Bau ---------- */
 function warCap(b){ return WARCAP[Math.min(lvlOf(b), WARCAP.length)-1]; }
 function warTotal(){ let n = 0; for(const b of S.b) if(b && b.def.barracks && b.status === "done") n += b.war || 0; return n; }
+function warSlot(b, i, n){ const row = Math.floor(i/8), c8 = i%8, inRow = Math.min(8, n - row*8); return [b.w/2 + (c8 - (inRow-1)/2)*0.38, b.h + 0.4 + row*0.4]; }
 function syncWarriors(b){
   if(!b.vis) return;
   const n = b.status === "done" ? Math.max(0, (b.war || 0)-(b.away || 0)) : 0;
@@ -2327,8 +2328,7 @@ function syncWarriors(b){
     const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.03,10), mat(i%2 ? 0xa5432b : 0x3b5d8c)); sh.rotation.x = Math.PI/2; sh.position.set(-0.13,0.25,0.06); w.add(sh);
     const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.75,5), mat(0x8a6a42)); sp.position.set(0.14,0.38,0); w.add(sp);
     const tip = new THREE.Mesh(new THREE.ConeGeometry(0.03,0.09,5), mat(0xc7d0d9)); tip.position.set(0.14,0.79,0); w.add(tip);
-    const row = Math.floor(i/8), c8 = i%8, inRow = Math.min(8, n - row*8);
-    w.position.set(b.w/2 + (c8 - (inRow-1)/2)*0.38, 0, b.h + 0.4 + row*0.4);
+    const sl = warSlot(b, i, n); w.position.set(sl[0], 0, sl[1]);
     g.add(w);
   }
   b.warG = g; b.vis.add(g);
@@ -3200,15 +3200,16 @@ function raidActive(){ return !!(S.rd); }
 function spawnRaid(force){
   const L = RAID[S.raid]; if(!L || S.rd) return false;
   const cands = [];
-  for(const b of S.b){
-    if(!b || b.status !== "done" || b.isDepot || b.dmg) continue;
+  const scan = (depots, rad) => { for(const b of S.b){
+    if(!b || b.status !== "done" || !!b.isDepot !== depots || b.dmg) continue;
     const cx = b.x+b.w/2, cy = b.y+b.h/2; let best = -1, bd = 1e9;
-    for(let sy=Math.floor(cy)-22; sy<=cy+22; sy++) for(let sx=Math.floor(cx)-22; sx<=cx+22; sx++){
+    for(let sy=Math.floor(cy)-rad; sy<=cy+rad; sy++) for(let sx=Math.floor(cx)-rad; sx<=cx+rad; sx++){
       if(!inb(sx,sy)) continue; const i = idx(sx,sy); if(!S.ocean[i] || S.ford[i] === 2) continue;
       const d = Math.hypot(sx+0.5-cx, sy+0.5-cy); if(d < bd){ bd = d; best = i; }
     }
     if(best >= 0) cands.push({b, sea:best, d:bd});
-  }
+  } };
+  scan(true, 45); if(!cands.length) scan(false, 22);
   cands.sort((a,c) => a.d-c.d);
   for(const c of cands.slice(0,5).sort(() => Math.random()-0.5)){
     const dist = new Int16Array(N*N).fill(-1), q = [c.sea]; dist[c.sea] = 0;
@@ -3222,16 +3223,20 @@ function spawnRaid(force){
     const n = Math.min(L.cap, L.base + (S.waves || 0));
     const vis = raidShipMesh(); shipsGroup.add(vis);
     S.rd = {state:"in", tb:c.b.id, sea:c.sea, from, n, units:[], defs:[], ship:{x:(from%N)+0.5, z:((from/N)|0)+0.5, cur:from, path, vis, ang:0, tang:0}, t:0, dmg:0, stolen:0, fallen:0, killed:0, escaped:0};
-    /* Krieger rücken schon bei der Warnung aus und halten das Ziel */
-    const tb = c.b, tx = tb.x+tb.w/2, tz = tb.y+tb.h/2; let k = 0;
-    const raks = S.b.filter(r => r && r.def.barracks && r.status === "done" && (r.war||0)-(r.away||0) > 0 && Math.hypot(r.x+r.w/2-tx, r.y+r.h/2-tz) <= 45).sort((a,e) => Math.hypot(a.x-tx,a.y-tz)-Math.hypot(e.x-tx,e.y-tz));
-    let need = Math.ceil(n*2);
-    for(const r of raks){ const avail = (r.war||0)-(r.away||0), go = Math.min(avail, need); for(let i=0; i<go; i++){ const u = raidUnit("d", r.x+r.w/2+(Math.random()-0.5), r.y+r.h+0.6, {home:r.id, gi:k++}); S.rd.defs.push(u); } r.away = (r.away||0)+go; need -= go; syncWarriors(r); if(need <= 0) break; }
     S.waves = (S.waves || 0)+1;
-    toast("⛵ Segel am Horizont! Plünderer nähern sich" + (S.rd.defs.length ? " – deine Krieger rücken aus." : " – du hast keine Krieger!"));
+    toast("⛵ Segel am Horizont! Plünderer nähern sich" + (c.b.isDepot ? " – sie haben es auf dein Lager abgesehen." : "") + (warTotal() ? "" : " – du hast keine Krieger!"));
     return true;
   }
   return false;
+}
+function dispatchDefenders(R){
+  const sh = R.ship; let need = Math.ceil(R.n*2);
+  const raks = S.b.filter(r => r && r.def.barracks && r.status === "done" && (r.war||0)-(r.away||0) > 0 && Math.hypot(r.x+r.w/2-sh.x, r.y+r.h/2-sh.z) <= 70).sort((a,e) => Math.hypot(a.x-sh.x,a.y-sh.z)-Math.hypot(e.x-sh.x,e.y-sh.z));
+  for(const r of raks){
+    const have = (r.war||0)-(r.away||0), go = Math.min(have, need);
+    for(let i=0; i<go; i++){ const sl = warSlot(r, have-1-i, have); R.defs.push(raidUnit("d", r.x+sl[0], r.y+sl[1], {home:r.id, gi:R.defs.length})); }
+    r.away = (r.away||0)+go; need -= go; syncWarriors(r); if(need <= 0) break;
+  }
 }
 function raidEnd(abort){
   const R = S.rd; if(!R) return;
@@ -3267,7 +3272,8 @@ function updateRaid(dt){
         R.state = "land";
         if(!tb || tb.dmg){ raidEnd(); return; }
         for(let i=0; i<R.n; i++) R.units.push(raidUnit("r", sh.x+(Math.random()-0.5)*0.8, sh.z+(Math.random()-0.5)*0.8, {home:null}));
-        toast("🏴 Plünderer gehen an Land – sie greifen " + tb.def.name + " an!");
+        dispatchDefenders(R);
+        toast("🏴 Plünderer gehen an Land und marschieren auf " + (tb.isDepot ? "dein Lager" : tb.def.name) + " zu!" + (R.defs.length ? " Deine Krieger rücken aus." : ""));
       } else { raidEnd(); return; }
     }
   }
@@ -3278,10 +3284,9 @@ function updateRaid(dt){
   /* Krieger */
   for(const u of ds){
     if(u.hp <= 0) continue;
-    const en = nearestOf(u, rs, 9);
+    const en = nearestOf(u, rs, 999);
     if(en){ const d = stepTo(u, en.x, en.z, RU.dSpeed, dt); if(d <= RU.reach) en.hp -= RU.dDps*dt; }
     else if(R.state === "land" && rs.every(e => e.hp <= 0 || e.st === "gone")){ const r = S.b[u.home]; if(!r){ u.hp = 0; } else { const d = stepTo(u, r.x+r.w/2, r.y+r.h+0.6, RU.dSpeed, dt); if(d < 0.3){ u.hp = -99; u.back = true; } } }
-    else if(tb){ const a = u.gi*2.4, tx = tb.x+tb.w/2+Math.cos(a)*(tb.w/2+1.2), tz = tb.y+tb.h/2+Math.sin(a)*(tb.h/2+1.2); stepTo(u, tx, tz, RU.dSpeed, dt); }
     placeUnit(u);
   }
   /* Plünderer */
@@ -3295,10 +3300,11 @@ function updateRaid(dt){
     } else if(u.st === "loot"){
       u.t -= dt;
       if(u.t <= 0){
-        const dp = S.b[tb.dep] && S.b[tb.dep].isDepot ? S.b[tb.dep] : S.b[0], loot = {}; let n = 0;
-        for(let k=0; k<4; k++){ const gs = GOODS.filter(g => dp.stock[g] > 0); if(!gs.length) break; const g = gs[Math.floor(Math.random()*gs.length)]; dp.stock[g]--; loot[g] = (loot[g]||0)+1; n++; }
+        const dp = tb.isDepot ? tb : S.b[tb.dep] && S.b[tb.dep].isDepot ? S.b[tb.dep] : S.b[0], loot = {}; let n = 0;
+        for(let k=0; k<(tb.isDepot ? 6 : 4); k++){ const gs = GOODS.filter(g => dp.stock[g] > 0); if(!gs.length) break; const g = gs[Math.floor(Math.random()*gs.length)]; dp.stock[g]--; loot[g] = (loot[g]||0)+1; n++; }
         u.loot = n ? loot : null; R.stolen += n;
-        if(!tb.dmg){ tb.dmg = true; tb.rep = 0; R.dmg++; syncDamage(tb); toast("🔥 " + tb.def.name + " wurde geplündert und ist ausser Betrieb!"); }
+        if(tb.isDepot){ if(!R.dmg){ R.dmg = -1; toast("🔥 Die Plünderer räubern dein Lager aus!"); } }
+        else if(!tb.dmg){ tb.dmg = true; tb.rep = 0; R.dmg++; syncDamage(tb); toast("🔥 " + tb.def.name + " wurde geplündert und ist ausser Betrieb!"); }
         u.st = "flee";
       }
     } else if(u.st === "flee"){
@@ -3317,12 +3323,12 @@ function updateRaid(dt){
   for(const u of rs.slice()){
     if(u.hp > 0 || u.st === "gone") continue;
     shipsGroup.remove(u.mesh); rs.splice(rs.indexOf(u), 1); R.killed++;
-    if(u.loot){ const dp = S.b[tb && tb.dep] && S.b[tb.dep].isDepot ? S.b[tb.dep] : S.b[0]; for(const g in u.loot) dp.stock[g] += u.loot[g]; R.stolen -= Object.values(u.loot).reduce((a,c) => a+c, 0); }
+    if(u.loot){ const dp = tb && tb.isDepot ? tb : S.b[tb && tb.dep] && S.b[tb.dep].isDepot ? S.b[tb.dep] : S.b[0]; for(const g in u.loot) dp.stock[g] += u.loot[g]; R.stolen -= Object.values(u.loot).reduce((a,c) => a+c, 0); }
   }
   /* Ende: alle Plünderer tot oder geflohen -> Schiff fährt ab */
   if(R.state === "land" && !rs.some(u => u.st !== "gone")){
     R.state = "out"; sh.path = waterPath(sh.cur, R.from) || [];
-    toast(R.stolen > 0 || R.dmg ? "🏴 Die Plünderer ziehen mit Beute ab" + (R.dmg ? ": ein Gebäude muss repariert werden." : ".") : "🛡️ Plünderer abgewehrt – ohne Verluste an Gütern!");
+    toast(R.stolen > 0 || R.dmg ? "🏴 Die Plünderer ziehen mit Beute ab" + (R.dmg > 0 ? ": ein Gebäude muss repariert werden." : ".") : "🛡️ Plünderer abgewehrt – ohne Verluste an Gütern!");
     if(!sh.path.length){ raidEnd(); return; }
   }
   if(R.t > 900) raidEnd();
