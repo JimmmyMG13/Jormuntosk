@@ -57,7 +57,7 @@ for (const [k, getIds] of Object.entries(kinds)) {
 
 // ---- Werkzeug-Kacheln: jede Seite braucht eine Kachel, jede Kachel eine Seite ----
 const toolUrls = [...idxHtml.matchAll(/\{id:"[^"]+", cat:"[^"]+", url:"([^"]+\.html)"/g)].map((m) => m[1]);
-const pages = fs.readdirSync(dir).filter((f) => f.endsWith(".html") && !["index.html", "rueckmeldung.html", "anleitungen.html"].includes(f));
+const pages = fs.readdirSync(dir).filter((f) => f.endsWith(".html") && !["index.html", "rueckmeldung.html", "anleitungen.html", "ueber.html"].includes(f));
 for (const u of toolUrls) if (!fs.existsSync(path.join(dir, u))) warn(`Startseite: Kachel verweist auf fehlende Datei ${u}`);
 for (const p of pages) if (!toolUrls.includes(p)) warn(`Startseite: keine Kachel für ${p}`);
 

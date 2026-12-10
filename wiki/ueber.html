@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Über das Wiki – Handwerker-Wiki Jörmuntösk</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{
+  --bg:#17140f; --panel:#221d16; --panel2:#2b251c; --line:#3d3426;
+  --text:#ece3d0; --muted:#a89a80; --accent:#5f8f4e; --accent2:#7fb069; --err:#f3b2a9;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Source Sans 3",system-ui,sans-serif}
+h1,h2{font-family:"IM Fell English",Georgia,serif;font-weight:400;margin:0}
+.lang{display:flex;justify-content:flex-end;padding:10px 18px 0}
+.lang button{background:none;border:1px solid var(--line);color:var(--muted);padding:4px 10px;cursor:pointer;font:inherit;font-size:14px}
+.lang button:first-child{border-radius:4px 0 0 4px}
+.lang button:last-child{border-radius:0 4px 4px 0;border-left:none}
+.lang button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.wrap{max-width:720px;margin:0 auto;padding:10px 20px 50px}
+h1{font-size:40px;line-height:1.1}
+.lead{color:var(--muted);margin:6px 0 20px}
+form{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}
+label:first-child{margin-top:0}
+label small{font-weight:400;color:var(--muted)}
+input,select,textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:inherit;font-size:16px}
+textarea{min-height:140px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.types{display:flex;flex-wrap:wrap;gap:8px}
+.types button{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:18px;padding:7px 14px;font:inherit;font-size:15px;cursor:pointer;min-height:40px}
+.types button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn{background:var(--accent);border:1px solid var(--accent);color:#fff;padding:10px 18px;border-radius:6px;font:inherit;font-size:16px;cursor:pointer;margin-top:18px;min-height:44px}
+.btn.ghost{background:var(--panel2);border-color:var(--line);color:var(--text)}
+.err{color:var(--err);font-size:14px;margin-top:8px;min-height:20px}
+.out{background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:20px;margin-top:18px}
+.out h2{font-size:26px;color:var(--accent2)}
+.out ol{padding-left:20px;margin:10px 0}
+.out li{margin:6px 0}
+.addr{font-weight:600;color:var(--accent2);user-select:all}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px;white-space:pre-wrap;font:14px/1.5 "Source Sans 3",sans-serif;max-height:300px;overflow:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row .btn{margin-top:6px}
+a{color:var(--accent2)}
+.msg{font-size:14px;color:var(--accent2);min-height:20px;margin-top:6px}
+footer{border-top:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:13px;padding:14px 20px;text-align:center}
+.wrap{max-width:820px}
+h2{font-size:28px;margin:30px 0 8px;color:var(--accent2)}
+p,li{margin:8px 0}
+ul{padding-left:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card b{display:block;font:400 21px "IM Fell English",Georgia,serif;color:var(--text);margin-bottom:4px}
+.card span{color:var(--muted);font-size:15px}
+.facts{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+.facts td{border-top:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.facts td:first-child{color:var(--muted);width:34%}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.btns a{text-decoration:none}
+.btn{display:inline-block;margin-top:0}
+.note{background:var(--panel);border-left:3px solid var(--accent);padding:10px 14px;border-radius:0 6px 6px 0;color:var(--muted);margin:14px 0}
+</style>
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+<!--WIKI-START-->
+<link rel="stylesheet" href="wiki.css?v=34">
+<nav id="wikibar" data-gl="off" data-tool=""><a id="wikiHome" href="index.html"><img src="wiki-logo.jpg" alt=""><span id="wikiHomeT">← Handwerker-Wiki</span></a><a id="wikiPortal" href="../uebersicht.html"><span id="wikiPortalT">Vereinsportal</span></a><span class="sp"></span><a id="wikiFb" href="rueckmeldung.html"><span id="wikiFbT">Rückmeldung</span></a></nav>
+<script src="wiki.js?v=34"></script>
+<!--WIKI-END-->
+
+
+
+
+
+
+<!--WIKIBAR-->
+<div class="lang"><button data-lang="de">DE</button><button data-lang="en">EN</button></div>
+<main class="wrap">
+  <h1><span class="wk-de">Über das Wiki</span><span class="wk-en">About the Wiki</span></h1>
+  <p class="lead"><span class="wk-de">Das Handwerker-Wiki der Sippe Jörmuntösk sammelt Werkzeuge, Wissen und Vorlagen rund um Handwerk, Lager und Darstellung der Wikingerzeit.</span><span class="wk-en">The Craft Wiki of the kindred Jörmuntösk collects tools, knowledge and templates for the crafts, camp life and re-enactment of the Viking Age.</span></p>
+
+  <h2><span class="wk-de">Wozu das Wiki?</span><span class="wk-en">What is it for?</span></h2>
+  <p><span class="wk-de">Wer eine Wikingerdarstellung aufbaut, rechnet, misst und plant viel: Schnittmuster, Schilde, Zelte, Löffel, Holz. Das Wiki nimmt diese Arbeit ab. Jedes Werkzeug erzeugt aus deinen Massen eine Vorlage, einen Plan oder eine Liste, die du ausdrucken oder als PDF mitnehmen kannst, oft in Originalgrösse (1:1).</span><span class="wk-en">Building a Viking impression means a lot of calculating, measuring and planning: patterns, shields, tents, spoons, wood. The wiki takes that work off your hands. Each tool turns your measurements into a template, a plan or a list that you can print or take along as a PDF, often at actual size (1:1).</span></p>
+  <div class="cards">
+    <div class="card"><b><span class="wk-de">Handwerk</span><span class="wk-en">Crafts</span></b><span><span class="wk-de">Schnittmuster, Rundschild, Löffel, Messer, Brettchenweben, Ornamente, Ruderkiste.</span><span class="wk-en">Patterns, round shield, spoons, knives, tablet weaving, ornaments, rowing chest.</span></span></div>
+    <div class="card"><b><span class="wk-de">Lager und Darstellung</span><span class="wk-en">Camp and impression</span></b><span><span class="wk-de">Lagerplaner, Banner, Waffen, Schiffe, Holzarten, Baukasten.</span><span class="wk-en">Camp planner, banners, weapons, ships, wood species, building kit.</span></span></div>
+    <div class="card"><b><span class="wk-de">Wissen und Sprache</span><span class="wk-en">Knowledge and language</span></b><span><span class="wk-de">Glossar, Runen, Namen, Zeitstrahl, Fundorte, Karte der Fahrten, Netz.</span><span class="wk-en">Glossary, runes, names, timeline, find sites, map of voyages, web of links.</span></span></div>
+  </div>
+
+  <h2><span class="wk-de">Wer steckt dahinter?</span><span class="wk-en">Who is behind it?</span></h2>
+  <p><span class="wk-de">Das Wiki ist ein Projekt der <b>Sippe Jörmuntösk</b> mit Sitz in Küttigen (Schweiz). Die Sippe wurde am 25. Oktober 2025 gegründet und beschäftigt sich mit der Lebensweise, Kultur und Handwerkskunst des Frühmittelalters, mit Schwerpunkt Wikinger. Das Wiki entsteht neben der Vereinsarbeit und wächst Schritt für Schritt.</span><span class="wk-en">The wiki is a project of the <b>kindred Jörmuntösk</b>, based in Küttigen (Switzerland). The kindred was founded on 25 October 2025 and deals with the way of life, culture and craftsmanship of the Early Middle Ages, with a focus on Vikings. The wiki grows alongside the club work, step by step.</span></p>
+  <div class="btns"><a class="btn" href="http://jormuntosk.ch" target="_blank" rel="noopener">jormuntosk.ch</a><a class="btn ghost" href="../uebersicht.html"><span class="wk-de">Zum Vereinsportal</span><span class="wk-en">To the club portal</span></a></div>
+
+  <h2><span class="wk-de">So arbeitest du damit</span><span class="wk-en">How to use it</span></h2>
+  <ul>
+    <li><span class="wk-de"><b>Einstellen:</b> Links stellst du Masse und Auswahl ein, in der Mitte siehst du das Ergebnis sofort.</span><span class="wk-en"><b>Set up:</b> Adjust measurements and choices on the left, see the result immediately in the middle.</span></li>
+    <li><span class="wk-de"><b>Mitnehmen:</b> Über die Export-Knöpfe bekommst du PDF, Bilder oder Listen. Beim Drucken «Tatsächliche Grösse» oder «100 %» wählen, sonst stimmen die Masse nicht.</span><span class="wk-en"><b>Take along:</b> The export buttons give you PDFs, images or lists. When printing choose “Actual size” or “100 %”, otherwise the measurements are off.</span></li>
+    <li><span class="wk-de"><b>Hilfe:</b> Der Knopf «Hilfe» oben startet einen kurzen Rundgang durch die jeweilige Seite.</span><span class="wk-en"><b>Help:</b> The “Help” button at the top starts a short tour of the current page.</span></li>
+    <li><span class="wk-de"><b>Sprache und Darstellung:</b> Alle Seiten gibt es auf Deutsch und Englisch, und in einer hellen und einer dunklen Ansicht. Die Wahl bleibt beim Seitenwechsel erhalten.</span><span class="wk-en"><b>Language and look:</b> All pages come in German and English, and in a light and a dark view. Your choice is kept when you switch pages.</span></li>
+    <li><span class="wk-de"><b>Unterwegs:</b> Das Wiki funktioniert auch ohne Internet, sobald es einmal geladen wurde, zum Beispiel im Lager.</span><span class="wk-en"><b>On the road:</b> The wiki also works without internet once it has been loaded, for example in camp.</span></li>
+  </ul>
+
+  <h2><span class="wk-de">Wie verlässlich ist der Inhalt?</span><span class="wk-en">How reliable is the content?</span></h2>
+  <p><span class="wk-de">Die Werkzeuge stützen sich auf Funde, Rekonstruktionen und gängige Darstellungspraxis. Wo möglich nennen wir die Grundlage und kennzeichnen Annahmen. Es sind Hilfen für die Praxis, keine wissenschaftlichen Veröffentlichungen. Schnittmuster, Statik und Gewichte sind Richtwerte: Probiere vor dem Zuschneiden und vor dem Gebrauch immer an Stoffresten oder Modellen aus. Fehler und Ergänzungen sind willkommen.</span><span class="wk-en">The tools rely on finds, reconstructions and common re-enactment practice. Where possible we name the basis and mark assumptions. They are practical aids, not scientific publications. Patterns, loads and weights are guide values: always try things out on scrap fabric or mock-ups before cutting and before use. Mistakes and additions are welcome.</span></p>
+  <div class="btns"><a class="btn" href="rueckmeldung.html"><span class="wk-de">Fehler melden oder Idee senden</span><span class="wk-en">Report a mistake or send an idea</span></a><a class="btn ghost" href="anleitungen.html"><span class="wk-de">Anleitungen</span><span class="wk-en">Guides</span></a></div>
+
+  <h2><span class="wk-de">Datenschutz in Kürze</span><span class="wk-en">Privacy in brief</span></h2>
+  <ul>
+    <li><span class="wk-de">Das Wiki nutzt <b>keine Werbung, keine Tracker und keine Cookies zur Auswertung</b>.</span><span class="wk-en">The wiki uses <b>no advertising, no trackers and no analytics cookies</b>.</span></li>
+    <li><span class="wk-de">Deine Eingaben und Einstellungen (Masse, Sprache, Hell/Dunkel) bleiben <b>auf deinem Gerät</b> gespeichert.</span><span class="wk-en">Your input and settings (measurements, language, light/dark) stay <b>on your device</b>.</span></li>
+    <li><span class="wk-de">Nur wenn du eine <b>Rückmeldung</b> sendest, wird dein Text mit den Angaben, die du machst (Name und Kontakt sind freiwillig), sowie Seite, Sprache und Browserangabe beim Vorstand gespeichert. Das dient allein dazu, deine Meldung zu bearbeiten.</span><span class="wk-en">Only if you send <b>feedback</b> is your text stored with the board, together with what you choose to add (name and contact are optional), plus the page, language and browser details. This serves only to handle your report.</span></li>
+    <li><span class="wk-de">Schriften und Programmbibliotheken liegen auf dem Wiki selbst, es werden beim Lesen keine Daten an Dritte geschickt.</span><span class="wk-en">Fonts and code libraries are hosted on the wiki itself; reading it sends no data to third parties.</span></li>
+  </ul>
+
+  <h2><span class="wk-de">Technik und Quellen</span><span class="wk-en">Technology and credits</span></h2>
+  <table class="facts">
+    <tr><td><span class="wk-de">Aufbau</span><span class="wk-en">Build</span></td><td><span class="wk-de">Statische Seiten ohne Server. Alles rechnet direkt in deinem Browser.</span><span class="wk-en">Static pages without a server. Everything is calculated right in your browser.</span></td></tr>
+    <tr><td><span class="wk-de">PDF und Bilder</span><span class="wk-en">PDF and images</span></td><td>jsPDF, svg2pdf.js (MIT)</td></tr>
+    <tr><td><span class="wk-de">Dateien packen</span><span class="wk-en">Zipping</span></td><td>JSZip (MIT)</td></tr>
+    <tr><td><span class="wk-de">3D-Ansichten</span><span class="wk-en">3D views</span></td><td>three.js (MIT)</td></tr>
+    <tr><td><span class="wk-de">Schriften</span><span class="wk-en">Fonts</span></td><td>IM Fell English, Source Sans 3, Noto Sans Runic (SIL Open Font License)</td></tr>
+    <tr><td><span class="wk-de">Lizenztexte</span><span class="wk-en">Licence texts</span></td><td><a href="vendor/LICENSE-jspdf.txt">jsPDF</a> · <a href="vendor/LICENSE-svg2pdf.txt">svg2pdf.js</a> · <a href="vendor/LICENSE-jszip.txt">JSZip</a> · <a href="vendor/LICENSE-three.txt">three.js</a> · <a href="fonts/LICENSE-im-fell-english.txt">IM Fell English</a> · <a href="fonts/LICENSE-source-sans-3.txt">Source Sans 3</a> · <a href="fonts/LICENSE-noto-sans-runic.txt">Noto Sans Runic</a></td></tr>
+  </table>
+  <p class="note"><span class="wk-de">Namen, Wörter und Fundbezeichnungen folgen den üblichen Schreibweisen der Forschung. Altnordische Wörter sind für die Praxis vereinfacht wiedergegeben.</span><span class="wk-en">Names, words and find designations follow the usual spellings used in research. Old Norse words are rendered in simplified form for practical use.</span></p>
+</main>
+<footer><span class="wk-de">Handwerker-Wiki der Sippe Jörmuntösk · Küttigen</span><span class="wk-en">Craft Wiki of the kindred Jörmuntösk · Küttigen</span> · <a href="http://jormuntosk.ch" target="_blank" rel="noopener">jormuntosk.ch</a></footer>
+
+<script>
+let lang = (window.WIKI && WIKI.lang) || null;
+try{ if(!lang) lang = localStorage.getItem("jormuntosk-feedback-lang"); }catch(e){}
+if(lang !== "en" && lang !== "de") lang = (navigator.language || "de").slice(0,2) === "en" ? "en" : "de";
+const render = () => {
+  document.documentElement.lang = lang;
+  document.querySelectorAll(".lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
+  document.title = lang === "en" ? "About the Wiki – Craft Wiki Jörmuntösk" : "Über das Wiki – Handwerker-Wiki Jörmuntösk";
+};
+document.querySelectorAll(".lang button").forEach(b => b.onclick = () => { lang = b.dataset.lang; try{ localStorage.setItem("jormuntosk-feedback-lang", lang); }catch(e){} render(); });
+render();
+</script>
+</body>
+</html>
