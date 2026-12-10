@@ -286,6 +286,17 @@ function islandsFor(seed){
   }
   return L;
 }
+/* Bergland: nur hier liegen Erz, Kohle und Gold (hohe Hügel; auf flachen Inseln die höchsten Felder) */
+const PROSP_H = 2.0;
+function isProsp(i){
+  if(!S.prosp){
+    const m = new Uint8Array(N*N), by = new Map();
+    for(let y=0; y<N; y++) for(let x=0; x<N; x++){ const i2 = idx(x,y); if(S.water[i2] || S.ocean[i2]) continue; const L = S.isl[i2]; if(L < 0) continue; if(!by.has(L)) by.set(L, []); by.get(L).push([cellH(x,y), i2]); }
+    for(const arr of by.values()){ arr.sort((a, b) => b[0]-a[0]); let n = 0; for(const [h, i2] of arr){ if(h >= PROSP_H || n < 28){ m[i2] = 1; n++; } else break; } }
+    S.prosp = m;
+  }
+  return S.prosp[i] === 1;
+}
 const DEP_KIND = {erz:1, kohle:2, gold:3}, DEP_NAME = ["", "erz", "kohle", "gold"];
 const depAmt = (k, rich) => k === "gold" ? 8+4*rich : 14+6*rich;
 function newState(seed){
@@ -443,7 +454,7 @@ function genWorld(seed){
     for(let t=0; t<n*8 && placed<n; t++){
       const rx = x0+Math.floor(rnd()*(2*spread+1))-spread, ry = y0+Math.floor(rnd()*(2*spread+1))-spread;
       if(!inb(rx,ry)) continue; const ri = idx(rx,ry);
-      if(S.water[ri] || S.caveAt[ri]>=0 || S.depK[ri] || cellH(rx,ry) < 0.45) continue;
+      if(S.water[ri] || S.caveAt[ri]>=0 || S.depK[ri] || !isProsp(ri)) continue;
       S.depK[ri] = DEP_KIND[k]; S.depR[ri] = rich; S.depA[ri] = depAmt(k, rich); placed++;
     }
     return placed;
@@ -458,23 +469,22 @@ function genWorld(seed){
   S.islSize.forEach((sz, L) => {
     if(sz < 40 || L === S.homeIsl || ISLS.some(o => o.mt && S.isl[idx(Math.round(o.x), Math.round(o.y))] === L)) return;
     for(let k=0; k<2; k++){
-      for(let tr=0; tr<300; tr++){ const x = 2+Math.floor(rnd()*(N-4)), y = 2+Math.floor(rnd()*(N-4)); if(S.isl[idx(x,y)] !== L || cellH(x,y) < 0.45) continue;
+      for(let tr=0; tr<300; tr++){ const x = 2+Math.floor(rnd()*(N-4)), y = 2+Math.floor(rnd()*(N-4)); if(S.isl[idx(x,y)] !== L || !isProsp(idx(x,y))) continue;
         if(depPatch(x, y, k ? "kohle" : "erz", 7, 2, richR(1,2)) > 0) break; }
     }
-    if(rnd() < 0.45) for(let tr=0; tr<300; tr++){ const x = 2+Math.floor(rnd()*(N-4)), y = 2+Math.floor(rnd()*(N-4)); if(S.isl[idx(x,y)] === L && cellH(x,y) >= 0.45 && depPatch(x, y, "gold", 4, 2, 1) > 0){ goldN++; break; } }
+    if(rnd() < 0.45) for(let tr=0; tr<300; tr++){ const x = 2+Math.floor(rnd()*(N-4)), y = 2+Math.floor(rnd()*(N-4)); if(S.isl[idx(x,y)] === L && isProsp(idx(x,y)) && depPatch(x, y, "gold", 4, 2, 1) > 0){ goldN++; break; } }
   });
   /* Die Heimatinsel hat garantiert Erz und Kohle in Reichweite */
   for(const k of ["erz","kohle"]){
-    let done = false;
-    for(let pass=0; pass<2 && !done; pass++) for(let tr=0; tr<600 && !done; tr++){
-      const x = 2+Math.floor(rnd()*(N-4)), y = 2+Math.floor(rnd()*(N-4)), d = Math.hypot(x-cx, y-cy);
-      if(S.isl[idx(x,y)] !== S.homeIsl || d < (pass ? 8 : 11) || d > (pass ? 34 : 26) || cellH(x,y) < (pass ? 0.45 : 0.6) || S.treeAt[idx(x,y)] >= 0 && pass === 0) continue;
-      if(depPatch(x, y, k, 9, 2, richR(1,2)) >= 4) done = true;
-    }
+    const have = () => { let n = 0; for(let i=0; i<N*N; i++) if(S.depK[i] === DEP_KIND[k] && S.isl[i] === S.homeIsl) n++; return n; };
+    if(have() >= 4) continue;
+    const cand = []; for(let y=0; y<N; y++) for(let x=0; x<N; x++){ const i = idx(x,y), d = Math.hypot(x-cx, y-cy); if(S.isl[i] === S.homeIsl && isProsp(i) && !S.depK[i] && d >= 8 && d <= 36) cand.push([d + rnd()*14 + (S.treeAt[i] >= 0 ? 6 : 0), x, y]); }
+    cand.sort((a, b) => a[0]-b[0]);
+    for(const [, x, y] of cand){ if(depPatch(x, y, k, 9, 2, richR(1,2)) >= 4) break; }
   }
   if(!goldN){
     let best = -1, bs = 0; S.islSize.forEach((sz, L) => { if(L !== S.homeIsl && sz > bs){ bs = sz; best = L; } });
-    for(let tr=0; tr<800 && best >= 0; tr++){ const x = 2+Math.floor(rnd()*(N-4)), y = 2+Math.floor(rnd()*(N-4)); if(S.isl[idx(x,y)] === best && cellH(x,y) >= 0.45 && depPatch(x, y, "gold", 5, 2, 1) > 0) break; }
+    for(let tr=0; tr<800 && best >= 0; tr++){ const x = 2+Math.floor(rnd()*(N-4)), y = 2+Math.floor(rnd()*(N-4)); if(S.isl[idx(x,y)] === best && isProsp(idx(x,y)) && depPatch(x, y, "gold", 5, 2, 1) > 0) break; }
   }
   /* Langhaus */
   placeBuilding("hq", cx-2, cy-2, {free:true});
@@ -2294,9 +2304,9 @@ function setTool(t){
   tool = t; hideConfirm(); setHint("");
   const cat = catOf(t) || (t === "wall" || t === "gate" ? CATS.find(c => c.id === "def") : t === "geo" ? CATS.find(c => c.id === "iron") : null); if(cat && cat.id !== curCat) showCat(cat.id);
   document.querySelectorAll("#items [data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === t));
-  setGhostTool();
+  setGhostTool(); refreshProsp();
   if(t !== "select") selectBuilding(null);
-  const hints = {geo:"Tippe auf ein Landfeld: Der Geologe geht hin und prüft den Boden im Umkreis von etwa 6 Feldern (Ring). Schilder zeigen Erz (rot), Kohle (schwarz) und Gold (gelb), graue Scheiben bedeuten leer. Auf anderen Inseln setzt ihn ein Schiff ab und holt ihn wieder ab.", demolish:"Tippe ein Gebäude an, um es abzureissen. Strassen, Palisaden und Brücken kannst du ziehend entfernen.", wall:"Ziehe über freies Land, um eine Palisade zu errichten (1 Holz je Feld aus dem Langhaus). Strassen kreuzt du mit einem Tor.", gate:"Tippe ein Strassenstück an, um ein Tor zu setzen.", bridge:"Ziehe über schmales Wasser (bis 5 Felder) auf derselben Insel. Jedes Feld kostet 1 Holz und 1 Brett aus dem Langhaus.", road:"Ziehe mit Finger oder Maus über die Karte, um Strassen zu legen."};
+  const hints = {geo:"Tippe auf ein Landfeld: Der Geologe geht hin und prüft den Boden im Umkreis von etwa 6 Feldern (Ring). Erz, Kohle und Gold liegen nur im Bergland (orange getönt, höhere Hügel): Such dort. Schilder zeigen Erz (rot), Kohle (schwarz) und Gold (gelb), graue Scheiben bedeuten leer. Auf anderen Inseln setzt ihn ein Schiff ab und holt ihn wieder ab.", demolish:"Tippe ein Gebäude an, um es abzureissen. Strassen, Palisaden und Brücken kannst du ziehend entfernen.", wall:"Ziehe über freies Land, um eine Palisade zu errichten (1 Holz je Feld aus dem Langhaus). Strassen kreuzt du mit einem Tor.", gate:"Tippe ein Strassenstück an, um ein Tor zu setzen.", bridge:"Ziehe über schmales Wasser (bis 5 Felder) auf derselben Insel. Jedes Feld kostet 1 Holz und 1 Brett aus dem Langhaus.", road:"Ziehe mit Finger oder Maus über die Karte, um Strassen zu legen."};
   if(hints[t]) setHint(hints[t]);
 }
 function placeAt(){
@@ -2916,13 +2926,25 @@ function geoWhy(i){
   if(!homeDock() || !S.ships.length) return "Für andere Inseln braucht es einen Hafen am Langhaus und ein Schiff.";
   return "";
 }
-let geoPrev = null, geoPrevRing = null;
+let geoPrev = null, geoPrevRing = null, prospMesh = null;
+function refreshProsp(){
+  if(prospMesh){ if(prospMesh.parent) prospMesh.parent.remove(prospMesh); prospMesh.geometry.dispose(); prospMesh.material.dispose(); prospMesh = null; }
+  if(tool !== "geo") return;
+  const cells = []; for(let i=0; i<N*N; i++) if(S.seen[i] && !S.depKnown[i] && isProsp(i)) cells.push(i);
+  if(!cells.length) return;
+  const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI/2);
+  prospMesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({color:0xf08a20, transparent:true, opacity:0.5, depthWrite:false}), cells.length);
+  const m = new THREE.Matrix4();
+  cells.forEach((i, k) => { const x = (i%N)+0.5, z = ((i/N)|0)+0.5; m.makeTranslation(x, groundH(x, z)+0.1, z); prospMesh.setMatrixAt(k, m); });
+  prospMesh.renderOrder = 3; prospMesh.frustumCulled = false; overlayGroup.add(prospMesh);
+}
+setInterval(() => { if(tool === "geo") refreshProsp(); }, 2500);
 function geoPreview(c){
   if(!geoPrevRing){ geoPrevRing = makeGeoRing(0xffd34a); overlayGroup.add(geoPrevRing); }
   if(!c){ geoPrevRing.visible = false; return; }
-  const i = idx(c.x, c.y), why = geoWhy(i), far = !why && S.isl[i] !== S.homeIsl;
-  placeGeoRing(geoPrevRing, i, why ? 0xff5a4a : 0xffd34a);
-  setHint(why ? why : "Suchgebiet: Radius " + GEO_R + " Felder" + (far ? " (Überfahrt per Schiff)" : "") + ".", !!why);
+  const i = idx(c.x, c.y), why = geoWhy(i), far = !why && S.isl[i] !== S.homeIsl, n = why ? 0 : geoQueue(i).length;
+  placeGeoRing(geoPrevRing, i, why ? 0xff5a4a : n ? 0xffd34a : 0xb0b0b0);
+  setHint(why ? why : n ? "Suchgebiet: " + n + " Bergland-Felder im Ring" + (far ? " (Überfahrt per Schiff)" : "") + "." : "Hier gibt es kein ungeprüftes Bergland: Erz, Kohle und Gold liegen nur in den orange getönten Feldern.", !!why || !n);
 }
 function geoTap(c, e){
   if(e.pointerType !== "mouse" && !(geoPrev && Math.hypot(geoPrev.x-c.x, geoPrev.y-c.y) <= 1.5)){ geoPrev = {x:c.x, y:c.y}; geoPreview(c); toast("Tippe dieselbe Stelle nochmals, um den Geologen zu schicken."); return; }
@@ -2942,7 +2964,7 @@ function geoState(G){ return {home:"Der Geologe ruht in seiner Hütte.", walk:"U
 function geoQueue(tgt){
   const tx = (tgt%N)+0.5, ty = ((tgt/N)|0)+0.5, L = S.isl[tgt], out = [];
   for(let y=Math.max(0, Math.floor(ty-GEO_R)); y<=Math.min(N-1, Math.ceil(ty+GEO_R)); y++) for(let x=Math.max(0, Math.floor(tx-GEO_R)); x<=Math.min(N-1, Math.ceil(tx+GEO_R)); x++){
-    const i = idx(x,y), d = Math.hypot(x+0.5-tx, y+0.5-ty); if(d > GEO_R || S.water[i] || S.ocean[i] || S.isl[i] !== L || S.depKnown[i] || !S.seen[i]) continue; out.push([d, i]);
+    const i = idx(x,y), d = Math.hypot(x+0.5-tx, y+0.5-ty); if(d > GEO_R || S.water[i] || S.ocean[i] || S.isl[i] !== L || S.depKnown[i] || !S.seen[i] || !(isProsp(i) || S.depK[i])) continue; out.push([d, i]);
   }
   return out.sort((a, b) => a[0]-b[0]).map(o => o[1]);
 }
