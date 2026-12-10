@@ -101,6 +101,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
     <span title="Freie Träger / alle Träger">🚶 <b id="rTraeger">0</b></span>
     <span title="Einwohner">👥 <b id="rPop">0</b></span>
     <span title="Flotte verwalten" id="fleetBtn" style="cursor:pointer">⛵ <b id="rShips">0</b></span>
+    <span title="Händler im Hafen" id="tradeBtn" style="cursor:pointer;display:none">🏴 <b id="rTrade">0</b></span>
     <span title="Entdecker" id="explBtn" style="cursor:pointer">🧭</span>
     <span title="Spielzeit">⏱ <b id="rTime" style="min-width:3.2em">0:00</b></span>
   </div>
@@ -1951,7 +1952,7 @@ function update(dt){
   S.treeT += dt;
   if(S.treeT > 2 || S.treesDirty){ S.treeT = 0; refreshTrees(); }
   for(const b of S.b){ if(!b || b === S.b[0]) continue; if(b.status === "site") siteUpdate(b, dt); else produce(b, dt); }
-  updateShips(dt); updateCaves(dt); updateExplorer(dt); updateVillagers(dt); updateCritters(dt);
+  updateShips(dt); updateCaves(dt); updateExplorer(dt); updateVillagers(dt); updateCritters(dt); updateTrader(dt);
   S.logT += dt;
   if(S.logT >= 0.4){
     S.logT = 0; updateCult(); for(let i=0; i<S.flow.length; i++) if(S.flow[i]) S.flow[i] = S.flow[i] < 0.05 ? 0 : S.flow[i]*0.985; dispatch(); checkGoals(); ensureCarriers();
@@ -2114,6 +2115,7 @@ function updateHud(){
   const f = (id, v) => { const e = document.getElementById(id); if(e.textContent !== String(v)) e.textContent = v; };
   f("rHolz", S.stock.holz); f("rBrett", S.stock.brett); f("rStein", S.stock.stein); f("rFisch", S.stock.fisch);
   f("rTraeger", S.carriers.filter(c => !c.job).length + "/" + S.carriers.length); f("rPop", population()); f("rShips", S.ships.length + "/" + MAXSHIPS);
+  { const tb = document.getElementById("tradeBtn"), on = !!(S.trader && S.trader.state === "dock"); tb.style.display = on ? "" : "none"; if(on) f("rTrade", Math.ceil(S.trader.t) + " s"); }
   const m = Math.floor(S.t/60), s = Math.floor(S.t%60); f("rTime", m + ":" + String(s).padStart(2, "0"));
   if(selected && S.b[selected.id] === selected) renderInfo(); else if(selected) selectBuilding(null);
 }
@@ -2306,6 +2308,86 @@ function updateCritters(dt){
     }
     v.g.position.set(v.x, groundH(v.x, v.z)+0.02+(v.has ? Math.abs(Math.sin(S.t*8+v.ph))*0.012 : 0), v.z);
   }
+}
+/* ---------- Handelspartner: fremde Händlerschiffe ---------- */
+const TRADE_VALUE = {holz:1, stein:1.5, brett:2, fisch:1, korn:1, mehl:1.5, brot:2, bier:2.5, erz:2.5, kohle:2, eisen:4};
+const TRADE_STAY = 150;
+function traderShip(){
+  const g = makeShip(), tint = {};
+  g.traverse(o => { if(!o.isMesh) return; const h = o.material.color.getHex(); if(h === 0xd8cfb4 || h === 0xa5432b || h === 0xd8b878){ if(!tint[h]) tint[h] = new THREE.MeshPhongMaterial({color:h === 0xd8cfb4 ? 0x7d96b8 : h === 0xa5432b ? 0x23345c : 0xc9a24a, flatShading:true, shininess:0, specular:0x000000}); o.material = tint[h]; } });
+  const flag = new THREE.Mesh(new THREE.BoxGeometry(0.32,0.2,0.02), mat(0xc9a24a)); flag.position.set(0.16,1.75,0); flag.rotation.y = Math.PI/2; g.add(flag);
+  return g;
+}
+function spawnTrader(){
+  const dock = homeDock(); if(!dock || S.trader) return false;
+  const dist = new Int16Array(N*N).fill(-1), q = [dock.sea]; dist[dock.sea] = 0;
+  for(let h=0; h<q.length; h++){
+    const c = q[h], x = c%N, y = (c/N)|0;
+    for(const [dx,dy] of D8){ const nx = x+dx, ny = y+dy; if(!inb(nx,ny)) continue; const m = ny*N+nx; if(dist[m] >= 0 || !S.ocean[m] || S.ford[m] === 2) continue; if(dx && dy && !(S.ocean[y*N+nx] && S.ocean[ny*N+x])) continue; dist[m] = dist[c]+1; q.push(m); }
+  }
+  let far = q.filter(c => dist[c] >= 40), from;
+  if(far.length) from = far[Math.floor(Math.random()*far.length)]; else { from = q[q.length-1]; if(dist[from] < 6) return false; }
+  const path = waterPath(from, dock.sea); if(!path || !path.length) return false;
+  const vis = traderShip(); shipsGroup.add(vis);
+  S.trader = {state:"in", cur:from, x:(from%N)+0.5, z:((from/N)|0)+0.5, path, from, t:0, offers:[], vis, ang:0, tang:0};
+  toast("Ein Händlerschiff nähert sich deinem Hafen.");
+  return true;
+}
+function makeOffers(){
+  const have = GOODS.filter(g => S.stock[g]-S.hqRes[g] >= 6), out = [], used = new Set();
+  if(!have.length) return out;
+  const pool = GOODS.slice();
+  for(let k=0; k<3; k++){
+    const B = have[Math.floor(Math.random()*have.length)];
+    const cand = pool.filter(g => g !== B && !used.has(g)); if(!cand.length) break;
+    const A = cand[Math.floor(Math.random()*cand.length)]; used.add(A);
+    const qa = (TRADE_VALUE[A] >= 2.5 ? 2 : 4)+Math.floor(Math.random()*(TRADE_VALUE[A] >= 2.5 ? 4 : 6));
+    const qb = Math.max(1, Math.ceil(TRADE_VALUE[A]*qa*1.3/TRADE_VALUE[B]));
+    if(qb > S.stock[B]-S.hqRes[B]) continue;
+    out.push({give:A, qa, want:B, qb, done:false});
+  }
+  return out;
+}
+function updateTrader(dt){
+  if(S.tradeNext === undefined) S.tradeNext = S.t+420;
+  const T = S.trader;
+  if(!T){ if(S.t >= S.tradeNext && homeDock()){ if(!spawnTrader()) S.tradeNext = S.t+90; } return; }
+  const dock = homeDock();
+  if(T.state === "dock"){
+    T.t -= dt; if(T.t <= 0 || !dock){ T.state = "out"; T.path = waterPath(T.cur, T.from) || []; if(S.tradeModal){ closeModal(); S.tradeModal = false; } toast("Das Händlerschiff legt ab."); }
+  }
+  if(T.path.length){
+    let rem = SHIP_SPEED*0.9*dt;
+    while(rem > 0 && T.path.length){
+      const t = T.path[0], tx = (t%N)+0.5, tz = ((t/N)|0)+0.5, dx = tx-T.x, dz = tz-T.z, d = Math.hypot(dx, dz);
+      if(d > 0.001) T.tang = Math.atan2(-dz, dx);
+      if(d <= rem){ T.x = tx; T.z = tz; rem -= d; T.cur = T.path.shift(); } else { T.x += dx/d*rem; T.z += dz/d*rem; rem = 0; }
+    }
+    if(!T.path.length){
+      if(T.state === "in"){ T.state = "dock"; T.t = TRADE_STAY; T.offers = makeOffers(); toast("Händler im Hafen: Tippe auf 🏴 oben für Tauschangebote."); }
+      else { shipsGroup.remove(T.vis); S.trader = null; S.tradeNext = S.t+420+Math.random()*300; return; }
+    }
+  } else if(T.state === "in" || T.state === "out"){ shipsGroup.remove(T.vis); S.trader = null; S.tradeNext = S.t+300; return; }
+  let da = T.tang-T.ang; while(da > Math.PI) da -= 2*Math.PI; while(da < -Math.PI) da += 2*Math.PI; T.ang += da*0.08;
+  T.vis.rotation.y = T.ang; T.vis.position.set(T.x, 0.07+Math.sin(S.t*2+3)*0.03, T.z); T.vis.rotation.z = Math.sin(S.t*1.6+3)*0.03;
+  T.vis.visible = !!S.seen[idx(Math.floor(T.x), Math.floor(T.z))];
+}
+function showTrade(){
+  const T = S.trader;
+  if(!T || T.state !== "dock"){
+    const m = Math.max(1, Math.round(((S.tradeNext || S.t)-S.t)/60));
+    openModal(`<h3>🏴 Händler</h3><p>${!homeDock() ? "Händlerschiffe kommen erst, wenn du einen Hafen am Langhaus hast." : T ? "Das Händlerschiff ist noch unterwegs." : "Gerade liegt kein Händler im Hafen. Der nächste kommt in etwa " + m + " Minuten."}</p><div class="row"><button class="btn primary" id="mBack">Schliessen</button></div>`);
+    document.getElementById("mBack").onclick = closeModal; return;
+  }
+  S.tradeModal = true;
+  const rows = T.offers.map((o, i) => { const ok = !o.done && S.stock[o.want]-S.hqRes[o.want] >= o.qb;
+    return `<div class="shipcard" style="margin:6px 0"><b>${GI[o.give]} ${o.qa}× ${GN[o.give]}</b> gegen <b>${GI[o.want]} ${o.qb}× ${GN[o.want]}</b> <button class="btn${ok ? " primary" : ""}" data-of="${i}" ${ok ? "" : "disabled"} style="margin-left:8px">${o.done ? "erledigt" : "Tauschen"}</button></div>`; }).join("") || "<p>Der Händler hat heute nichts anzubieten. Dein Lager ist zu leer.</p>";
+  openModal(`<h3>🏴 Händler im Hafen</h3><p style="font-size:13px;color:#c9bd9e">Er bleibt noch ca. ${Math.ceil(T.t)} s. Getauscht wird mit dem Lager im Langhaus.</p>${rows}<div class="row"><button class="btn primary" id="mBack">Schliessen</button></div>`);
+  document.getElementById("mBack").onclick = () => { S.tradeModal = false; closeModal(); };
+  document.querySelectorAll("#modalBox [data-of]").forEach(el => el.onclick = () => {
+    const o = T.offers[+el.dataset.of]; if(!o || o.done || S.stock[o.want]-S.hqRes[o.want] < o.qb) return;
+    S.stock[o.want] -= o.qb; S.stock[o.give] += o.qa; o.done = true; toast("Getauscht: " + o.qa + "× " + GN[o.give] + " für " + o.qb + "× " + GN[o.want] + "."); showTrade();
+  });
 }
 /* ---------- Entdecker ---------- */
 const EXP_SPEED = 2.2, EXP_REVEAL = 6.5, EXP_BUDGET = 200;
@@ -2536,6 +2618,7 @@ function showHelp(){
    <li><b>Verteidigung &amp; Kult:</b> Wachtürme erweitern die Sicht, Palisaden und Tore (Verteidigung) umgrenzen deine Siedlung. Kultstätten geben Boni: Thing-Platz (Träger schneller, Bewohner essen langsamer), Thor-Heiligtum (Rohstoff-Betriebe in der Nähe +25 %), Odin-Heiligtum (Schiffe und Werft +30 %). Angriffe gibt es noch nicht: Palisaden und Türme sind bisher Grenze und Aussicht.</li>
    <li><b>Ausbau &amp; Namen:</b> Im Info-Fenster kannst du Gebäude benennen und bis Stufe 3 ausbauen (Material aus dem Lager, +25 % Tempo je Stufe, Wohnhäuser und Hallen bringen mehr Träger). 🔥 oben rechts zeigt den Warenfluss: rote Strassen sind überlastet.</li>
    <li><b>Entdecker 🧭</b> (Symbol oben): Zuerst baust du die Entdeckerhütte (Logistik), dort ist er einquartiert. Er läuft über Land und deckt Nebel auf, auf der eigenen Insel allein, auf anderen Inseln mit einem Schiff, das ihn absetzt und nach der Erkundung wieder abholt. Strassen decken den Nebel nur noch direkt daneben auf.</li>
+   <li><b>Händler</b>: Mit einem Hafen am Langhaus legen alle paar Minuten fremde Händlerschiffe an. Tippe oben auf 🏴, um Waren aus dem Langhaus-Lager zu tauschen. Der Händler bleibt nur kurz.</li>
    <li><b>Leben im Dorf</b>: Träger ohne Auftrag rasten, schlendern über die Strassen oder treffen sich am Thing-Platz bzw. Marktplatz. Satte Bewohner gehen vor ihrem Haus spazieren, und an Holzfäller, Steinbruch, Mine, Fischer, Hof, Förster und Schmiede arbeitet eine Figur, solange das Gebäude arbeitet.</li>
    <li><b>Grafik &amp; Tageszeit</b>: Im Menü (☰) schaltest du Schatten (hoch/niedrig) und optional den Tag-Nacht-Wechsel ein (standardmässig immer Tag). Nachts leuchten Fenster und Feuer; Schornsteine rauchen, Mühlen drehen sich, Möwen kreisen. Auf dem Handy ist die Grafik standardmässig niedrig.</li>
    <li><b>Statussymbole</b> über den Gebäuden zeigen, warum etwas stillsteht: ⏳ wartet auf Material, 📦 Lager voll, 🚫 nichts mehr in Reichweite, 🍞 Hunger, ⛔ nicht angeschlossen. Unter 📦 stellst du pro Lager Mindest- und Höchstbestände und Prioritäten ein.</li>
@@ -2737,6 +2820,7 @@ function refreshFlow(){
 document.getElementById("flowBtn").onclick = () => { flowOn = !flowOn; document.getElementById("flowBtn").classList.toggle("on", flowOn); refreshFlow(); toast(flowOn ? "Warenfluss: grün = wenig, rot = viel Verkehr. Rote Strecken sind Engpässe (zweiten Weg oder Marktplatz bauen)." : "Warenfluss aus."); };
 document.getElementById("fleetBtn").onclick = showFleet;
 document.getElementById("explBtn").onclick = showExplorer;
+document.getElementById("tradeBtn").onclick = showTrade;
 document.getElementById("mapBtn").onclick = () => { const m = document.getElementById("mini"); if(window.innerWidth < 640) m.classList.toggle("show"); else m.style.display = m.style.display === "none" ? "" : "none"; drawMini(); };
 document.getElementById("modal").addEventListener("pointerdown", e => { if(e.target.id === "modal" && document.getElementById("mClose")) { closeModal(); } });
 document.querySelectorAll("#speed [data-sp]").forEach(b => b.onclick = () => { S.speed = +b.dataset.sp; document.querySelectorAll("#speed [data-sp]").forEach(x => x.classList.toggle("on", x === b)); });
@@ -2903,7 +2987,7 @@ if(window.innerWidth < 640){ document.getElementById("goals").classList.add("min
 if(!loadGame()) genWorld(20260 + Math.floor(Math.random()*100));
 checkGoals(); setTool("select"); updateCam();
 try{ if(!localStorage.getItem(HELP_KEY)) showHelp(); }catch(e){}
-window.__siedlung = {N, showExplorer, orderExplorer, explAuto, explRecall, planLanding, setTime:(v) => { timeOverride = v; }, fxCount:() => P.n, GFX, upgrade:(b) => upgradeBuilding(b), refreshFlow, select:(b) => selectBuilding(b), movePlace:(x,y) => { moveGhost({x:x+1,y:y+1}); placeAt(); }, saveGame, loadGame, setWall, setGate, wallWhy, refreshWalls, updateCult, cultNear, refreshBridges, refreshRoads, setBridge, bridgeWhy, removeBridge, rootDepots, showFleet, showStock, planExplore, routeQueue, statusOf, updateStatus, exploreCave, caveDepot, reveal, state:() => S, place:(t,x,y,rot) => placeBuilding(t,x,y,{rot:rot||0}), check:checkPlace, look:setBuildingLook, rotate:rotateGhost, rot:() => placeRot, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
+window.__siedlung = {N, spawnTrader, showTrade, makeOffers, showExplorer, orderExplorer, explAuto, explRecall, planLanding, setTime:(v) => { timeOverride = v; }, fxCount:() => P.n, GFX, upgrade:(b) => upgradeBuilding(b), refreshFlow, select:(b) => selectBuilding(b), movePlace:(x,y) => { moveGhost({x:x+1,y:y+1}); placeAt(); }, saveGame, loadGame, setWall, setGate, wallWhy, refreshWalls, updateCult, cultNear, refreshBridges, refreshRoads, setBridge, bridgeWhy, removeBridge, rootDepots, showFleet, showStock, planExplore, routeQueue, statusOf, updateStatus, exploreCave, caveDepot, reveal, state:() => S, place:(t,x,y,rot) => placeBuilding(t,x,y,{rot:rot||0}), check:checkPlace, look:setBuildingLook, rotate:rotateGhost, rot:() => placeRot, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
   toScreen:(x,y) => { updateCam(); camera.updateMatrixWorld(); const v = new THREE.Vector3(x+0.5, groundH(x+0.5, y+0.5), y+0.5).project(camera); return [(v.x+1)/2*window.innerWidth, (1-v.y)/2*window.innerHeight]; }};
 requestAnimationFrame(frame);
 </script>
