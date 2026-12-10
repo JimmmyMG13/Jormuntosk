@@ -69,6 +69,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 #routeDock h2{margin:0 0 4px;font:600 17px Georgia,serif;display:flex;justify-content:space-between;align-items:center}
 #routeDock .rt{border:1px solid #5a4a30;border-radius:8px;padding:8px;margin:8px 0}
 #routeDock .rt.on{border-color:#ff4fb8;box-shadow:0 0 0 1px #ff4fb8 inset}
+#routeDock .rtbody[hidden]{display:none}
 #routeDock .rt h4{margin:0 0 6px;font-size:14px;display:flex;gap:6px;align-items:center}
 #routeDock .rt h4 input{flex:1;min-width:0}
 #routeDock .st{display:flex;gap:6px;align-items:center;padding:2px 0}
@@ -3483,20 +3484,23 @@ function renderRoutes(force){
   const rts = S.routes.map(r => {
     const H = S.b[r.dp], nc = S.carriers.filter(c => c.route === r.id), busy = nc.filter(c => c.job).length;
     const stops = r.stops.map(i => S.b[i]).filter(Boolean), elig = routeEligible(r.dp);
-    return `<div class="rt${r.id === routeFocus ? " on" : ""}" data-r="${r.id}"><h4><button class="btn${r.id === routeFocus ? " on" : ""}" data-act="focus" title="Route auf der Karte anzeigen">👁</button> <input data-act="name" maxlength="24" placeholder="Route ${r.id}" value="${esc(r.name || "")}"><button class="btn" data-act="del" title="Route auflösen">🗑</button></h4>
-      <div style="color:#c9bd9e;margin-bottom:4px">Lager: ${H ? dn(H) : "?"} · Träger: ${nc.length}/${r.n} (${busy} unterwegs) <button class="btn" data-act="less">➖</button><button class="btn" data-act="more">➕</button></div>
+    return `<div class="rt${r.id === routeFocus ? " on" : ""}" data-r="${r.id}"><h4><button class="btn" data-act="fold" title="Ein- oder ausklappen">${r.col ? "▸" : "▾"}</button><button class="btn${r.id === routeFocus ? " on" : ""}" data-act="focus" title="Route auf der Karte anzeigen">👁</button> <input data-act="name" maxlength="24" placeholder="Route ${r.id}" value="${esc(r.name || "")}"><button class="btn" data-act="del" title="Route auflösen">🗑</button></h4>
+      ${r.col ? `<div style="color:#c9bd9e;font-size:12px">${stops.length} Station${stops.length === 1 ? "" : "en"} · ${nc.length} Träger${r.direct ? " · direkt" : ""}</div>` : ""}
+      <div class="rtbody"${r.col ? " hidden" : ""}><div style="color:#c9bd9e;margin-bottom:4px">Lager: ${H ? dn(H) : "?"} · Träger: ${nc.length}/${r.n} (${busy} unterwegs) <button class="btn" data-act="less">➖</button><button class="btn" data-act="more">➕</button></div>
       <label style="display:block;margin:4px 0" title="Aus: Alles geht zuerst ins Lager. An: Ware, die eine andere Station dieser Route braucht, geht nur direkt dorthin und nie über das Lager (z. B. Holzfäller → Sägewerk). Endprodukte kommen ins Lager."><input type="checkbox" data-act="direct"${r.direct ? " checked" : ""}> Direkt zwischen Stationen liefern</label>
       ${stops.map(b => `<div class="st"><a data-act="go" data-b="${b.id}">${bn(b)}</a>${b.st ? `<span title="${esc(b.st.t)}">${b.st.ic}</span>` : ""}<button class="btn" data-act="out" data-b="${b.id}" title="Aus Route nehmen">✕</button></div>`).join("")}
-      ${elig.length ? `<div class="st"><select data-act="addsel">${elig.map(b => `<option value="${b.id}">${esc(bn(b))}</option>`).join("")}</select><button class="btn" data-act="add">➕ Station</button></div>` : ""}</div>`;
+      ${elig.length ? `<div class="st"><select data-act="addsel">${elig.map(b => `<option value="${b.id}">${esc(bn(b))}</option>`).join("")}</select><button class="btn" data-act="add">➕ Station</button></div>` : ""}</div></div>`;
   }).join("") || `<p style="color:#c9bd9e">Noch keine Routen. Lege unten eine an oder wähle einen Betrieb und tippe auf «🚚 Route anlegen».</p>`;
   const freeB = S.b.filter(b => b && !b.isDepot && b.status === "done" && !b.route && b.dep >= 0 && (b.def.out || b.def.inn) && !b.expedition);
-  box.innerHTML = `<h2><span>🚚 Lieferrouten</span><button class="btn" id="routeClose" title="Ausblenden" style="min-width:30px;height:28px;padding:0 8px">✕</button></h2>
+  box.innerHTML = `<h2><span>🚚 Lieferrouten</span><span style="display:flex;gap:6px"><button class="btn" id="routeFoldAll" title="Alle ein- oder ausklappen">${S.routes.length && S.routes.every(r => r.col) ? "▾ Alle" : "▸ Alle"}</button><button class="btn" id="routeClose" title="Ausblenden" style="min-width:30px;height:28px;padding:0 8px">✕</button></span></h2>
     <p style="font-size:12px;color:#c9bd9e;margin:2px 0 4px">Routen-Träger (orange) liefern Rohstoffe aus dem Lager an die Stationen und nehmen fertige Ware gleich mit zurück. Betriebe auf einer Route bedienen die normalen Träger nicht mehr.</p>${rts}
     <h3 style="font-size:14px;margin:10px 0 6px">Neue Route</h3>${freeB.length ? `<div class="st"><select id="rtNewSel">${freeB.map(b => `<option value="${b.id}">${esc(bn(b))}</option>`).join("")}</select><button class="btn" id="rtNewBtn">🚚 Anlegen</button></div>` : `<p style="color:#c9bd9e">Kein freier Betrieb vorhanden.</p>`}`;
   document.getElementById("routeClose").onclick = showRoutes;
+  document.getElementById("routeFoldAll").onclick = () => { const all = S.routes.length && S.routes.every(r => r.col); for(const r of S.routes) r.col = !all; saveGame(); renderRoutes(true); };
   const nb = document.getElementById("rtNewBtn"); if(nb) nb.onclick = () => { const b = S.b[+document.getElementById("rtNewSel").value]; if(b && routeCreate(b)){ saveGame(); renderRoutes(true); } };
   box.querySelectorAll(".rt").forEach(div => {
     const r = routeOf(+div.dataset.r); if(!r) return;
+    div.querySelector("[data-act=fold]").onclick = () => { r.col = !r.col; saveGame(); renderRoutes(true); };
     div.querySelector("[data-act=focus]").onclick = () => { routeFocus = routeFocus === r.id ? 0 : r.id; renderRoutes(true); };
     div.querySelector("[data-act=name]").onchange = (e) => { r.name = e.target.value.trim().slice(0, 24); saveGame(); };
     div.querySelector("[data-act=direct]").onchange = (e) => { r.direct = e.target.checked; saveGame(); };
