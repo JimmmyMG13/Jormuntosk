@@ -530,6 +530,8 @@ function genWorld(seed){
   /* Langhaus */
   placeBuilding("hq", cx-2, cy-2, {free:true});
   const hq = S.b[0]; hq.status = "done"; makeDepot(hq);
+  /* Standard beim Spielstart: für jeden Rohstoff, der irgendwo zum Bauen gebraucht wird, steht im Langhaus ein Mindestbestand von 10 (änderbar unter 📦) */
+  { const bg = new Set(); for(const t in TYPES) for(const g in (TYPES[t].cost || {})) bg.add(g); hq.cfg = hq.cfg || {}; for(const g of bg) hq.cfg[g] = Object.assign(hq.cfg[g] || {}, {min:10}); }
   const door = doorOf(hq); S.road[door] = 1; S.road[door+N] = 1; S.road[door+2*N] = 1;
   reveal(cx, cy, REVEAL.hq);
   S.dirty = true; S.terrainReady = true;
