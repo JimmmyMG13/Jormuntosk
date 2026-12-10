@@ -1951,7 +1951,7 @@ function update(dt){
   S.treeT += dt;
   if(S.treeT > 2 || S.treesDirty){ S.treeT = 0; refreshTrees(); }
   for(const b of S.b){ if(!b || b === S.b[0]) continue; if(b.status === "site") siteUpdate(b, dt); else produce(b, dt); }
-  updateShips(dt); updateCaves(dt); updateExplorer(dt); updateVillagers(dt);
+  updateShips(dt); updateCaves(dt); updateExplorer(dt); updateVillagers(dt); updateCritters(dt);
   S.logT += dt;
   if(S.logT >= 0.4){
     S.logT = 0; updateCult(); for(let i=0; i<S.flow.length; i++) if(S.flow[i]) S.flow[i] = S.flow[i] < 0.05 ? 0 : S.flow[i]*0.985; dispatch(); checkGoals(); ensureCarriers();
@@ -2225,6 +2225,86 @@ function updateVillagers(dt){
       else { v.x += dx/dd*step; v.z += dz/dd*step; v.g.rotation.y = Math.atan2(dx, dz); }
     }
     v.g.position.set(v.x, groundH(v.x, v.z)+0.03, v.z); v.g.scale.y = v.sit ? 0.65 : 0.9;
+  }
+}
+/* Tiere und Boote: Hühner und Schafe beim Hof, Fischerboote an Fischerhütten und Häfen */
+const crittersGroup = new THREE.Group(); scene.add(crittersGroup);
+const CRIT = []; let critT = 0;
+function makeHen(){
+  const g = new THREE.Group(), cm = mat(0xf2eadc);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.075,7,5), cm); body.scale.set(1,0.85,1.3); body.position.y = 0.09; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.035,6,5), cm); head.position.set(0,0.17,0.08); g.add(head);
+  const comb = new THREE.Mesh(new THREE.BoxGeometry(0.012,0.025,0.03), mat(0xd23a2a)); comb.position.set(0,0.21,0.08); g.add(comb);
+  const beak = new THREE.Mesh(new THREE.BoxGeometry(0.015,0.012,0.03), mat(0xe0a030)); beak.position.set(0,0.165,0.115); g.add(beak);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.02,0.07,0.04), cm); tail.position.set(0,0.13,-0.09); tail.rotation.x = -0.5; g.add(tail);
+  g.userData.head = head; return g;
+}
+function makeSheep(){
+  const g = new THREE.Group(), wool = mat(0xece7da), dark = mat(0x3a3128);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.13,8,6), wool); body.scale.set(1,0.85,1.35); body.position.y = 0.2; g.add(body);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.07,0.08,0.1), dark); head.position.set(0,0.27,0.19); g.add(head);
+  for(const sx of [-1,1]) for(const sz of [-1,1]){ const l = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.12,4), dark); l.position.set(sx*0.07,0.06,sz*0.12); g.add(l); }
+  g.userData.head = head; return g;
+}
+function makeBoat(){
+  const g = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.1,0.8), mat(0x8a5e34)); hull.position.y = 0.05; g.add(hull);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(0.17,0.3,4), mat(0x8a5e34)); bow.rotation.x = Math.PI/2; bow.rotation.y = Math.PI/4; bow.position.set(0,0.05,0.5); g.add(bow);
+  const stern = new THREE.Mesh(new THREE.ConeGeometry(0.17,0.2,4), mat(0x8a5e34)); stern.rotation.x = -Math.PI/2; stern.rotation.y = Math.PI/4; stern.position.set(0,0.05,-0.45); g.add(stern);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.32,0.03,0.1), mat(C.plank)); seat.position.set(0,0.1,0); g.add(seat);
+  const p = makePersonMesh(0x4a6fa5, 0x6b4a2b); p.position.set(0,0.1,-0.05); p.scale.setScalar(0.75); g.add(p);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.5,4), mat(0x5a3e24)); rod.position.set(0.1,0.42,0.18); rod.rotation.x = 0.9; g.add(rod);
+  const net = new THREE.Mesh(new THREE.BoxGeometry(0.2,0.04,0.2), mat(0xc9bda0)); net.position.set(-0.05,0.12,-0.28); g.add(net);
+  return g;
+}
+const waterAt = (x, z) => inb(Math.floor(x), Math.floor(z)) && S.water[idx(Math.floor(x), Math.floor(z))] && S.ford[idx(Math.floor(x), Math.floor(z))] === 0 && S.bAt[idx(Math.floor(x), Math.floor(z))] < 0;
+function boatSpot(b){
+  const cx = b.x+b.w/2, cz = b.y+b.h/2; let best = null, bd = 1e9;
+  for(let dy=-8; dy<=8; dy++) for(let dx=-8; dx<=8; dx++){ const x = Math.floor(cx)+dx, y = Math.floor(cz)+dy; if(!waterAt(x+0.5, y+0.5)) continue;
+    let ok = true; for(const [ax,ay] of D8) if(!waterAt(x+0.5+ax, y+0.5+ay)){ ok = false; break; }   /* nur freies Wasser mit Rand */
+    if(!ok) continue; const d = Math.hypot(x+0.5-cx, y+0.5-cz); if(d < bd){ bd = d; best = [x+0.5, y+0.5]; } }
+  return best;
+}
+function syncCritters(){
+  const want = new Map();
+  for(const b of S.b){
+    if(!b || b.status !== "done" || !(b.type === "farm" || b.type === "fisher")) continue;
+    if(Math.hypot(b.x-cam.tx, b.y-cam.tz) > cam.dist*1.3+16) continue;
+    want.set(b, b.type === "farm" ? ["hen","hen","hen","sheep","sheep"] : ["boat"]);
+  }
+  for(let i=CRIT.length-1; i>=0; i--){ const v = CRIT[i], w = want.get(v.b); if(!w || v.idx >= w.length || S.b[v.b.id] !== v.b){ crittersGroup.remove(v.g); CRIT.splice(i, 1); } }
+  for(const [b, kinds] of want) kinds.forEach((k, idx0) => {
+    if(CRIT.some(v => v.b === b && v.idx === idx0) || CRIT.length >= 44) return;
+    const cx = b.x+b.w/2, cz = b.y+b.h/2;
+    const v = {b, idx:idx0, k, x:cx+(Math.random()-0.5)*2, z:cz+1.2+Math.random(), tx:0, tz:0, has:false, wait:Math.random()*3, ph:Math.random()*6.28, cx, cz, bs:null};
+    if(k === "boat"){ v.bs = boatSpot(b); if(!v.bs) return; v.g = makeBoat(); v.x = v.bs[0]; v.z = v.bs[1]; }
+    else { v.g = k === "hen" ? makeHen() : makeSheep(); if(!villOK(v.x, v.z)){ v.x = cx; v.z = cz+1.3; } }
+    crittersGroup.add(v.g); CRIT.push(v);
+  });
+}
+function updateCritters(dt){
+  critT += dt; if(critT > 1.4){ critT = 0; syncCritters(); }
+  for(const v of CRIT){
+    if(v.k === "boat"){
+      const t = S.t*0.25+v.ph, r = 0.55, nx = v.bs[0]+Math.cos(t)*r, nz = v.bs[1]+Math.sin(t*1.3)*r;
+      if(waterAt(nx, nz)){ v.g.rotation.y = Math.atan2(nx-v.x, nz-v.z); v.x = nx; v.z = nz; }
+      v.g.position.set(v.x, 0.02+Math.sin(S.t*1.7+v.ph)*0.025, v.z); v.g.rotation.z = Math.sin(S.t*1.5+v.ph)*0.05; continue;
+    }
+    const sp = v.k === "hen" ? 0.55 : 0.3, R = v.k === "hen" ? 2.0 : 3.4;
+    if(v.wait > 0){ v.wait -= dt; if(v.k === "hen" && v.g.userData.head) v.g.userData.head.position.y = 0.17-Math.abs(Math.sin(S.t*9+v.ph))*0.05*(v.wait > 0.5 ? 1 : 0); }
+    else if(!v.has){
+      for(let t=0; t<6; t++){
+        const a = Math.random()*6.28, r = 0.5+Math.random()*R, tx = v.cx+Math.cos(a)*r, tz = v.cz+Math.sin(a)*r;
+        let ok = villOK(tx, tz); for(let k=1; ok && k<=5; k++) ok = villOK(v.x+(tx-v.x)*k/5, v.z+(tz-v.z)*k/5);
+        if(ok){ v.tx = tx; v.tz = tz; v.has = true; break; }
+      }
+      if(!v.has) v.wait = 2;
+    } else {
+      const dx = v.tx-v.x, dz = v.tz-v.z, dd = Math.hypot(dx, dz), step = sp*dt;
+      if(dd <= step){ v.x = v.tx; v.z = v.tz; v.has = false; v.wait = (v.k === "hen" ? 1+Math.random()*3 : 3+Math.random()*8); }
+      else { v.x += dx/dd*step; v.z += dz/dd*step; v.g.rotation.y = Math.atan2(dx, dz); }
+    }
+    v.g.position.set(v.x, groundH(v.x, v.z)+0.02+(v.has ? Math.abs(Math.sin(S.t*8+v.ph))*0.012 : 0), v.z);
   }
 }
 /* ---------- Entdecker ---------- */
