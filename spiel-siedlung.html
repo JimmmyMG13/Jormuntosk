@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Siedlung — Jörmuntösk</title>
+<link rel="icon" type="image/png" sizes="48x48" href="wiki/favicon-48.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b2a1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jörmuntösk">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b2a1e;color:#eee6d2;font:15px/1.4 system-ui,"Segoe UI",Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+[hidden]{display:none!important}
+.panel{background:rgba(24,20,14,.82);border:1px solid rgba(255,235,190,.18);border-radius:10px;backdrop-filter:blur(4px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:38px;height:38px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,235,190,.22);background:rgba(54,44,30,.9);color:#eee6d2;font:inherit;cursor:pointer;text-decoration:none}
+.btn:hover{border-color:#7fb069}
+.btn.on{background:#4d7a3a;border-color:#7fb069;color:#fff}
+.btn.primary{background:#4d7a3a;border-color:#7fb069}
+#top{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:8px;align-items:center;pointer-events:none}
+#top>*{pointer-events:auto}
+#res{display:flex;gap:6px;flex-wrap:wrap;padding:5px 8px;align-items:center}
+#res span{display:inline-flex;gap:4px;align-items:center;padding:2px 6px;white-space:nowrap}
+#res b{font-weight:600;min-width:1.4em;text-align:right}
+#speed{margin-left:auto;display:flex;gap:4px}
+#speed .btn{min-width:34px;padding:0 8px}
+#goals{position:fixed;left:8px;top:66px;width:250px;max-width:calc(100vw - 16px);padding:10px 12px;font-size:14px}
+#goals h3{margin:0 0 6px;font:600 14px system-ui;display:flex;justify-content:space-between;cursor:pointer}
+#goals ul{list-style:none;margin:0;padding:0}
+#goals li{padding:2px 0 2px 22px;position:relative;color:#d9cfb6}
+#goals li::before{content:"○";position:absolute;left:2px;color:#a89a80}
+#goals li.ok{color:#9fd18a;text-decoration:line-through;text-decoration-color:rgba(159,209,138,.5)}
+#goals li.ok::before{content:"✓";color:#9fd18a}
+#goals.min ul{display:none}
+#info{position:fixed;right:8px;top:66px;width:260px;max-width:calc(100vw - 16px);padding:12px 14px}
+#info h3{margin:0 0 4px;font:600 17px Georgia,serif}
+#info p{margin:4px 0;color:#d9cfb6;font-size:14px}
+#info .row{display:flex;gap:6px;margin-top:8px}
+#palette{position:fixed;left:8px;right:8px;bottom:8px;display:flex;gap:6px;overflow-x:auto;padding:6px;scrollbar-width:thin}
+#palette .btn{flex:0 0 auto;flex-direction:column;height:auto;min-height:56px;padding:6px 10px;gap:2px;font-size:13px}
+#palette .btn small{font-size:11px;color:#c9bd9e;white-space:nowrap}
+#palette .btn.on small{color:#e7f5df}
+#palette .btn .ic{font-size:20px;line-height:1}
+#palette .sep{flex:0 0 1px;background:rgba(255,235,190,.2);margin:4px 2px}
+#toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);max-width:min(560px,92vw);padding:9px 16px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:5}
+#toast.on{opacity:1}
+#hint{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);padding:6px 14px;font-size:13px;color:#d9cfb6;pointer-events:none;max-width:92vw;text-align:center}
+#confirm{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);display:flex;gap:8px;padding:8px}
+#modal{position:fixed;inset:0;background:rgba(10,8,5,.66);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+#modal .box{max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:20px 22px;background:#231d14;border:1px solid #5f8f4e;border-radius:12px}
+#modal h2{margin:0 0 8px;font:400 28px Georgia,serif}
+#modal p,#modal li{color:#d9cfb6}
+#modal ul{padding-left:18px;margin:6px 0}
+#modal .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#confirm:not([hidden]) ~ #hint{bottom:150px}
+@media (max-width:640px){
+  #top{flex-wrap:wrap}
+  #res{flex:1 1 220px;min-width:0;font-size:13px;gap:0;justify-content:space-between}
+  #res span{padding:2px 3px}
+  #speed{margin-left:auto}
+  #goals{top:128px;width:230px;font-size:13px}
+  #info{top:128px}
+}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+
+<div id="top">
+  <a class="btn panel" href="spiele.html" title="Zurück zu den Spielen">←</a>
+  <div id="res" class="panel">
+    <span title="Holz">🪵 <b id="rHolz">0</b></span>
+    <span title="Bretter">📏 <b id="rBrett">0</b></span>
+    <span title="Steine">🪨 <b id="rStein">0</b></span>
+    <span title="Fisch">🐟 <b id="rFisch">0</b></span>
+    <span title="Freie Träger / alle Träger">🚶 <b id="rTraeger">0</b></span>
+    <span title="Einwohner">👥 <b id="rPop">0</b></span>
+    <span title="Spielzeit">⏱ <b id="rTime" style="min-width:3.2em">0:00</b></span>
+  </div>
+  <div id="speed" class="panel" style="padding:4px">
+    <button class="btn" data-sp="0" title="Pause">⏸</button>
+    <button class="btn on" data-sp="1">1×</button>
+    <button class="btn" data-sp="2">2×</button>
+    <button class="btn" data-sp="4">4×</button>
+    <button class="btn" id="menuBtn" title="Menü">☰</button>
+  </div>
+</div>
+
+<div id="goals" class="panel"><h3><span>Aufträge</span><span id="goalsTog">▾</span></h3><ul id="goalList"></ul></div>
+<div id="info" class="panel" hidden></div>
+<div id="toast" class="panel"></div>
+<div id="confirm" class="panel" hidden><button class="btn primary" id="okBtn">✓ Hier bauen</button><button class="btn" id="noBtn">✕</button></div>
+<div id="hint" class="panel" hidden></div>
+<div id="palette" class="panel"></div>
+<div id="modal" hidden><div class="box" id="modalBox"></div></div>
+
+<script src="wiki/vendor/three.min.js"></script>
+<script>
+"use strict";
+/* ============================================================
+   Siedlung: Aufbauspiel im Stil von «Die Siedler» für Jörmuntösk
+   Strassen legen, Träger bringen Material und Waren, Dorf wachsen lassen.
+   ============================================================ */
+const N = 48;                       // Kartenbreite in Feldern
+const D4 = [[1,0],[-1,0],[0,1],[0,-1]];
+const GOODS = ["holz","brett","stein","fisch"];
+const GN = {holz:"Holz", brett:"Bretter", stein:"Steine", fisch:"Fisch"};
+const GI = {holz:"🪵", brett:"📏", stein:"🪨", fisch:"🐟"};
+const SAVE_KEY = "siedlung-save-v1", BEST_KEY = "siedlung-best-v1", HELP_KEY = "siedlung-help-v1";
+
+const TYPES = {
+  hq:        {name:"Langhaus",     icon:"🏠", w:4, h:3, cost:{}},
+  woodcutter:{name:"Holzfäller",   icon:"🪓", w:2, h:2, cost:{holz:1, brett:2}, cycle:10, r:7, out:"holz",  desc:"Fällt ausgewachsene Bäume in der Nähe."},
+  forester:  {name:"Förster",      icon:"🌲", w:2, h:2, cost:{holz:1, brett:1}, cycle:18, r:5,               desc:"Pflanzt neue Bäume, damit der Wald nicht ausgeht."},
+  sawmill:   {name:"Sägewerk",     icon:"🪚", w:3, h:2, cost:{holz:2, brett:3, stein:1}, cycle:6, out:"brett", inn:{holz:4}, desc:"Sägt Holz zu Brettern."},
+  quarry:    {name:"Steinbruch",   icon:"⛏️", w:2, h:2, cost:{holz:1, brett:2}, cycle:12, r:7, out:"stein", desc:"Bricht Steine aus Felsen in der Nähe."},
+  fisher:    {name:"Fischerhütte", icon:"🎣", w:2, h:2, cost:{holz:1, brett:2}, cycle:14, r:4, out:"fisch", desc:"Fängt Fisch. Braucht Wasser in der Nähe."},
+  hut:       {name:"Wohnhaus",     icon:"🏡", w:2, h:2, cost:{holz:1, brett:2, stein:1}, inn:{fisch:2}, desc:"Wohnt 4 Siedler, die Fisch essen. Bringt 2 zusätzliche Träger."}
+};
+const BUILD_ORDER = ["woodcutter","forester","sawmill","quarry","fisher","hut"];
+const BUILD_TIME = 9, CARRIER_SPEED = 2.3;
+
+/* ---------- Zufall und Rauschen ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash2(ix,iy,s){let h=Math.imul(ix,374761393)+Math.imul(iy,668265263)+Math.imul(s,1274126177)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return(h>>>0)/4294967296}
+function vnoise(x,y,s){const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);const a=hash2(ix,iy,s),b=hash2(ix+1,iy,s),c=hash2(ix,iy+1,s),d=hash2(ix+1,iy+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+
+/* ---------- Three.js Grundaufbau ---------- */
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+const SKY = 0xbcd4e6;
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 55, 130);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 400);
+scene.add(new THREE.HemisphereLight(0xdcecff, 0x6b5a3a, 0.78));
+const sun = new THREE.DirectionalLight(0xfff0d0, 0.85); sun.position.set(30, 50, 18); scene.add(sun);
+const MATS = {};
+const mat = (c) => MATS[c] || (MATS[c] = new THREE.MeshPhongMaterial({color:c, flatShading:true, shininess:0, specular:0x000000}));
+
+/* Meer */
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), new THREE.MeshLambertMaterial({color:0x3f86ad, transparent:true, opacity:0.88}));
+sea.rotation.x = -Math.PI/2; sea.position.set(N/2, 0, N/2); scene.add(sea);
+
+/* ---------- Spielzustand ---------- */
+let S = null;
+const idx = (x,y) => y*N + x;
+const inb = (x,y) => x>=0 && y>=0 && x<N && y<N;
+const emptyG = () => ({holz:0, brett:0, stein:0, fisch:0});
+const doorOf = (b) => idx(b.x + Math.floor(b.w/2), b.y + b.h);
+let terrainMesh = null, roadMesh = null, treeTrunks = null, treeLeaves = null, rockMesh = null;
+let buildingsGroup = new THREE.Group(), carriersGroup = new THREE.Group(), overlayGroup = new THREE.Group();
+scene.add(buildingsGroup, carriersGroup, overlayGroup);
+
+function vH(vx,vy){ return S.hv[vy*(N+1)+vx]; }
+function groundH(x,z){
+  x = Math.max(0, Math.min(N-1e-3, x)); z = Math.max(0, Math.min(N-1e-3, z));
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x-ix, fz = z-iz;
+  const a = vH(ix,iz), b = vH(ix+1,iz), c = vH(ix,iz+1), d = vH(ix+1,iz+1);
+  return a + (b-a)*fx + (c-a)*fz + (a-b-c+d)*fx*fz;
+}
+const cellH = (x,y) => (vH(x,y)+vH(x+1,y)+vH(x,y+1)+vH(x+1,y+1))/4;
+
+/* ---------- Karte erzeugen ---------- */
+function genWorld(seed){
+  S = {
+    seed, t:0, logT:0, treeT:0, speed:1, won:false,
+    hv:new Float32Array((N+1)*(N+1)), dirt:new Uint8Array((N+1)*(N+1)),
+    water:new Uint8Array(N*N), treeAt:new Int16Array(N*N).fill(-1), rockAt:new Int16Array(N*N).fill(-1),
+    bAt:new Int16Array(N*N).fill(-1), road:new Uint8Array(N*N),
+    trees:[], rocks:[], b:[], carriers:[], stock:{holz:20, brett:12, stein:8, fisch:6}, hqRes:emptyG(),
+    dirty:true, hq:null, treesDirty:true, terrainReady:false
+  };
+  const cx = N/2, cy = N/2;
+  for(let vy=0; vy<=N; vy++) for(let vx=0; vx<=N; vx++){
+    const nx = vx/N*2-1, ny = vy/N*2-1, d = Math.hypot(nx, ny);
+    const base = vnoise(vx*0.09, vy*0.09, seed)*0.65 + vnoise(vx*0.2, vy*0.2, seed+7)*0.35;
+    const island = 1 - Math.pow(d, 2.2)*1.15;
+    const e = base*0.5 + island*0.7;
+    let h = e > 0.35 ? (e-0.35)*3.0 : (e-0.35)*1.6;
+    const dc = Math.hypot(vx-cx, vy-cy);
+    S.hv[vy*(N+1)+vx] = h;
+  }
+  /* Startplatz einebnen */
+  let hc = 0, cnt = 0;
+  for(let vy=-3; vy<=3; vy++) for(let vx=-3; vx<=3; vx++){ hc += vH(cx+vx, cy+vy); cnt++; }
+  hc = Math.max(0.5, hc/cnt);
+  for(let vy=0; vy<=N; vy++) for(let vx=0; vx<=N; vx++){
+    const dc = Math.hypot(vx-cx, vy-cy), k = dc<6 ? 1 : dc<10 ? 1-(dc-6)/4 : 0;
+    if(k>0) S.hv[vy*(N+1)+vx] = S.hv[vy*(N+1)+vx]*(1-k) + hc*k;
+  }
+  for(let y=0; y<N; y++) for(let x=0; x<N; x++) S.water[idx(x,y)] = cellH(x,y) < 0.1 ? 1 : 0;
+  /* Wald */
+  const rnd = mulberry32(seed*7+1);
+  for(let y=0; y<N; y++) for(let x=0; x<N; x++){
+    const i = idx(x,y); if(S.water[i]) continue;
+    const dc = Math.hypot(x+0.5-cx, y+0.5-cy); if(dc < 7) continue;
+    const dens = vnoise(x*0.16, y*0.16, seed+3);
+    if((dens > 0.52 && rnd() < 0.62) || (dens > 0.4 && rnd() < 0.05)){
+      S.treeAt[i] = S.trees.length; S.trees.push({x, y, g:1, jx:(rnd()-0.5)*0.5, jz:(rnd()-0.5)*0.5, s:0.75+rnd()*0.5, c:rnd(), yaw:rnd()*6.28});
+    }
+  }
+  /* Felsen */
+  let tries = 0, clusters = 0;
+  while(clusters < 7 && tries++ < 400){
+    const x = 3+Math.floor(rnd()*(N-6)), y = 3+Math.floor(rnd()*(N-6));
+    if(S.water[idx(x,y)] || Math.hypot(x-cx, y-cy) < 9) continue;
+    const n = 3+Math.floor(rnd()*3); let placed = 0;
+    for(let k=0; k<n*3 && placed<n; k++){
+      const rx = x+Math.floor(rnd()*5)-2, ry = y+Math.floor(rnd()*5)-2, ri = idx(rx,ry);
+      if(!inb(rx,ry) || S.water[ri] || S.rockAt[ri]>=0) continue;
+      if(S.treeAt[ri]>=0){ S.trees[S.treeAt[ri]] = null; S.treeAt[ri] = -1; }
+      S.rockAt[ri] = S.rocks.length; S.rocks.push({x:rx, y:ry, amt:6, s:0.8+rnd()*0.4, yaw:rnd()*6.28}); placed++;
+    }
+    if(placed) clusters++;
+  }
+  /* Langhaus */
+  const hqx = cx-2, hqy = cy-2;
+  placeBuilding("hq", hqx, hqy, {free:true});
+  const hq = S.b[0]; hq.status = "done"; hq.def = TYPES.hq;
+  const door = doorOf(hq); S.road[door] = 1; S.road[door+N] = 1; S.road[door+2*N] = 1;
+  S.dirty = true; S.terrainReady = true;
+  buildWorldMeshes();
+  for(let i=0; i<3; i++) addCarrier();
+  cam.tx = cx; cam.tz = cy+2; cam.yaw = 0.5; cam.dist = 24;
+}
+
+/* ---------- Gelände- und Objekt-Meshes ---------- */
+function buildWorldMeshes(){
+  for(const o of [terrainMesh, roadMesh, treeTrunks, treeLeaves, rockMesh]) if(o){ scene.remove(o); o.geometry.dispose(); }
+  buildingsGroup.clear(); carriersGroup.clear(); overlayGroup.clear();
+  const V = (N+1)*(N+1), pos = new Float32Array(V*3), col = new Float32Array(V*3), ind = [];
+  for(let vy=0; vy<=N; vy++) for(let vx=0; vx<=N; vx++){ pos[(vy*(N+1)+vx)*3] = vx; pos[(vy*(N+1)+vx)*3+2] = vy; }
+  for(let y=0; y<N; y++) for(let x=0; x<N; x++){
+    const a = y*(N+1)+x, b = a+1, c = a+N+1, d = c+1;
+    ind.push(a,c,b, b,c,d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  g.setIndex(ind);
+  terrainMesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors:true}));
+  scene.add(terrainMesh);
+  refreshTerrain();
+  roadMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({color:0xa98b5f}));
+  scene.add(roadMesh); refreshRoads();
+  const trunkG = new THREE.CylinderGeometry(0.06, 0.1, 0.5, 5); trunkG.translate(0, 0.25, 0);
+  const leafG = new THREE.ConeGeometry(0.4, 1.0, 6); leafG.translate(0, 0.95, 0);
+  treeTrunks = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({color:0x6b4a2b}), 1400);
+  treeLeaves = new THREE.InstancedMesh(leafG, new THREE.MeshPhongMaterial({color:0xffffff, flatShading:true, shininess:0, specular:0x000000}), 1400);
+  scene.add(treeTrunks, treeLeaves);
+  const rockG = new THREE.DodecahedronGeometry(0.4, 0); rockG.translate(0, 0.25, 0);
+  rockMesh = new THREE.InstancedMesh(rockG, new THREE.MeshPhongMaterial({color:0x9a9a92, flatShading:true, shininess:0, specular:0x000000}), 200);
+  scene.add(rockMesh);
+  refreshTrees(); refreshRocks();
+  for(const b of S.b) if(b) addBuildingVisual(b);
+}
+
+function refreshTerrain(){
+  const pos = terrainMesh.geometry.attributes.position, col = terrainMesh.geometry.attributes.color;
+  for(let vy=0; vy<=N; vy++) for(let vx=0; vx<=N; vx++){
+    const i = vy*(N+1)+vx, h = S.hv[i];
+    pos.setY(i, h);
+    const n = (hash2(vx, vy, S.seed)-0.5)*0.07;
+    let r, gg, b;
+    if(S.dirt[i]){ r = 0.52; gg = 0.4; b = 0.27; }
+    else if(h < 0.12){ r = 0.68; gg = 0.62; b = 0.42; }
+    else if(h < 0.42){ r = 0.74; gg = 0.7; b = 0.46; }
+    else if(h < 3.0){ const t = Math.min(1, (h-0.42)/2.4); r = 0.34+0.1*t; gg = 0.56-0.06*t; b = 0.25+0.04*t; }
+    else { r = 0.5; gg = 0.5; b = 0.4; }
+    col.setXYZ(i, r+n, gg+n, b+n);
+  }
+  pos.needsUpdate = true; col.needsUpdate = true;
+  terrainMesh.geometry.computeVertexNormals();
+  terrainMesh.geometry.computeBoundingSphere();
+}
+
+function refreshRoads(){
+  const pos = [], ind = []; let n = 0;
+  for(let y=0; y<N; y++) for(let x=0; x<N; x++){
+    if(!S.road[idx(x,y)]) continue;
+    const e = 0.035, m = 0.04;
+    const x0 = x+m, x1 = x+1-m, z0 = y+m, z1 = y+1-m;
+    pos.push(x0, vH(x,y)+e, z0, x1, vH(x+1,y)+e, z0, x0, vH(x,y+1)+e, z1, x1, vH(x+1,y+1)+e, z1);
+    ind.push(n, n+2, n+1, n+1, n+2, n+3); n += 4;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ind); g.computeVertexNormals();
+  roadMesh.geometry.dispose(); roadMesh.geometry = g;
+}
+
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
+function refreshTrees(){
+  let k = 0;
+  for(const t of S.trees){
+    if(!t) continue;
+    const sc = t.s*(0.25+0.75*t.g), px = t.x+0.5+t.jx, pz = t.y+0.5+t.jz;
+    _p.set(px, groundH(px, pz), pz); _q.setFromEuler(_e.set(0, t.yaw, 0)); _s.set(sc, sc, sc);
+    _m.compose(_p, _q, _s);
+    treeTrunks.setMatrixAt(k, _m); treeLeaves.setMatrixAt(k, _m);
+    _c.setRGB(0.17+t.c*0.1, 0.38+t.c*0.14, 0.17+t.c*0.05); treeLeaves.setColorAt(k, _c);
+    k++;
+  }
+  treeTrunks.count = treeLeaves.count = k;
+  treeTrunks.instanceMatrix.needsUpdate = treeLeaves.instanceMatrix.needsUpdate = true;
+  if(treeLeaves.instanceColor) treeLeaves.instanceColor.needsUpdate = true;
+  S.treesDirty = false;
+}
+function refreshRocks(){
+  let k = 0;
+  for(const r of S.rocks){
+    if(!r || r.amt <= 0) continue;
+    const sc = r.s*(0.55+0.45*r.amt/6), px = r.x+0.5, pz = r.y+0.5;
+    _p.set(px, groundH(px, pz), pz); _q.setFromEuler(_e.set(0, r.yaw, 0)); _s.set(sc*1.1, sc, sc*1.1);
+    _m.compose(_p, _q, _s); rockMesh.setMatrixAt(k++, _m);
+  }
+  rockMesh.count = k; rockMesh.instanceMatrix.needsUpdate = true;
+}
+
+/* ---------- Gebäudemodelle ---------- */
+function bx(g, w,h,d, col, x,y,z){ const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat(col)); m.position.set(x, y+h/2, z); g.add(m); return m; }
+function cyl(g, r1,r2,h, col, x,y,z, rotZ){ const m = new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,8), mat(col)); m.position.set(x, y+h/2, z); if(rotZ) m.rotation.z = rotZ; g.add(m); return m; }
+function gable(g, w,d, h, col, x,y,z){
+  const hw = d/2+0.1, len = w+0.2, s = new THREE.Shape(); s.moveTo(-hw,0); s.lineTo(hw,0); s.lineTo(0,h); s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, {depth:len, bevelEnabled:false}); geo.translate(0,0,-len/2);
+  const m = new THREE.Mesh(geo, mat(col)); m.rotation.y = Math.PI/2; m.position.set(x, y, z); g.add(m);
+}
+const C = {wood:0x7a5632, dark:0x4a3320, plank:0xa27c4a, thatch:0xc4a35a, roof:0x5e432a, stone:0x8d8d86, stoneL:0xa9a9a1, green:0x4d7a3a, red:0xa5432b, cloth:0xe8e0c8, iron:0x555a5e};
+function logs(g, x,y,z, n){ for(let i=0;i<n;i++){ const row = i%3, lay = Math.floor(i/3); cyl(g, 0.09,0.09,0.7, 0x8a5e34, x+ (row-1)*0.2 + lay*0.1, y+0.09+lay*0.17, z, Math.PI/2); } }
+function makeModel(type){
+  const g = new THREE.Group(), T = TYPES[type];
+  if(type === "hq"){
+    bx(g, 3.4,0.9,2.0, C.wood, 2,0,1.5); gable(g, 3.4,2.0,1.0, C.thatch, 2,0.9,1.5);
+    bx(g, 0.5,0.62,0.08, C.dark, 2,0,2.52);
+    bx(g, 0.08,1.8,0.08, C.dark, 3.7,0,2.6); bx(g, 0.5,0.32,0.04, C.red, 3.96,1.35,2.6);
+    cyl(g, 0.18,0.18,0.4, 0x7d5a35, 0.4,0,2.7); cyl(g, 0.18,0.18,0.4, 0x7d5a35, 0.8,0,2.7);
+    for(const x of [1.0,3.0]) bx(g, 0.16,0.16,0.7, C.dark, x,1.8,1.5).rotation.set(0,0,0);
+  } else if(type === "woodcutter"){
+    bx(g, 1.1,0.6,0.9, C.plank, 0.8,0,0.75); gable(g, 1.1,0.9,0.5, C.roof, 0.8,0.6,0.75);
+    logs(g, 1.55,0,1.45, 5); cyl(g, 0.2,0.24,0.28, 0x8a5e34, 0.3,0,1.5); bx(g,0.05,0.35,0.05,C.iron,0.3,0.28,1.5);
+  } else if(type === "forester"){
+    bx(g, 1.0,0.55,0.85, C.plank, 0.75,0,0.7); gable(g, 1.0,0.85,0.45, C.green, 0.75,0.55,0.7);
+    for(const [x,z] of [[1.55,1.4],[0.35,1.55],[1.7,0.5]]){ const c = new THREE.Mesh(new THREE.ConeGeometry(0.17,0.5,6), mat(0x3e7a3a)); c.position.set(x,0.25,z); g.add(c); }
+  } else if(type === "sawmill"){
+    for(const [x,z] of [[0.4,0.3],[2.6,0.3],[0.4,1.4],[2.6,1.4]]) bx(g, 0.12,0.95,0.12, C.dark, x,0,z);
+    gable(g, 2.5,1.3, 0.5, C.roof, 1.5,0.95,0.85);
+    bx(g, 1.8,0.25,0.5, C.plank, 1.5,0,0.85); const blade = new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.26,0.03,14), mat(C.iron)); blade.rotation.x = Math.PI/2; blade.position.set(1.5,0.55,0.85); g.add(blade);
+    logs(g, 1.0,0,1.8, 6);
+  } else if(type === "quarry"){
+    for(const [x,z,s] of [[0.5,0.6,0.5],[1.1,0.4,0.4],[0.9,1.0,0.6],[1.5,1.3,0.45]]) bx(g, s,s*0.8,s, C.stoneL, x,0,z);
+    bx(g, 0.1,1.0,0.1, C.dark, 1.6,0,0.5); bx(g, 0.1,1.0,0.1, C.dark, 1.9,0,0.5); bx(g, 0.5,0.08,0.1, C.dark, 1.75,1.0,0.5);
+    bx(g, 0.5,0.4,0.5, C.stone, 0.6,0,1.5);
+  } else if(type === "fisher"){
+    bx(g, 0.9,0.55,0.8, C.plank, 0.7,0,0.6); gable(g, 0.9,0.8,0.4, C.thatch, 0.7,0.55,0.6);
+    bx(g, 0.5,0.05,1.0, C.wood, 1.5,0.05,1.1);
+    bx(g, 0.04,0.5,0.04, C.dark, 1.2,0,1.6); bx(g, 0.04,0.5,0.04, C.dark, 1.7,0,1.6); bx(g, 0.5,0.3,0.02, 0xc9bda0, 1.45,0.15,1.6);
+  } else if(type === "hut"){
+    bx(g, 1.2,0.6,1.0, C.plank, 1,0,1); gable(g, 1.2,1.0,0.6, C.thatch, 1,0.6,1);
+    bx(g, 0.2,0.4,0.2, C.stone, 1.5,0.9,0.8); bx(g, 0.28,0.46,0.05, C.dark, 1,0,1.52);
+  }
+  return g;
+}
+
+/* ---------- Gebäude platzieren ---------- */
+function flatten(x, y, w, h){
+  let sum = 0, n = 0;
+  for(let vy=y; vy<=y+h; vy++) for(let vx=x; vx<=x+w; vx++){ sum += vH(vx,vy); n++; }
+  const a = sum/n;
+  for(let vy=y; vy<=y+h; vy++) for(let vx=x; vx<=x+w; vx++){ S.hv[vy*(N+1)+vx] = a; S.dirt[vy*(N+1)+vx] = 1; }
+  return a;
+}
+function checkPlace(type, x, y){
+  const T = TYPES[type];
+  if(x < 0 || y < 0 || x+T.w > N || y+T.h+1 > N) return {ok:false, why:"Ausserhalb der Karte."};
+  let mn = 1e9, mx = -1e9;
+  for(let vy=y; vy<=y+T.h; vy++) for(let vx=x; vx<=x+T.w; vx++){ const h = vH(vx,vy); mn = Math.min(mn,h); mx = Math.max(mx,h); }
+  for(let cy=y; cy<y+T.h; cy++) for(let cx=x; cx<x+T.w; cx++){
+    const i = idx(cx,cy);
+    if(S.water[i]) return {ok:false, why:"Hier ist es zu nass."};
+    if(S.treeAt[i]>=0 || S.rockAt[i]>=0 || S.bAt[i]>=0 || S.road[i]) return {ok:false, why:"Hier steht etwas im Weg."};
+  }
+  if(mx-mn > 1.1) return {ok:false, why:"Hier ist es zu steil."};
+  const dx = x+Math.floor(T.w/2), dy = y+T.h, di = idx(dx,dy);
+  if(S.water[di] || S.treeAt[di]>=0 || S.rockAt[di]>=0 || S.bAt[di]>=0) return {ok:false, why:"Vor dem Eingang ist kein Platz für eine Strasse."};
+  if(type === "fisher" && !nearWater(x, y, T.w, T.h, T.r)) return {ok:false, why:"Die Fischerhütte braucht Wasser in der Nähe."};
+  let hint = "";
+  if(type === "quarry" && !nearRock(x+T.w/2, y+T.h/2, T.r)) hint = "Achtung: Kein Fels in der Nähe.";
+  if(type === "woodcutter" && !nearTree(x+T.w/2, y+T.h/2, T.r, false)) hint = "Achtung: Kein Baum in der Nähe.";
+  return {ok:true, why:hint};
+}
+function nearWater(x,y,w,h,r){
+  for(let cy=y-r; cy<y+h+r; cy++) for(let cx=x-r; cx<x+w+r; cx++){ if(inb(cx,cy) && S.water[idx(cx,cy)]) return true; }
+  return false;
+}
+function nearRock(px,py,r){ for(const k of S.rocks) if(k && k.amt>0 && Math.hypot(k.x+0.5-px, k.y+0.5-py) <= r) return true; return false; }
+function nearTree(px,py,r,grownOnly){ for(const t of S.trees) if(t && (!grownOnly || t.g>=1) && Math.hypot(t.x+0.5-px, t.y+0.5-py) <= r) return true; return false; }
+
+function placeBuilding(type, x, y, opt){
+  opt = opt || {};
+  const T = TYPES[type], id = S.b.length;
+  const b = {id, type, def:T, x, y, w:T.w, h:T.h, status: opt.free ? "done" : "site", need:Object.assign(emptyG(), T.cost), got:emptyG(), transit:emptyG(),
+    prog:0, inb:emptyG(), outb:emptyG(), resOut:emptyG(), timer:0, fed:true, eat:0, y0:0, vis:null, warn:null};
+  b.y0 = flatten(x, y, T.w, T.h);
+  S.b.push(b);
+  for(let cy=y; cy<y+T.h; cy++) for(let cx=x; cx<x+T.w; cx++) S.bAt[idx(cx,cy)] = id;
+  const di = doorOf(b); if(!S.road[di]) S.road[di] = 1;
+  S.dirty = true;
+  if(S.terrainReady !== false && terrainMesh){ refreshTerrain(); refreshRoads(); refreshTrees(); refreshRocks(); addBuildingVisual(b); }
+  return b;
+}
+function addBuildingVisual(b){
+  const g = new THREE.Group(); g.position.set(b.x, b.y0, b.y);
+  b.vis = g; buildingsGroup.add(g);
+  const warn = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), new THREE.MeshBasicMaterial({color:0xe04a3a}));
+  warn.position.set(b.w/2, 2.1, b.h/2); warn.visible = false; g.add(warn); b.warn = warn;
+  setBuildingLook(b);
+}
+function setBuildingLook(b){
+  if(b.model){ b.vis.remove(b.model); b.model = null; }
+  if(b.posts){ b.vis.remove(b.posts); b.posts = null; }
+  if(b.status === "site"){
+    const p = new THREE.Group();
+    for(const [x,z] of [[0.15,0.15],[b.w-0.15,0.15],[0.15,b.h-0.15],[b.w-0.15,b.h-0.15]]) bx(p, 0.08,0.7,0.08, C.dark, x,0,z);
+    b.posts = p; b.vis.add(p);
+    if(b.prog > 0){ b.model = makeModel(b.type); b.model.scale.y = 0.15+0.85*b.prog; b.vis.add(b.model); }
+  } else { b.model = makeModel(b.type); b.vis.add(b.model); }
+}
+function removeBuilding(b, refund){
+  cancelJobsFor(b);
+  for(let cy=b.y; cy<b.y+b.h; cy++) for(let cx=b.x; cx<b.x+b.w; cx++) S.bAt[idx(cx,cy)] = -1;
+  buildingsGroup.remove(b.vis);
+  S.b[b.id] = null;
+  if(refund){ for(const g of GOODS) S.stock[g] += Math.floor((b.need[g]||0)*0.5); }
+  S.dirty = true; validateCarriers();
+}
+
+/* ---------- Strassen ---------- */
+function canRoad(i){ return !S.water[i] && S.treeAt[i] < 0 && S.rockAt[i] < 0 && S.bAt[i] < 0; }
+function setRoad(x, y, on){
+  if(!inb(x,y)) return false; const i = idx(x,y);
+  if(on){ if(S.road[i] || !canRoad(i)) return false; S.road[i] = 1; }
+  else { if(!S.road[i]) return false; S.road[i] = 0; }
+  S.dirty = true; return true;
+}
+function laneRoad(x0,y0,x1,y1){
+  let changed = false, x = x0, y = y0;
+  while(x !== x1){ x += Math.sign(x1-x); changed = setRoad(x,y,true) || changed; }
+  while(y !== y1){ y += Math.sign(y1-y); changed = setRoad(x,y,true) || changed; }
+  if(changed) refreshRoads();
+  return changed;
+}
+
+/* ---------- Wegsuche ---------- */
+function bfs(root){
+  const dist = new Int16Array(N*N).fill(-1), par = new Int16Array(N*N).fill(-1);
+  if(!S.road[root]) return {dist, par};
+  const q = [root]; dist[root] = 0;
+  for(let h=0; h<q.length; h++){
+    const c = q[h], x = c % N, y = (c/N)|0;
+    for(const [dx,dy] of D4){
+      const nx = x+dx, ny = y+dy; if(!inb(nx,ny)) continue;
+      const n = ny*N+nx; if(dist[n] >= 0 || !S.road[n]) continue;
+      dist[n] = dist[c]+1; par[n] = c; q.push(n);
+    }
+  }
+  return {dist, par};
+}
+function routeFrom(a, r){ const out = []; let c = a; while(r.par[c] >= 0){ c = r.par[c]; out.push(c); } return out; }
+
+/* ---------- Träger ---------- */
+const LOADCOL = {holz:0x8a5e34, brett:0xd8b878, stein:0x9a9a92, fisch:0x6fa7c4};
+function addCarrier(){
+  const hq = S.b[0], d = doorOf(hq), g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.13,0.34,6), mat(0x3b5d8c)); body.position.y = 0.2; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.09,8,6), mat(0xe2b98f)); head.position.y = 0.46; g.add(head);
+  const load = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.18,0.22), mat(0x8a5e34)); load.position.set(0,0.62,0); load.visible = false; g.add(load);
+  const c = {g, load, cur:d, path:[], pos:new THREE.Vector3((d%N)+0.5+(Math.random()-0.5)*0.3, 0, ((d/N)|0)+0.5+(Math.random()-0.5)*0.3), job:null, carry:null, idleT:0};
+  c.pos.y = groundH(c.pos.x, c.pos.z)+0.04; g.position.copy(c.pos);
+  carriersGroup.add(g); S.carriers.push(c); return c;
+}
+function carrierTarget(){ let huts = 0; for(const b of S.b) if(b && b.type === "hut" && b.status === "done") huts++; return Math.min(18, 3 + 2*huts); }
+
+function releaseJob(job, picked){
+  if(!job) return;
+  const g = job.g;
+  if(!picked){
+    if(job.src){ if(job.src === S.b[0]) S.hqRes[g]--; else if(S.b[job.src.id] === job.src) job.src.resOut[g]--; }
+  }
+  if(job.dst && job.dst !== S.b[0] && S.b[job.dst.id] === job.dst) job.dst.transit[g]--;
+}
+function cancelJobsFor(b){
+  for(const c of S.carriers){
+    if(!c.job) continue;
+    if(c.job.src === b || c.job.dst === b){
+      const picked = c.job.stage === "toDst";
+      if(c.job.src === b) c.job.src = null;
+      releaseJob(c.job, picked);
+      c.job = null; c.carry = null; c.load.visible = false; c.path = c.path.length ? [c.path[0]] : [];
+    }
+  }
+}
+function validateCarriers(){
+  for(const c of S.carriers){
+    if(!S.road[c.cur]){
+      if(c.job){ releaseJob(c.job, c.job.stage === "toDst"); c.job = null; }
+      c.carry = null; c.load.visible = false; c.path = [];
+      c.cur = doorOf(S.b[0]); c.pos.set((c.cur%N)+0.5, 0, ((c.cur/N)|0)+0.5); continue;
+    }
+    if(c.path.some(p => !S.road[p])){
+      if(c.job){ releaseJob(c.job, c.job.stage === "toDst"); c.job = null; }
+      c.carry = null; c.load.visible = false; c.path = [];
+    }
+  }
+}
+
+const sup = (b,g) => b === S.b[0] ? S.stock[g]-S.hqRes[g] : (b.status === "done" && b.def.out === g ? b.outb[g]-b.resOut[g] : 0);
+function createJob(src, dst, g){
+  const r = bfs(doorOf(src)); let best = null, bd = 1e9;
+  for(const c of S.carriers){
+    if(c.job) continue;
+    const a = c.path.length ? c.path[0] : c.cur, d = r.dist[a];
+    if(d >= 0 && d < bd){ bd = d; best = c; }
+  }
+  if(!best) return false;
+  const a = best.path.length ? best.path[0] : best.cur;
+  best.path = (best.path.length ? [a] : []).concat(routeFrom(a, r));
+  best.job = {src, dst, g, stage:"toSrc"}; best.idleT = 0;
+  if(src === S.b[0]) S.hqRes[g]++; else src.resOut[g]++;
+  if(dst !== S.b[0]) dst.transit[g]++;
+  return true;
+}
+function dispatch(){
+  if(S.dirty){ S.hq = bfs(doorOf(S.b[0])); S.dirty = false; updateWarn(); }
+  if(!S.carriers.some(c => !c.job)) return;
+  const hq = S.b[0], conn = (b) => S.hq.dist[doorOf(b)] >= 0;
+  const prods = [hq], dem = [];
+  for(const b of S.b){
+    if(!b || b === hq || !conn(b)) continue;
+    if(b.status === "done" && b.def.out) prods.push(b);
+    if(b.status === "site"){ for(const g of GOODS){ const n = (b.need[g]||0)-b.got[g]-b.transit[g]; for(let k=0; k<n; k++) dem.push({b, g}); } }
+    else if(b.def.inn){ for(const g in b.def.inn){ const n = b.def.inn[g]-b.inb[g]-b.transit[g]; for(let k=0; k<n; k++) dem.push({b, g}); } }
+  }
+  let made = 0;
+  for(const d of dem){
+    if(made >= 5) break;
+    let best = null, bc = 1e9;
+    const dd = doorOf(d.b), dx = dd%N, dy = (dd/N)|0;
+    for(const p of prods){
+      if(p === d.b || sup(p, d.g) <= 0) continue;
+      if(p === hq && d.b.status === "done" && d.g === "holz" && sup(hq, "holz") <= 10) continue;   /* Reserve fürs Bauen */
+      const pd = doorOf(p), cost = Math.abs((pd%N)-dx) + Math.abs(((pd/N)|0)-dy) + (p === hq ? 5 : 0);
+      if(cost < bc){ bc = cost; best = p; }
+    }
+    if(best && createJob(best, d.b, d.g)) made++;
+    else if(!S.carriers.some(c => !c.job)) return;
+  }
+  for(const p of prods){
+    if(p === hq || made >= 6) continue;
+    const g = p.def.out;
+    while(sup(p, g) > 0 && made < 6){ if(!createJob(p, hq, g)) return; made++; }
+  }
+}
+function updateWarn(){
+  for(const b of S.b){ if(!b || !b.warn) continue; b.warn.visible = b !== S.b[0] && S.hq.dist[doorOf(b)] < 0; }
+}
+
+function moveCarriers(dt){
+  const hq = S.b[0], hqDoor = doorOf(hq);
+  for(const c of S.carriers){
+    let rem = CARRIER_SPEED*dt;
+    while(rem > 0 && c.path.length){
+      const t = c.path[0], tx = (t%N)+0.5, tz = ((t/N)|0)+0.5, dx = tx-c.pos.x, dz = tz-c.pos.z, d = Math.hypot(dx, dz);
+      if(d <= rem){ c.pos.x = tx; c.pos.z = tz; rem -= d; c.cur = c.path.shift(); }
+      else { c.pos.x += dx/d*rem; c.pos.z += dz/d*rem; rem = 0; }
+      if(d > 0.001) c.g.rotation.y = Math.atan2(dx, dz);
+    }
+    c.pos.y = groundH(c.pos.x, c.pos.z)+0.04; c.g.position.copy(c.pos);
+    if(c.path.length) continue;
+    const j = c.job;
+    if(j){
+      if(j.stage === "toSrc"){
+        const src = j.src;
+        if(!src || (src !== hq && S.b[src.id] !== src)){ releaseJob(j, false); c.job = null; continue; }
+        if(src === hq){ S.stock[j.g]--; S.hqRes[j.g]--; } else { src.outb[j.g]--; src.resOut[j.g]--; }
+        c.carry = j.g; c.load.material = mat(LOADCOL[j.g]); c.load.visible = true; j.stage = "toDst";
+        const r = bfs(doorOf(j.dst));
+        if(r.dist[c.cur] < 0){ releaseJob(j, true); c.job = null; c.carry = null; c.load.visible = false; continue; }
+        c.path = routeFrom(c.cur, r);
+      } else {
+        const dst = j.dst;
+        if(dst === hq) S.stock[j.g]++; else if(S.b[dst.id] === dst){ dst.transit[j.g]--; if(dst.status === "site") dst.got[j.g]++; else dst.inb[j.g]++; }
+        c.job = null; c.carry = null; c.load.visible = false; c.idleT = 0;
+      }
+    } else {
+      c.idleT += dt;
+      if(c.idleT > 2.5 && c.cur !== hqDoor && S.hq && S.hq.dist[c.cur] >= 0) c.path = routeFrom(c.cur, S.hq);
+    }
+  }
+}
+function ensureCarriers(){ const want = carrierTarget(); while(S.carriers.length < want) addCarrier(); }
+
+/* ---------- Produktion und Bau ---------- */
+function produce(b, dt){
+  const D = b.def;
+  if(b.type === "hut"){
+    b.eat += dt;
+    if(b.eat >= 45){ b.eat = 0; if(b.inb.fisch > 0){ b.inb.fisch--; b.fed = true; } else b.fed = false; }
+    return;
+  }
+  b.timer += dt;
+  if(b.timer < D.cycle) return;
+  let ok = false;
+  const cx = b.x+b.w/2, cy = b.y+b.h/2;
+  if(b.type === "woodcutter"){
+    if(b.outb.holz < 4){
+      let bi = -1, bd = 1e9;
+      for(let i=0; i<S.trees.length; i++){ const t = S.trees[i]; if(!t || t.g < 1) continue; const d = Math.hypot(t.x+0.5-cx, t.y+0.5-cy); if(d <= D.r && d < bd){ bd = d; bi = i; } }
+      if(bi >= 0){ const t = S.trees[bi]; S.treeAt[idx(t.x, t.y)] = -1; S.trees[bi] = null; b.outb.holz++; S.treesDirty = true; ok = true; }
+    }
+  } else if(b.type === "forester"){
+    for(let k=0; k<10 && !ok; k++){
+      const x = Math.round(cx + (Math.random()*2-1)*D.r), y = Math.round(cy + (Math.random()*2-1)*D.r);
+      if(!inb(x,y)) continue; const i = idx(x,y);
+      if(!canRoad(i) || S.road[i]) continue;
+      if(cellH(x,y) < 0.4 || S.trees.length > 1300) continue;
+      const near = [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy]) => inb(x+dx,y+dy) && S.road[idx(x+dx,y+dy)]);
+      if(near) continue;
+      S.treeAt[i] = S.trees.length; S.trees.push({x, y, g:0, jx:(Math.random()-0.5)*0.5, jz:(Math.random()-0.5)*0.5, s:0.75+Math.random()*0.5, c:Math.random(), yaw:Math.random()*6.28}); S.treesDirty = true; ok = true;
+    }
+  } else if(b.type === "sawmill"){
+    if(b.inb.holz >= 1 && b.outb.brett < 4){ b.inb.holz--; b.outb.brett++; ok = true; }
+  } else if(b.type === "quarry"){
+    if(b.outb.stein < 4){
+      let best = null, bd = 1e9;
+      for(const r of S.rocks){ if(!r || r.amt <= 0) continue; const d = Math.hypot(r.x+0.5-cx, r.y+0.5-cy); if(d <= D.r && d < bd){ bd = d; best = r; } }
+      if(best){ best.amt--; b.outb.stein++; if(best.amt <= 0) S.rockAt[idx(best.x, best.y)] = -1; refreshRocks(); ok = true; }
+    }
+  } else if(b.type === "fisher"){
+    if(b.outb.fisch < 4 && nearWater(b.x, b.y, b.w, b.h, D.r)){ b.outb.fisch++; ok = true; }
+  }
+  b.timer = ok ? 0 : D.cycle - 1;
+}
+function siteUpdate(b, dt){
+  if(!GOODS.every(g => b.got[g] >= (b.need[g]||0))) return;
+  const first = b.prog === 0;
+  b.prog = Math.min(1, b.prog + dt/BUILD_TIME);
+  if(first || b.prog >= 1 || Math.floor(b.prog*10) !== b._pl){
+    b._pl = Math.floor(b.prog*10);
+    if(b.prog >= 1){ b.status = "done"; b.timer = 0; b.fed = true; b.eat = 0; setBuildingLook(b); S.dirty = true; ensureCarriers(); }
+    else if(first){ setBuildingLook(b); }
+    else if(b.model) b.model.scale.y = 0.15+0.85*b.prog;
+  }
+}
+
+/* ---------- Aufträge ---------- */
+const cntDone = (t) => S.b.filter(b => b && b.type === t && b.status === "done").length;
+const population = () => S.b.filter(b => b && b.type === "hut" && b.status === "done" && b.fed).length*4;
+const GOALS = [
+  {t:"Baue einen Holzfäller",                 f:() => cntDone("woodcutter") >= 1},
+  {t:"Baue ein Sägewerk",                     f:() => cntDone("sawmill") >= 1},
+  {t:"Baue einen Steinbruch",                 f:() => cntDone("quarry") >= 1},
+  {t:"Baue eine Fischerhütte",                f:() => cntDone("fisher") >= 1},
+  {t:"Baue einen Förster",                    f:() => cntDone("forester") >= 1},
+  {t:"Baue 3 Wohnhäuser",                     f:() => cntDone("hut") >= 3},
+  {t:"12 Einwohner (Häuser mit Fisch versorgen)", f:() => population() >= 12},
+  {t:"Winterlager: 30 Bretter, 15 Steine, 20 Fisch im Langhaus", f:() => S.stock.brett >= 30 && S.stock.stein >= 15 && S.stock.fisch >= 20}
+];
+let goalState = [];
+function checkGoals(){
+  goalState = GOALS.map(g => g.f());
+  const ul = document.getElementById("goalList");
+  if(ul.childElementCount !== GOALS.length) ul.innerHTML = GOALS.map(g => "<li></li>").join("");
+  GOALS.forEach((g,i) => { const li = ul.children[i]; if(li.textContent !== g.t) li.textContent = g.t; li.className = goalState[i] ? "ok" : ""; });
+  if(!S.won && goalState.every(Boolean)){ S.won = true; saveGame(); showWin(); }
+}
+
+/* ---------- Speichern ---------- */
+function saveGame(){
+  try{
+    const d = {v:1, seed:S.seed, t:S.t, stock:S.stock, won:S.won,
+      hv:Array.from(S.hv, v => Math.round(v*1000)), dirt:Array.from(S.dirt.keys()).filter(i => S.dirt[i]),
+      trees:S.trees.map(t => t ? [t.x, t.y, +t.g.toFixed(2), +t.jx.toFixed(2), +t.jz.toFixed(2), +t.s.toFixed(2), +t.c.toFixed(2), +t.yaw.toFixed(2)] : 0),
+      rocks:S.rocks.map(r => r ? [r.x, r.y, r.amt, r.s, r.yaw] : 0),
+      roads:Array.from(S.road.keys()).filter(i => S.road[i]),
+      b:S.b.map(b => b ? {type:b.type, x:b.x, y:b.y, status:b.status, got:b.got, prog:b.prog, inb:b.inb, outb:b.outb, timer:b.timer, fed:b.fed, eat:b.eat, y0:b.y0} : 0)};
+    localStorage.setItem(SAVE_KEY, JSON.stringify(d));
+  }catch(e){}
+}
+function loadGame(){
+  let d; try{ d = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); }catch(e){ d = null; }
+  if(!d || d.v !== 1) return false;
+  try{
+    S = {seed:d.seed, t:d.t, logT:0, speed:1, won:!!d.won, hv:Float32Array.from(d.hv, v => v/1000), dirt:new Uint8Array((N+1)*(N+1)),
+      water:new Uint8Array(N*N), treeAt:new Int16Array(N*N).fill(-1), rockAt:new Int16Array(N*N).fill(-1), bAt:new Int16Array(N*N).fill(-1), road:new Uint8Array(N*N),
+      trees:[], rocks:[], b:[], carriers:[], stock:Object.assign(emptyG(), d.stock), hqRes:emptyG(), dirty:true, hq:null, treesDirty:true, terrainReady:false};
+    for(const i of d.dirt) S.dirt[i] = 1;
+    for(let y=0; y<N; y++) for(let x=0; x<N; x++) S.water[idx(x,y)] = cellH(x,y) < 0.1 ? 1 : 0;
+    d.trees.forEach((t,i) => { if(!t){ S.trees.push(null); return; } S.trees.push({x:t[0], y:t[1], g:t[2], jx:t[3], jz:t[4], s:t[5], c:t[6], yaw:t[7]}); S.treeAt[idx(t[0], t[1])] = i; });
+    d.rocks.forEach((r,i) => { if(!r){ S.rocks.push(null); return; } S.rocks.push({x:r[0], y:r[1], amt:r[2], s:r[3], yaw:r[4]}); if(r[2] > 0) S.rockAt[idx(r[0], r[1])] = i; });
+    for(const i of d.roads) S.road[i] = 1;
+    d.b.forEach((b,i) => {
+      if(!b){ S.b.push(null); return; }
+      const T = TYPES[b.type];
+      const o = {id:i, type:b.type, def:T, x:b.x, y:b.y, w:T.w, h:T.h, status:b.status, need:Object.assign(emptyG(), T.cost), got:Object.assign(emptyG(), b.got), transit:emptyG(),
+        prog:b.prog, inb:Object.assign(emptyG(), b.inb), outb:Object.assign(emptyG(), b.outb), resOut:emptyG(), timer:b.timer, fed:b.fed, eat:b.eat, y0:b.y0, vis:null, warn:null};
+      S.b.push(o);
+      for(let cy=o.y; cy<o.y+o.h; cy++) for(let cx=o.x; cx<o.x+o.w; cx++) S.bAt[idx(cx,cy)] = i;
+    });
+    S.terrainReady = true;
+    buildWorldMeshes();
+    for(let i=0; i<carrierTarget(); i++) addCarrier();
+    const hq = S.b[0]; cam.tx = hq.x+2; cam.tz = hq.y+3; cam.dist = 24; cam.yaw = 0.5;
+    return true;
+  }catch(e){ console.warn("Spielstand nicht lesbar", e); return false; }
+}
+
+/* ---------- Spielschleife ---------- */
+function update(dt){
+  S.t += dt;
+  for(const t of S.trees) if(t && t.g < 1) t.g = Math.min(1, t.g + dt/80);
+  S.treeT += dt;
+  if(S.treeT > 2 || S.treesDirty){ S.treeT = 0; refreshTrees(); }
+  for(const b of S.b){ if(!b || b === S.b[0]) continue; if(b.status === "site") siteUpdate(b, dt); else produce(b, dt); }
+  S.logT += dt;
+  if(S.logT >= 0.4){ S.logT = 0; dispatch(); checkGoals(); ensureCarriers(); }
+  moveCarriers(dt);
+}
+
+/* ---------- Kamera ---------- */
+const cam = {tx:N/2, tz:N/2, yaw:0.5, pitch:0.92, dist:24};
+function updateCam(){
+  const gy = groundH(cam.tx, cam.tz), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  camera.position.set(cam.tx + Math.sin(cam.yaw)*cp*cam.dist, gy + sp*cam.dist, cam.tz + Math.cos(cam.yaw)*cp*cam.dist);
+  camera.lookAt(cam.tx, gy, cam.tz);
+}
+function pan(dx, dy){
+  const s = cam.dist*0.0019, rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw), fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
+  cam.tx += -rx*dx*s + fx*dy*s*1.35;
+  cam.tz += -rz*dx*s + fz*dy*s*1.35;
+  cam.tx = Math.max(2, Math.min(N-2, cam.tx)); cam.tz = Math.max(2, Math.min(N-2, cam.tz));
+}
+function resize(){ const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.fov = w/h < 1 ? Math.min(78, 42/Math.pow(w/h, 0.8)) : 42; camera.updateProjectionMatrix(); }
+window.addEventListener("resize", resize);
+
+/* ---------- Werkzeuge, Geist, Zeiger ---------- */
+let tool = "select", ghost = null, ghostCell = null, cursor = null, selected = null;
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function cellAt(clientX, clientY){
+  ndc.set(clientX/window.innerWidth*2-1, -(clientY/window.innerHeight)*2+1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObject(terrainMesh, false)[0];
+  if(!hit) return null;
+  const x = Math.floor(hit.point.x), y = Math.floor(hit.point.z);
+  return inb(x,y) ? {x, y} : null;
+}
+function makeCursor(){
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.4, depthWrite:false}));
+  g.rotation.x = -Math.PI/2; g.renderOrder = 5; return g;
+}
+function setGhostTool(){
+  if(ghost){ overlayGroup.remove(ghost); ghost = null; }
+  if(!cursor){ cursor = makeCursor(); overlayGroup.add(cursor); }
+  cursor.visible = false;
+  if(TYPES[tool] && tool !== "hq"){
+    const T = TYPES[tool], g = new THREE.Group();
+    const m = makeModel(tool);
+    m.traverse(o => { if(o.isMesh){ o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.62; } });
+    g.add(m);
+    const fp = new THREE.Mesh(new THREE.PlaneGeometry(T.w, T.h), new THREE.MeshBasicMaterial({color:0x66ff66, transparent:true, opacity:0.4, depthWrite:false}));
+    fp.rotation.x = -Math.PI/2; fp.position.set(T.w/2, 0.06, T.h/2); fp.renderOrder = 5; g.add(fp);
+    const door = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({color:0xffd34a, transparent:true, opacity:0.75, depthWrite:false}));
+    door.rotation.x = -Math.PI/2; door.position.set(Math.floor(T.w/2)+0.5, 0.07, T.h+0.5); door.renderOrder = 6; g.add(door);
+    g.userData = {fp, door}; g.visible = false;
+    ghost = g; overlayGroup.add(g);
+  }
+}
+function moveGhost(cell){
+  ghostCell = cell;
+  if(!cell){ if(ghost) ghost.visible = false; if(cursor) cursor.visible = false; return; }
+  if(ghost){
+    const T = TYPES[tool], x = Math.max(0, Math.min(N-T.w, cell.x-Math.floor(T.w/2))), y = Math.max(0, Math.min(N-T.h-1, cell.y-Math.floor(T.h/2)));
+    ghostCell = {x, y};
+    const r = checkPlace(tool, x, y), h = (() => { let s = 0; for(let vy=y; vy<=y+T.h; vy++) for(let vx=x; vx<=x+T.w; vx++) s += vH(vx,vy); return s/((T.w+1)*(T.h+1)); })();
+    ghost.position.set(x, h, y); ghost.visible = true;
+    ghost.userData.fp.material.color.setHex(r.ok ? 0x66ff66 : 0xff5a4a);
+    ghostCell.ok = r.ok; ghostCell.why = r.why;
+    setHint(r.ok ? (r.why || (TYPES[tool].desc||"")) : r.why, !r.ok);
+  } else if(cursor){
+    cursor.visible = true; cursor.position.set(cell.x+0.5, cellH(cell.x, cell.y)+0.08, cell.y+0.5);
+    cursor.material.color.setHex(tool === "demolish" ? 0xff5a4a : tool === "road" ? (canRoad(idx(cell.x,cell.y)) ? 0xffd34a : 0xff5a4a) : 0xffffff);
+  }
+}
+function setTool(t){
+  tool = t; hideConfirm(); setHint("");
+  document.querySelectorAll("#palette .btn").forEach(b => b.classList.toggle("on", b.dataset.tool === t));
+  setGhostTool();
+  if(t !== "select") selectBuilding(null);
+  const hints = {road:"Ziehe mit Finger oder Maus über die Karte, um Strassen zu legen.", demolish:"Tippe ein Gebäude oder ein Strassenstück an, um es abzureissen."};
+  if(hints[t]) setHint(hints[t]);
+}
+function placeAt(){
+  if(!ghostCell || !ghost) return;
+  if(!ghostCell.ok){ toast(ghostCell.why); return; }
+  const b = placeBuilding(tool, ghostCell.x, ghostCell.y);
+  toast(TYPES[tool].name + " wird gebaut. Die Träger brauchen eine Strasse zum Langhaus.");
+  moveGhost({x:ghostCell.x+Math.floor(TYPES[tool].w/2), y:ghostCell.y+Math.floor(TYPES[tool].h/2)});
+  hideConfirm(); saveGame();
+}
+function demolishAt(cell){
+  const bi = S.bAt[idx(cell.x, cell.y)];
+  if(bi > 0){ removeBuilding(S.b[bi], true); refreshTerrain(); toast("Abgerissen. Die Hälfte des Materials kommt ins Langhaus zurück."); }
+  else if(bi === 0) toast("Das Langhaus bleibt stehen.");
+  else if(S.road[idx(cell.x, cell.y)]){ setRoad(cell.x, cell.y, false); refreshRoads(); validateCarriers(); }
+}
+
+/* ---------- Oberfläche ---------- */
+let toastT = 0;
+function toast(msg){ const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 3200); }
+function setHint(msg, bad){ const h = document.getElementById("hint"); h.hidden = !msg; h.textContent = msg || ""; h.style.color = bad ? "#ffb4a8" : ""; }
+function showConfirm(){ document.getElementById("confirm").hidden = false; }
+function hideConfirm(){ document.getElementById("confirm").hidden = true; }
+
+function buildPalette(){
+  const p = document.getElementById("palette");
+  const mk = (id, ic, name, sub) => `<button class="btn" data-tool="${id}" title="${name}"><span class="ic">${ic}</span><span>${name}</span><small>${sub}</small></button>`;
+  const cost = (c) => Object.keys(c).map(g => GI[g]+c[g]).join(" ");
+  p.innerHTML = mk("select","✋","Auswahl","") + mk("road","🛣️","Strasse","gratis") + mk("demolish","🔨","Abriss","") + '<span class="sep"></span>' +
+    BUILD_ORDER.map(t => mk(t, TYPES[t].icon, TYPES[t].name, cost(TYPES[t].cost))).join("");
+  p.querySelectorAll(".btn").forEach(b => b.onclick = () => setTool(b.dataset.tool));
+  p.querySelector('[data-tool="select"]').classList.add("on");
+}
+function updateHud(){
+  const f = (id, v) => { const e = document.getElementById(id); if(e.textContent !== String(v)) e.textContent = v; };
+  f("rHolz", S.stock.holz); f("rBrett", S.stock.brett); f("rStein", S.stock.stein); f("rFisch", S.stock.fisch);
+  f("rTraeger", S.carriers.filter(c => !c.job).length + "/" + S.carriers.length); f("rPop", population());
+  const m = Math.floor(S.t/60), s = Math.floor(S.t%60); f("rTime", m + ":" + String(s).padStart(2, "0"));
+  if(selected && S.b[selected.id] === selected) renderInfo(); else if(selected) selectBuilding(null);
+}
+function selectBuilding(b){
+  selected = b; const el = document.getElementById("info");
+  if(!b){ el.hidden = true; return; }
+  el.hidden = false; renderInfo(true);
+}
+function renderInfo(force){
+  const b = selected, el = document.getElementById("info");
+  const conn = S.hq && S.hq.dist[doorOf(b)] >= 0 || b === S.b[0];
+  const li = [];
+  if(b.status === "site"){
+    li.push("Baustelle: " + (b.prog > 0 ? "es wird gebaut (" + Math.round(b.prog*100) + " %)" : "wartet auf Material"));
+    for(const g of GOODS) if(b.need[g]) li.push(GI[g] + " " + GN[g] + ": " + b.got[g] + " / " + b.need[g]);
+  } else if(b === S.b[0]){
+    for(const g of GOODS) li.push(GI[g] + " " + GN[g] + ": " + S.stock[g]);
+  } else {
+    if(b.def.inn) for(const g in b.def.inn) li.push("Vorrat " + GN[g] + ": " + b.inb[g] + " / " + b.def.inn[g]);
+    if(b.def.out) li.push("Lager " + GN[b.def.out] + ": " + b.outb[b.def.out] + " / 4");
+    if(b.type === "hut") li.push(b.fed ? "Die Bewohner sind satt." : "Die Bewohner hungern: Fisch fehlt.");
+    if(b.type === "woodcutter" && !nearTree(b.x+1, b.y+1, b.def.r, true)) li.push("Kein ausgewachsener Baum in der Nähe.");
+    if(b.type === "quarry" && !nearRock(b.x+1, b.y+1, b.def.r)) li.push("Kein Fels mehr in der Nähe.");
+    if(b.type === "sawmill" && b.inb.holz === 0) li.push("Wartet auf Holz.");
+  }
+  const html = `<h3>${b.def.icon} ${b.def.name}</h3>` + (conn ? "" : `<p style="color:#ffb4a8">Nicht an das Langhaus angeschlossen. Lege eine Strasse zum gelben Eingangsfeld.</p>`) +
+    (b.def.desc ? `<p>${b.def.desc}</p>` : "") + li.map(t => `<p>${t}</p>`).join("") +
+    `<div class="row">${b === S.b[0] ? "" : '<button class="btn" id="infoDel">🔨 Abreissen</button>'}<button class="btn" id="infoX">✕</button></div>`;
+  if(force || el.dataset.h !== html){
+    el.dataset.h = html; el.innerHTML = html;
+    const del = document.getElementById("infoDel"); if(del) del.onclick = () => { removeBuilding(b, true); refreshTerrain(); selectBuilding(null); };
+    document.getElementById("infoX").onclick = () => selectBuilding(null);
+  }
+}
+function openModal(html){ const m = document.getElementById("modal"); document.getElementById("modalBox").innerHTML = html; m.hidden = false; }
+function closeModal(){ document.getElementById("modal").hidden = true; }
+function showHelp(){
+  openModal(`<h2>Siedlung</h2>
+  <p>Baue aus dem Langhaus ein Dorf, das den Winter übersteht. Wie in «Die Siedler» sorgen Träger auf deinen Strassen dafür, dass alles dort ankommt, wo es gebraucht wird.</p>
+  <ul>
+   <li><b>Bauen:</b> Wähle unten ein Gebäude. Das <span style="color:#ffd34a">gelbe Feld</span> ist der Eingang und muss an einer Strasse liegen, die zum Langhaus führt.</li>
+   <li><b>Strassen:</b> Mit dem Strassen-Werkzeug über die Karte ziehen. Strassen sind gratis.</li>
+   <li><b>Träger:</b> Sie holen Baumaterial aus dem Langhaus und bringen Waren von den Werkstätten zurück. Ein rotes Zeichen über einem Gebäude heisst: nicht angeschlossen.</li>
+   <li><b>Kreislauf:</b> Holzfäller liefern Holz, das Sägewerk macht Bretter, der Förster pflanzt nach. Wohnhäuser brauchen Fisch.</li>
+  </ul>
+  <p><b>Steuerung:</b> Maus: ziehen = verschieben, Rechtsklick ziehen = drehen, Rad = zoomen. Handy: ein Finger = verschieben, zwei Finger = zoomen und drehen. Tasten: WASD, Q/E, +/−, Esc.</p>
+  <div class="row"><button class="btn primary" id="mClose">Los geht's</button></div>`);
+  document.getElementById("mClose").onclick = () => { closeModal(); try{ localStorage.setItem(HELP_KEY, "1"); }catch(e){} };
+}
+function showMenu(){
+  const best = (() => { try{ return +localStorage.getItem(BEST_KEY) || 0; }catch(e){ return 0; } })();
+  openModal(`<h2>Menü</h2><p>${best ? "Bestzeit: " + Math.floor(best/60) + ":" + String(Math.floor(best%60)).padStart(2,"0") : "Noch keine Bestzeit."} Der Spielstand wird automatisch gespeichert.</p>
+  <div class="row"><button class="btn primary" id="mBack">Weiterspielen</button><button class="btn" id="mHelp">Hilfe</button><button class="btn" id="mNew">Neue Insel</button></div>`);
+  document.getElementById("mBack").onclick = closeModal;
+  document.getElementById("mHelp").onclick = showHelp;
+  document.getElementById("mNew").onclick = () => { if(confirm("Einen neuen Spielstand auf einer neuen Insel beginnen?")){ closeModal(); startNew(); } };
+}
+function showWin(){
+  let best = 0; try{ best = +localStorage.getItem(BEST_KEY) || 0; if(!best || S.t < best){ localStorage.setItem(BEST_KEY, String(S.t)); } }catch(e){}
+  const m = Math.floor(S.t/60), s = String(Math.floor(S.t%60)).padStart(2,"0");
+  openModal(`<h2>Der Winter kann kommen</h2><p>Dein Dorf ist versorgt: Lager gefüllt, Siedler satt. Zeit: <b>${m}:${s}</b>${best && S.t >= best ? " (Bestzeit " + Math.floor(best/60) + ":" + String(Math.floor(best%60)).padStart(2,"0") + ")" : " (neue Bestzeit!)"}.</p>
+  <div class="row"><button class="btn primary" id="mBack">Weiter ausbauen</button><button class="btn" id="mNew">Neue Insel</button></div>`);
+  document.getElementById("mBack").onclick = closeModal;
+  document.getElementById("mNew").onclick = () => { closeModal(); startNew(); };
+}
+function startNew(){
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+  genWorld(1+Math.floor(Math.random()*9000)); checkGoals(); setTool("select");
+}
+
+/* ---------- Eingabe ---------- */
+const ptrs = new Map(); let gesture = null;
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+canvas.addEventListener("pointerdown", e => {
+  canvas.focus(); canvas.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY, sx:e.clientX, sy:e.clientY, type:e.pointerType, btn:e.button});
+  if(ptrs.size === 2){
+    const [a, b] = [...ptrs.values()];
+    gesture = {mode:"pinch", d:Math.hypot(a.x-b.x, a.y-b.y), ang:Math.atan2(b.y-a.y, b.x-a.x), mx:(a.x+b.x)/2, my:(a.y+b.y)/2};
+    return;
+  }
+  const touch = e.pointerType === "touch";
+  if(e.button === 2 || e.button === 1) gesture = {mode:"rotate", moved:true};
+  else if(tool === "road"){ const c = cellAt(e.clientX, e.clientY); gesture = {mode:"paint", last:c}; if(c && setRoad(c.x, c.y, true)) refreshRoads(); }
+  else if(touch && ghost){ gesture = {mode:"ghost"}; moveGhost(cellAt(e.clientX, e.clientY)); }
+  else gesture = {mode:"pan", moved:false};
+});
+canvas.addEventListener("pointermove", e => {
+  const p = ptrs.get(e.pointerId);
+  if(!p){ if(e.pointerType === "mouse" && tool !== "select") moveGhost(cellAt(e.clientX, e.clientY)); return; }
+  const dx = e.clientX-p.x, dy = e.clientY-p.y; p.x = e.clientX; p.y = e.clientY;
+  if(!gesture) return;
+  if(gesture.mode === "pinch" && ptrs.size >= 2){
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a.x-b.x, a.y-b.y), ang = Math.atan2(b.y-a.y, b.x-a.x), mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+    cam.dist = Math.max(8, Math.min(60, cam.dist*gesture.d/Math.max(d, 1)));
+    let da = ang-gesture.ang; if(da > Math.PI) da -= 2*Math.PI; if(da < -Math.PI) da += 2*Math.PI;
+    cam.yaw -= da; pan(mx-gesture.mx, my-gesture.my);
+    gesture.d = d; gesture.ang = ang; gesture.mx = mx; gesture.my = my; return;
+  }
+  if(gesture.mode === "rotate"){ cam.yaw -= dx*0.006; cam.pitch = Math.max(0.35, Math.min(1.35, cam.pitch + dy*0.004)); return; }
+  if(gesture.mode === "paint"){
+    const c = cellAt(e.clientX, e.clientY);
+    if(c && gesture.last && (c.x !== gesture.last.x || c.y !== gesture.last.y)){ laneRoad(gesture.last.x, gesture.last.y, c.x, c.y); gesture.last = c; }
+    moveGhost(c); return;
+  }
+  if(gesture.mode === "ghost"){ moveGhost(cellAt(e.clientX, e.clientY)); return; }
+  if(gesture.mode === "pan"){
+    if(Math.hypot(e.clientX-p.sx, e.clientY-p.sy) > 6) gesture.moved = true;
+    if(gesture.moved) pan(dx, dy);
+    if(e.pointerType === "mouse" && tool !== "select") moveGhost(cellAt(e.clientX, e.clientY));
+  }
+});
+function endPointer(e){
+  const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId);
+  if(!p || !gesture){ return; }
+  if(gesture.mode === "pinch"){ if(ptrs.size < 2) gesture = null; return; }
+  const g = gesture; gesture = null;
+  if(g.mode === "paint"){ saveGame(); return; }
+  if(g.mode === "ghost"){ if(ghostCell && ghost) showConfirm(); return; }
+  if(g.mode === "pan" && !g.moved && e.type === "pointerup"){
+    const c = cellAt(e.clientX, e.clientY); if(!c) return;
+    if(tool === "select"){ const bi = S.bAt[idx(c.x, c.y)]; selectBuilding(bi >= 0 ? S.b[bi] : null); }
+    else if(tool === "demolish") demolishAt(c);
+    else if(ghost){ moveGhost(c); placeAt(); }
+  }
+}
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", endPointer);
+canvas.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(8, Math.min(60, cam.dist*Math.exp(e.deltaY*0.0012))); }, {passive:false});
+const keys = new Set();
+window.addEventListener("keydown", e => {
+  if(!document.getElementById("modal").hidden) return;
+  keys.add(e.key.toLowerCase());
+  if(e.key === "Escape"){ setTool("select"); selectBuilding(null); }
+  const n = parseInt(e.key, 10); if(n >= 1 && n <= 9){ const ids = ["select","road","demolish"].concat(BUILD_ORDER); if(ids[n-1]) setTool(ids[n-1]); }
+  if(e.key === "+" || e.key === "=") cam.dist = Math.max(8, cam.dist*0.9);
+  if(e.key === "-") cam.dist = Math.min(60, cam.dist*1.1);
+});
+window.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
+document.getElementById("okBtn").onclick = placeAt;
+document.getElementById("noBtn").onclick = () => { hideConfirm(); moveGhost(null); };
+document.getElementById("menuBtn").onclick = showMenu;
+document.getElementById("modal").addEventListener("pointerdown", e => { if(e.target.id === "modal" && document.getElementById("mClose")) { closeModal(); } });
+document.querySelectorAll("#speed [data-sp]").forEach(b => b.onclick = () => { S.speed = +b.dataset.sp; document.querySelectorAll("#speed [data-sp]").forEach(x => x.classList.toggle("on", x === b)); });
+document.getElementById("goals").querySelector("h3").onclick = () => { const g = document.getElementById("goals"); g.classList.toggle("min"); document.getElementById("goalsTog").textContent = g.classList.contains("min") ? "▸" : "▾"; };
+for(const id of ["top","goals","info","palette","confirm","modal","hint"]) document.getElementById(id).addEventListener("pointerdown", e => e.stopPropagation());
+window.addEventListener("pagehide", () => { if(S) saveGame(); });
+setInterval(() => { if(S && !document.hidden) saveGame(); }, 15000);
+
+/* ---------- Start ---------- */
+let last = performance.now(), hudT = 0;
+function frame(now){
+  const dt = Math.min(0.1, (now-last)/1000); last = now;
+  const kd = (k) => keys.has(k);
+  const kx = (kd("d")||kd("arrowright") ? 1 : 0) - (kd("a")||kd("arrowleft") ? 1 : 0), ky = (kd("s")||kd("arrowdown") ? 1 : 0) - (kd("w")||kd("arrowup") ? 1 : 0);
+  if(kx || ky) pan(-kx*dt*420, -ky*dt*420/1.35);
+  if(kd("q")) cam.yaw += dt*1.6; if(kd("e")) cam.yaw -= dt*1.6;
+  if(S.speed > 0 && document.getElementById("modal").hidden){ const steps = S.speed; for(let i=0; i<steps; i++) update(dt); }
+  const tt = now/1000;
+  for(const b of S.b) if(b && b.warn && b.warn.visible){ b.warn.position.y = 2.1 + Math.sin(tt*3)*0.1; b.warn.rotation.y = tt*2; }
+  hudT += dt; if(hudT > 0.25){ hudT = 0; updateHud(); }
+  updateCam(); renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+resize(); buildPalette();
+if(window.innerWidth < 640){ document.getElementById("goals").classList.add("min"); document.getElementById("goalsTog").textContent = "▸"; }
+if(!loadGame()) genWorld(20260 + Math.floor(Math.random()*100));
+checkGoals(); setTool("select"); updateCam();
+try{ if(!localStorage.getItem(HELP_KEY)) showHelp(); }catch(e){}
+window.__siedlung = {state:() => S, place:(t,x,y) => placeBuilding(t,x,y), check:checkPlace, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, toScreen:(x,y) => { updateCam(); camera.updateMatrixWorld(); const v = new THREE.Vector3(x+0.5, groundH(x+0.5, y+0.5), y+0.5).project(camera); return [(v.x+1)/2*window.innerWidth, (1-v.y)/2*window.innerHeight]; }};
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
