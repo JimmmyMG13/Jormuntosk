@@ -1680,31 +1680,36 @@ function dispatchRoutes(){
     const stops = routeStops(r);
     for(const c of S.carriers){
       if(c.route !== r.id || c.job) continue;
-      let best = null, bs = -1e9;
-      const cx = c.cur % N, cy = (c.cur/N)|0;
-      for(const b of stops){
-        const dist = Math.abs(b.x-cx) + Math.abs(b.y-cy);
-        /* Lieferung: Eingang fehlt und das Lager hat die Ware */
-        const inn = b.type === "shipyard" ? b.def.inn : b.def.inn;
+      /* Zwei Reihen, je reihum: Abholungen (r.rr) und Lieferungen (r.rd). Abwechselnd eine Abholung, dann eine Lieferung, damit keine Seite verhungert */
+      let bp = null, bd = null, bpr = 1e9, bdr = 1e9, bdn = -1;
+      const nS = stops.length || 1;
+      stops.forEach((b, si) => {
+        const inn = b.def.inn;
         if(inn && !(b.type === "shipyard" && S.ships.length >= maxShips() && !b.build)){
+          const rank = (si - (r.rd || 0) + nS) % nS;
           for(const g in inn){
             const have = b.inb[g] + b.transit[g]; if(have >= inn[g] || sup(H, g) <= 0) continue;
             /* Reserve wie bei normalen Lieferungen: Baustellen und eingestellte Mindestbestände gehen vor */
             if(KEEP[g] !== undefined || cfgOf(H, g).min != null){ let sn = 0; for(const o of S.b) if(o && o.status === "site" && !o.expedition && o.dep === H.id) sn += Math.max(0, (o.need[g]||0)-o.got[g]-o.transit[g]); if(sup(H, g) <= keepOf(H, g)+sn) continue; }
-            const sc = 50 + (inn[g]-have)*3 - dist*0.1 - (b.lastIn || 0)*0.001; if(sc > bs){ bs = sc; best = {src:H, dst:b, g}; }
+            const need = inn[g]-have;
+            if(rank < bdr || (rank === bdr && need > bdn)){ bdr = rank; bdn = need; bd = {src:H, dst:b, g, si}; }
           }
         }
-        /* Abholung: fertige Ware */
         const og = b.def.out;
         if(og && sup(b, og) > 0){
           /* Standard: alles zuerst ins Lager. Nur wenn die Route «direkt» ist, geht die Ware an eine Station derselben Route, die sie braucht */
           let to = H;
           if(r.direct){ const t = stops.find(o => o !== b && o.def.inn && o.def.inn[og] && o.inb[og] + o.transit[og] < o.def.inn[og] && !(o.type === "shipyard" && S.ships.length >= maxShips() && !o.build)); if(t) to = t; }
-          /* reihum: der Reihe nach erste, zweite, dritte Station … (r.rr = nächste Station an der Reihe) */
-          const rank = (stops.indexOf(b) - (r.rr || 0) + stops.length) % stops.length;
-          const sc = 80 - rank*5; if(sc > bs){ bs = sc; best = {src:b, dst:to, g:og, st:b}; } }
+          const rank = (si - (r.rr || 0) + nS) % nS;
+          if(rank < bpr){ bpr = rank; bp = {src:b, dst:to, g:og, si}; }
+        }
+      });
+      let pick = bp && bd ? (r.kind === "p" ? bd : bp) : (bp || bd);
+      if(!pick) continue;
+      if(createJob(pick.src, pick.dst, pick.g, H, c)){
+        c.idleT = 0;
+        if(pick === bp){ r.rr = (pick.si + 1) % nS; r.kind = "p"; } else { r.rd = (pick.si + 1) % nS; r.kind = "d"; }
       }
-      if(best && createJob(best.src, best.dst, best.g, H, c)){ c.idleT = 0; if(best.st) r.rr = (stops.indexOf(best.st) + 1) % stops.length; }
     }
   }
 }
