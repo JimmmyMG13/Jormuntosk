@@ -3966,6 +3966,7 @@ const CHEATS = {
   fund:{d:"Alle Vorkommen als gefunden markieren", f:() => { for(let i=0; i<S.depK.length; i++) if(S.depK[i] && S.depA[i] > 0){ S.depKnown[i] = 2; if(!S.marks.includes(i)) S.marks.push(i); } refreshMarks(); }},
   fertig:{d:"Alle Baustellen sofort mit Material versorgen", f:() => { for(const b of S.b) if(b && b.status === "site" && !b.expedition) for(const g of GOODS) b.got[g] = b.need[g] || 0; }},
   schiff:{d:"Ein Langschiff im Heimathafen (ohne Flottenlimit)", f:() => { const d = homeDock(); if(!d) return "Dafür braucht es einen Hafen am Langhaus."; spawnShip(d.sea); }},
+  pluenderer:{d:"Plünderer-Überfall sofort auslösen", f:() => { if(S.raid === "aus") return "Plünderer sind im Menü ausgeschaltet."; if(S.rd) return "Ein Überfall läuft bereits."; if(!spawnRaid()) return "Es konnte kein Schiff anlanden (kein Meer in Reichweite eines Lagers oder Gebäudes)."; }},
   haendler:{d:"Händlerschiff sofort rufen", f:() => { if(!homeDock()) return "Dafür braucht es einen Hafen am Langhaus."; if(S.trader) return "Ein Händler ist schon da."; if(!spawnTrader()) return "Es konnte kein Händler anlegen."; }},
   gold:{d:"+20 Gold", f:() => { S.stock.gold += 20; }},
   hunger:{d:"Alle Wohnhäuser und Hallen satt machen", f:() => { for(const b of S.b) if(b && b.def.eats){ b.fed = true; b.eat = 0; } }}
