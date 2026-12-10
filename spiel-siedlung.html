@@ -3200,8 +3200,10 @@ function raidActive(){ return !!(S.rd); }
 function spawnRaid(force){
   const L = RAID[S.raid]; if(!L || S.rd) return false;
   const cands = [];
-  const scan = (depots, rad) => { for(const b of S.b){
-    if(!b || b.status !== "done" || !!b.isDepot !== depots || b.dmg) continue;
+  const mainIsl = islandAt(S.b[0].x, S.b[0].y), isCol = (b) => islandAt(b.x, b.y) !== mainIsl;
+  const colonyPick = Math.random() < 0.1 && S.b.some(b => b && b.isDepot && b.status === "done" && isCol(b));
+  const scan = (depots, rad, col) => { for(const b of S.b){
+    if(!b || b.status !== "done" || !!b.isDepot !== depots || b.dmg || (col != null && isCol(b) !== col)) continue;
     const cx = b.x+b.w/2, cy = b.y+b.h/2; let best = -1, bd = 1e9;
     for(let sy=Math.floor(cy)-rad; sy<=cy+rad; sy++) for(let sx=Math.floor(cx)-rad; sx<=cx+rad; sx++){
       if(!inb(sx,sy)) continue; const i = idx(sx,sy); if(!S.ocean[i] || S.ford[i] === 2) continue;
@@ -3209,7 +3211,7 @@ function spawnRaid(force){
     }
     if(best >= 0) cands.push({b, sea:best, d:bd});
   } };
-  scan(true, 45); if(!cands.length) scan(false, 22);
+  scan(true, 45, colonyPick); if(!cands.length) scan(true, 45, !colonyPick); if(!cands.length) scan(false, 22, false); if(!cands.length) scan(false, 22);
   cands.sort((a,c) => a.d-c.d);
   for(const c of cands.slice(0,5).sort(() => Math.random()-0.5)){
     const dist = new Int16Array(N*N).fill(-1), q = [c.sea]; dist[c.sea] = 0;
