@@ -136,14 +136,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 const N = 200;                      // Kartenbreite in Feldern
 const D4 = [[1,0],[-1,0],[0,1],[0,-1]];
 const D8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-const GOODS = ["holz","brett","stein","fisch","korn","mehl","brot","bier","erz","kohle","eisen"];
-const GN = {holz:"Holz", brett:"Bretter", stein:"Steine", fisch:"Fisch", korn:"Korn", mehl:"Mehl", brot:"Brot", bier:"Bier", erz:"Erz", kohle:"Holzkohle", eisen:"Eisen"};
-const GI = {holz:"🪵", brett:"📏", stein:"🪨", fisch:"🐟", korn:"🌾", mehl:"🧂", brot:"🥖", bier:"🍺", erz:"🔶", kohle:"⚫", eisen:"⚙️"};
+const GOODS = ["holz","brett","stein","fisch","korn","mehl","brot","bier","erz","kohle","eisen","wolle","stoff","fleisch"];
+const GN = {holz:"Holz", brett:"Bretter", stein:"Steine", fisch:"Fisch", korn:"Korn", mehl:"Mehl", brot:"Brot", bier:"Bier", erz:"Erz", kohle:"Holzkohle", eisen:"Eisen", wolle:"Wolle", stoff:"Stoff", fleisch:"Fleisch"};
+const GI = {holz:"🪵", brett:"📏", stein:"🪨", fisch:"🐟", korn:"🌾", mehl:"🧂", brot:"🥖", bier:"🍺", erz:"🔶", kohle:"⚫", eisen:"⚙️", wolle:"🐑", stoff:"🧵", fleisch:"🥩"};
 const SAVE_KEY = "siedlung-save-v3", BEST_KEY = "siedlung-best-v1", HELP_KEY = "siedlung-help-v3";
 const TREECAP = 9000;
 const OUTCAP = 6, MAXSHIPS = 3, SHIP_CAP = 12, SHIP_SPEED = 3.4, BUILD_TIME = 9, CARRIER_SPEED = 2.3, SHIP_BUILD = 40;
 const SHIP_RESERVE = {holz:8, brett:4, stein:2};
-const OUTMAX = {mehl:30, brot:40, bier:30, kohle:30, eisen:40};   /* ab diesem Lagerstand wird nicht mehr weiterverarbeitet */
+const OUTMAX = {mehl:30, brot:40, bier:30, kohle:30, eisen:40, stoff:30};   /* ab diesem Lagerstand wird nicht mehr weiterverarbeitet */
 const KEEP = {holz:0, brett:0};   /* keine versteckte Reserve: Baustellen werden über siteNeed bevorzugt, Mindestbestände stellt der Spieler ein */
 const cfgOf = (dp, g) => (dp && dp.cfg && dp.cfg[g]) || {};
 const outMax = (dp, g) => { const c = cfgOf(dp, g); return c.max != null ? c.max : OUTMAX[g]; };
@@ -157,16 +157,19 @@ const TYPES = {
   sawmill:   {name:"Sägewerk",     icon:"🪚", w:3, h:2, cost:{holz:2, brett:3, stein:1}, cycle:6, out:"brett", outN:1, inn:{holz:4}, use:{holz:1}, desc:"Sägt Holz zu Brettern."},
   quarry:    {name:"Steinbruch",   icon:"⛏️", w:2, h:2, cost:{holz:1, brett:2}, cycle:12, r:7, out:"stein", desc:"Bricht Steine aus Felsen in der Nähe."},
   fisher:    {name:"Fischerhütte", icon:"🎣", w:2, h:2, cost:{holz:1, brett:2}, cycle:14, r:4, out:"fisch", desc:"Fängt Fisch. Braucht Wasser in der Nähe."},
-  hut:       {name:"Wohnhaus",     icon:"🏡", w:2, h:2, cost:{holz:1, brett:2, stein:1}, inn:{fisch:2, brot:2}, eats:45, desc:"Wohnt 4 Siedler. Sie essen Brot oder Fisch. Bringt 2 zusätzliche Träger."},
-  farm:      {name:"Bauernhof",    icon:"🌾", w:3, h:2, cost:{holz:2, brett:3}, cycle:14, r:4, out:"korn", desc:"Baut Getreide auf freiem Land in der Nähe an."},
+  hut:       {name:"Wohnhaus",     icon:"🏡", w:2, h:2, cost:{holz:1, brett:2, stein:1}, inn:{fisch:2, brot:2, fleisch:2}, eats:45, desc:"Wohnt 4 Siedler. Sie essen Brot, Fisch oder Fleisch. Bringt 2 zusätzliche Träger."},
+  farm:      {name:"Getreidehof",  icon:"🌾", w:3, h:2, cost:{holz:2, brett:3}, cycle:14, r:4, out:"korn", farm:true, desc:"Bauernhof mit Getreideanbau auf freiem Land in der Nähe. Korn wird zu Mehl, Brot und Bier verarbeitet."},
+  sheepfarm: {name:"Schafzucht",   icon:"🐑", w:3, h:2, cost:{holz:2, brett:3}, cycle:16, r:4, out:"wolle", farm:true, desc:"Bauernhof mit Schafen auf freiem Land in der Nähe. Die Wolle wird in der Webstube zu Stoff verarbeitet."},
+  pigfarm:   {name:"Schweinezucht",icon:"🐖", w:3, h:2, cost:{holz:2, brett:3}, cycle:16, r:4, out:"fleisch", farm:true, desc:"Bauernhof mit Schweinen auf freiem Land in der Nähe. Fleisch ist Nahrung für Wohnhäuser und Hallen."},
+  weaver:    {name:"Webstube",     icon:"🧵", w:2, h:2, cost:{holz:2, brett:3, stein:1}, cycle:12, out:"stoff", outN:1, inn:{wolle:4}, use:{wolle:2}, desc:"Verarbeitet Wolle zu Stoff (Segel für die Werft)."},
   mill:      {name:"Mühle",        icon:"🌀", w:2, h:2, cost:{holz:2, brett:3, stein:2}, cycle:8, out:"mehl", outN:1, inn:{korn:4}, use:{korn:1}, desc:"Mahlt Korn zu Mehl."},
   bakery:    {name:"Bäckerei",     icon:"🥖", w:2, h:2, cost:{holz:2, brett:3, stein:2}, cycle:10, out:"brot", outN:2, inn:{mehl:4}, use:{mehl:1}, desc:"Backt aus Mehl Brot."},
   brewery:   {name:"Brauerei",     icon:"🍺", w:2, h:2, cost:{holz:2, brett:4, stein:2}, cycle:14, out:"bier", outN:1, inn:{korn:4}, use:{korn:2}, desc:"Braut aus Korn Bier."},
-  hall:      {name:"Halle",        icon:"🏛️", w:3, h:2, cost:{holz:3, brett:6, stein:4}, inn:{brot:2, bier:2}, eats:60, desc:"Grosse Halle für 8 Siedler. Sie brauchen Brot und Bier. Bringt 3 zusätzliche Träger."},
+  hall:      {name:"Halle",        icon:"🏛️", w:3, h:2, cost:{holz:3, brett:6, stein:4}, inn:{brot:2, bier:2, fleisch:2}, eats:60, desc:"Grosse Halle für 8 Siedler. Sie brauchen Bier und Brot oder Fleisch. Bringt 3 zusätzliche Träger."},
   mine:      {name:"Erzmine",      icon:"🕳️", w:2, h:2, cost:{holz:3, brett:3, stein:1}, cycle:14, r:7, out:"erz", desc:"Fördert Erz aus Erzvorkommen (dunkelrote Felsen) in der Nähe."},
   charcoal:  {name:"Köhlerei",     icon:"🔥", w:2, h:2, cost:{holz:2, brett:2}, cycle:12, out:"kohle", outN:1, inn:{holz:4}, use:{holz:2}, desc:"Brennt aus Holz Holzkohle."},
   smithy:    {name:"Schmiede",     icon:"⚒️", w:3, h:2, cost:{holz:2, brett:4, stein:3}, cycle:14, out:"eisen", outN:1, inn:{erz:4, kohle:4}, use:{erz:1, kohle:1}, desc:"Schmilzt Erz mit Holzkohle zu Eisen."},
-  shipyard:  {name:"Werft",        icon:"⛵", w:3, h:2, cost:{holz:3, brett:6, stein:2}, inn:{holz:3, brett:6}, coast:true, desc:"Baut Langschiffe (Holz 3, Bretter 6). Braucht Zugang zum offenen Meer."},
+  shipyard:  {name:"Werft",        icon:"⛵", w:3, h:2, cost:{holz:3, brett:6, stein:2}, inn:{holz:3, brett:6, stoff:2}, coast:true, desc:"Baut Langschiffe (Holz 3, Bretter 6, Stoff 2 für das Segel). Braucht Zugang zum offenen Meer."},
   tower:     {name:"Wachturm",     icon:"🗼", w:2, h:2, cost:{holz:2, brett:4, stein:3}, view:20, noRoad:true, desc:"Von oben sieht man weit: deckt in einem Umkreis von 20 Feldern das Land auf (Ring)."},
   thing:     {name:"Thing-Platz",  icon:"🗿", w:3, h:3, cost:{holz:2, brett:4, stein:6}, cult:"thing", fxr:24, noRoad:true, desc:"Versammlungsplatz der Sippe. In 24 Feldern Umkreis laufen die Träger 25 % schneller und die Bewohner essen langsamer."},
   thor:      {name:"Thor-Heiligtum", icon:"🔨", w:2, h:2, cost:{holz:2, brett:3, stein:8, eisen:2}, cult:"thor", fxr:20, noRoad:true, desc:"Thors Segen: Holzfäller, Steinbrüche, Minen, Höfe, Fischer und Förster in 20 Feldern Umkreis arbeiten 25 % schneller (mehr Ernte)."},
@@ -177,7 +180,8 @@ const TYPES = {
 };
 const CATS = [
   {id:"holz",  icon:"🪵", name:"Holz & Stein", list:["woodcutter","forester","sawmill","quarry"]},
-  {id:"food",  icon:"🌾", name:"Nahrung",      list:["fisher","farm","mill","bakery","brewery"]},
+  {id:"food",  icon:"🌾", name:"Nahrung",      list:["fisher","farm","sheepfarm","pigfarm","mill","bakery","brewery"]},
+  {id:"craft", icon:"🧵", name:"Handwerk",     list:["weaver"]},
   {id:"home",  icon:"🏡", name:"Wohnen",       list:["hut","hall"]},
   {id:"iron",  icon:"⚒️", name:"Eisen",        list:["mine","charcoal","smithy"]},
   {id:"logi",  icon:"⚖️", name:"Logistik",     list:["market","explorerhut"]},
@@ -814,6 +818,40 @@ function makeModel(type){
     fence(g, 1.2,1.1, 2.85,1.1, 7, 0.3); fence(g, 2.85,0.05, 2.85,1.1, 3, 0.3);
     bx(g, 0.5,0.14,0.2, 0x5a4026, 1.3,0,1.35); bx(g, 0.46,0.04,0.16, 0x6fa7c4, 1.3,0.12,1.35);
     worker(g, 1.45,1.45, "hoe", 0xc79a3a);
+  } else if(type === "sheepfarm"){
+    foundation(g, 1.1,0.9, 0.65,0.6, 0.1);
+    bx(g, 1.0,0.5,0.8, 0xb99668, 0.65,0.1,0.6); gable(g, 1.0,0.8,0.5, 0x6a7f8a, 0.65,0.6,0.6); shingles(g, 1.0,0.8,0.5, 0.6, 0.65,0.6, 4, 0x56697a);
+    cornerPosts(g, 1.0,0.8, 0.6, 0.65,0.6); bx(g, 0.26,0.42,0.05, C.dark, 0.65,0.1,1.02); win(g, 0.3,0.36,1.02); bx(g, 0.2,0.4,0.2, C.stone, 1.0,0.9,0.35);
+    bx(g, 1.55,0.03,1.55, 0x86b650, 2.15,0,0.95);
+    fence(g, 1.4,0.15, 2.95,0.15, 6, 0.3); fence(g, 2.95,0.15, 2.95,1.75, 6, 0.3); fence(g, 1.4,1.75, 2.05,1.75, 3, 0.3); fence(g, 2.55,1.75, 2.95,1.75, 2, 0.3); fence(g, 1.4,0.15, 1.4,1.0, 3, 0.3);
+    bx(g, 0.6,0.12,0.2, 0x5a4026, 2.2,0.0,0.4); bx(g, 0.54,0.04,0.14, 0x6fa7c4, 2.2,0.12,0.4);
+    bx(g, 0.4,0.04,0.3, C.plank, 1.75,0.3,0.9); bx(g, 0.04,0.3,0.04, C.dark, 1.6,0,0.9); bx(g, 0.04,0.3,0.04, C.dark, 1.9,0,0.9); bx(g, 0.34,0.1,0.22, 0xd8be5a, 1.75,0.34,0.9);
+    for(let i=0;i<3;i++){ const wb = new THREE.Mesh(new THREE.SphereGeometry(0.17,7,5), mat(0xf0ebdd)); wb.scale.set(1,0.8,1); wb.position.set(0.35+i*0.3,0.14+(i===1?0.15:0),1.75); g.add(wb); }
+    bx(g, 0.2,0.16,0.2, 0xb08850, 1.05,0,1.75); cyl(g, 0.2,0.2,0.04, 0xece7da, 0.65,0.28,1.75);
+  } else if(type === "pigfarm"){
+    foundation(g, 1.1,0.9, 0.65,0.6, 0.1);
+    bx(g, 1.0,0.5,0.8, 0x9a7a52, 0.65,0.1,0.6); gable(g, 1.0,0.8,0.5, 0x7a4a34, 0.65,0.6,0.6); shingles(g, 1.0,0.8,0.5, 0.6, 0.65,0.6, 4, 0x63392a);
+    cornerPosts(g, 1.0,0.8, 0.6, 0.65,0.6); bx(g, 0.26,0.42,0.05, C.dark, 0.65,0.1,1.02); win(g, 0.3,0.36,1.02);
+    bx(g, 0.2,0.5,0.2, C.stone, 1.0,0.9,0.35);
+    const mud = new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.7,0.04,10), mat(0x5a4330)); mud.scale.z = 0.85; mud.position.set(2.2,0.02,1.05); g.add(mud);
+    bx(g, 1.55,0.025,1.55, 0x8a7a4a, 2.15,0,0.95).position.y = 0.012;
+    fence(g, 1.4,0.15, 2.95,0.15, 6, 0.32); fence(g, 2.95,0.15, 2.95,1.75, 6, 0.32); fence(g, 1.4,1.75, 2.0,1.75, 3, 0.32); fence(g, 2.5,1.75, 2.95,1.75, 2, 0.32); fence(g, 1.4,0.15, 1.4,1.0, 3, 0.32);
+    bx(g, 0.7,0.1,0.18, 0x5a4026, 2.2,0,0.4); bx(g, 0.62,0.03,0.12, 0xc98a3c, 2.2,0.1,0.4);
+    bx(g, 0.3,0.28,0.3, 0xd8be5a, 0.4,0,1.7); cyl(g, 0.18,0.18,0.34, 0x7d5a35, 0.85,0,1.75); cyl(g, 0.18,0.18,0.34, 0x7d5a35, 1.1,0,1.55);
+    bx(g, 0.04,0.5,0.04, C.dark, 0.3,0,1.2); bx(g, 0.04,0.5,0.04, C.dark, 0.1,0,1.2); bx(g, 0.34,0.03,0.04, C.dark, 0.2,0.5,1.2);
+    for(const x of [0.14,0.26]) bx(g, 0.07,0.2,0.07, 0xb04a3a, x,0.3,1.2);
+  } else if(type === "weaver"){
+    foundation(g, 1.1,0.95, 0.7,0.6, 0.1);
+    bx(g, 1.0,0.5,0.85, 0xa27c4a, 0.7,0.1,0.6); gable(g, 1.0,0.85,0.5, 0x7a5a8a, 0.7,0.6,0.6); shingles(g, 1.0,0.85,0.5, 0.6, 0.7,0.6, 4, 0x634870);
+    cornerPosts(g, 1.0,0.85, 0.6, 0.7,0.6); bx(g, 0.26,0.44,0.05, C.dark, 0.7,0.1,1.04); win(g, 0.34,0.38,1.04); bx(g, 0.2,0.4,0.2, C.stone, 1.05,0.9,0.4);
+    for(const x of [1.45,1.95]) bx(g, 0.06,0.95,0.06, C.dark, x,0,1.3); bx(g, 0.62,0.07,0.07, C.dark, 1.7,0.95,1.3); bx(g, 0.62,0.07,0.07, C.dark, 1.7,0.25,1.3);
+    for(let i=0;i<8;i++) bx(g, 0.015,0.7,0.015, i%2 ? 0xe8e0c8 : 0xd9c79a, 1.48+i*0.065,0.27,1.3);
+    bx(g, 0.5,0.18,0.03, 0x4a6fa5, 1.7,0.3,1.3); bx(g, 0.5,0.05,0.04, 0xa5432b, 1.7,0.4,1.3);
+    wheel(g, 0.2, 0.3,0,1.45); bx(g, 0.04,0.3,0.04, C.dark, 0.3,0,1.45); bx(g, 0.3,0.05,0.12, C.wood, 0.3,0.3,1.65);
+    const bk = new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.13,0.18,8), mat(0xc9a06a)); bk.position.set(0.7,0.09,1.5); g.add(bk); const wl = new THREE.Mesh(new THREE.SphereGeometry(0.15,7,5), mat(0xf0ebdd)); wl.scale.y = 0.7; wl.position.set(0.7,0.22,1.5); g.add(wl);
+    cyl(g, 0.15,0.15,0.3, 0x7d5a35, 1.2,0,1.8); cyl(g, 0.13,0.13,0.02, 0x4a6fa5, 1.2,0.3,1.8); cyl(g, 0.15,0.15,0.3, 0x7d5a35, 1.5,0,1.9); cyl(g, 0.13,0.13,0.02, 0xa5432b, 1.5,0.3,1.9);
+    bx(g, 0.04,0.9,0.04, C.dark, 0.1,0,0.25); bx(g, 0.04,0.9,0.04, C.dark, 1.9,0,0.25); bx(g, 1.84,0.025,0.025, C.wood, 1.0,0.85,0.25).position.y = 0.85;
+    for(const [x,c] of [[0.5,0x4a6fa5],[1.0,0xa5432b],[1.5,0xe8e0c8]]) bx(g, 0.34,0.5,0.02, c, x,0.34,0.25);
   } else if(type === "mill"){
     cyl(g, 0.5,0.38,1.15, C.stoneL, 1,0,0.95);
     const roof = new THREE.Mesh(new THREE.ConeGeometry(0.52,0.5,8), mat(C.roof)); roof.position.set(1,1.4,0.95); g.add(roof);
@@ -1088,7 +1126,7 @@ function checkPlaceRaw(type, x, y, rot){
   if(type === "quarry" && !nearRock(mx2, my2, T.r, "stein")) hint = "Achtung: Kein Fels in der Nähe.";
   if(type === "mine" && !nearRock(mx2, my2, T.r, "erz")) hint = "Achtung: Kein Erzvorkommen in der Nähe.";
   if(type === "woodcutter" && !nearTree(mx2, my2, T.r, false)) hint = "Achtung: Kein Baum in der Nähe.";
-  if(type === "farm" && freeLand(mx2, my2, T.r) < 6) hint = "Achtung: Zu wenig freies Land für Felder.";
+  if(T.farm && freeLand(mx2, my2, T.r) < 6) hint = "Achtung: Zu wenig freies Land" + (type === "farm" ? " für Felder." : " für Weiden.");
   if(terr && type !== "harbor") hint = "Terrasse am Hang: zusätzlich " + terr + " 🪨 Steine für die Stützmauer." + (hint ? " " + hint : "");
   return {ok:true, why:hint};
 }
@@ -1314,7 +1352,7 @@ function updateCult(){
   for(const b of S.b) if(b && b.status === "done" && b.def.cult) S.cultL[b.def.cult].push(b);
 }
 const cultNear = (type, x, y, r) => !!S.cultL && S.cultL[type].some(b => Math.hypot(b.x+b.w/2-x, b.y+b.h/2-y) <= (r || (b.def.fxr || 1e9)));
-const RAW_TYPES = new Set(["woodcutter","quarry","mine","farm","fisher","forester"]);
+const RAW_TYPES = new Set(["woodcutter","quarry","mine","farm","sheepfarm","pigfarm","fisher","forester"]);
 const odinOn = () => !!S.cultL && S.cultL.odin.length > 0;
 /* ---------- Brücken ---------- */
 const BRIDGE_MAX = 5;
@@ -1400,7 +1438,7 @@ function recalcNets(){
 }
 
 /* ---------- Träger ---------- */
-const LOADCOL = {holz:0x8a5e34, brett:0xd8b878, stein:0x9a9a92, fisch:0x6fa7c4, korn:0xd9b84a, mehl:0xf0ead8, brot:0xc98a3c, bier:0xb87333, erz:0x8c3d2b, kohle:0x2a2a2a, eisen:0x7b8a96};
+const LOADCOL = {holz:0x8a5e34, brett:0xd8b878, stein:0x9a9a92, fisch:0x6fa7c4, korn:0xd9b84a, mehl:0xf0ead8, brot:0xc98a3c, bier:0xb87333, erz:0x8c3d2b, kohle:0x2a2a2a, eisen:0x7b8a96, wolle:0xf0ebdd, stoff:0x4a6fa5, fleisch:0xc9635a};
 function addCarrier(dp){
   const d = doorOf(dp), g = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.13,0.34,6), mat(0x3b5d8c)); body.position.y = 0.2; g.add(body);
@@ -1568,13 +1606,13 @@ function statusOf(b){
   if(b.def.noRoad) return null;
   if(b.dep < 0 && !b.isDepot) return {ic:"⛔", t:"Nicht an ein Lager angeschlossen."};
   if(D.eats){
-    if(!b.fed) return {ic:"🍞", t:b.type === "hut" ? "Die Bewohner hungern: Brot oder Fisch fehlt." : "Die Halle braucht Brot und Bier."};
+    if(!b.fed) return {ic:"🍞", t:b.type === "hut" ? "Die Bewohner hungern: Brot, Fisch oder Fleisch fehlt." : "Die Halle braucht Bier und Brot oder Fleisch."};
     return null;
   }
   if(b.type === "shipyard"){
     if(S.ships.length >= MAXSHIPS) return {ic:"⚓", t:"Flotte voll (" + MAXSHIPS + " Schiffe)."};
     if(b.build > 0) return null;
-    const miss = []; if(b.inb.holz < 3) miss.push("Holz"); if(b.inb.brett < 6) miss.push("Bretter");
+    const miss = []; if(b.inb.holz < 3) miss.push("Holz"); if(b.inb.brett < 6) miss.push("Bretter"); if(b.inb.stoff < 2) miss.push("Stoff (Webstube)");
     return miss.length ? {ic:"⏳", t:"Wartet auf " + miss.join(" und ") + "."} : null;
   }
   const cx = b.x+b.w/2, cy = b.y+b.h/2;
@@ -1582,7 +1620,7 @@ function statusOf(b){
   if(b.type === "woodcutter" && !nearTree(cx, cy, D.r, true)) return {ic:"🚫", t:"Kein ausgewachsener Baum in Reichweite."};
   if(b.type === "quarry" && !nearRock(cx, cy, D.r, "stein")) return {ic:"🚫", t:"Kein Fels mehr in Reichweite."};
   if(b.type === "mine" && !nearRock(cx, cy, D.r, "erz")) return {ic:"🚫", t:"Kein Erz mehr in Reichweite."};
-  if(b.type === "farm" && freeLand(cx, cy, D.r) < 6) return {ic:"🚫", t:"Zu wenig freies Land für Felder."};
+  if(D.farm && freeLand(cx, cy, D.r) < 6) return {ic:"🚫", t:b.type === "farm" ? "Zu wenig freies Land für Felder." : "Zu wenig freies Land für Weiden."};
   if(b.type === "fisher" && !nearWater(b.x, b.y, b.w, b.h, D.r)) return {ic:"🚫", t:"Kein Wasser in Reichweite."};
   if(D.out && D.inn){
     const dp = S.b[b.dep], mx = dp ? outMax(dp, D.out) : null;
@@ -1835,9 +1873,9 @@ function produce(b, dt){
     if(b.eat >= D.eats){
       b.eat = 0;
       if(b.type === "hut"){
-        if(b.inb.brot > 0){ b.inb.brot--; b.fed = true; b.meals++; } else if(b.inb.fisch > 0){ b.inb.fisch--; b.fed = true; b.meals++; } else b.fed = false;
+        if(b.inb.brot > 0){ b.inb.brot--; b.fed = true; b.meals++; } else if(b.inb.fisch > 0){ b.inb.fisch--; b.fed = true; b.meals++; } else if(b.inb.fleisch > 0){ b.inb.fleisch--; b.fed = true; b.meals++; } else b.fed = false;
       } else {
-        if(b.inb.brot > 0 && b.inb.bier > 0){ b.inb.brot--; b.inb.bier--; b.fed = true; b.meals++; } else b.fed = false;
+        if((b.inb.brot > 0 || b.inb.fleisch > 0) && b.inb.bier > 0){ if(b.inb.brot > 0) b.inb.brot--; else b.inb.fleisch--; b.inb.bier--; b.fed = true; b.meals++; } else b.fed = false;
       }
     }
     return;
@@ -1846,7 +1884,7 @@ function produce(b, dt){
     if(b.build > 0){
       b.build += dt*(odinOn() ? 1.3 : 1)*(1+0.25*(lvlOf(b)-1));
       if(b.build >= SHIP_BUILD){ b.build = 0; if(b.sea >= 0){ spawnShip(b.sea); toast("Ein Langschiff läuft vom Stapel!"); } }
-    } else if(S.ships.length < MAXSHIPS && b.inb.holz >= 3 && b.inb.brett >= 6){ b.inb.holz -= 3; b.inb.brett -= 6; b.build = 0.001; }
+    } else if(S.ships.length < MAXSHIPS && b.inb.holz >= 3 && b.inb.brett >= 6 && b.inb.stoff >= 2){ b.inb.holz -= 3; b.inb.brett -= 6; b.inb.stoff -= 2; b.build = 0.001; }
     return;
   }
   if(!D.cycle) return;
@@ -1879,8 +1917,8 @@ function produce(b, dt){
     }
   } else if(b.type === "fisher"){
     if(b.outb.fisch < OUTCAP && nearWater(b.x, b.y, b.w, b.h, D.r)){ b.outb.fisch++; ok = true; }
-  } else if(b.type === "farm"){
-    if(b.outb.korn < OUTCAP && freeLand(cx, cy, D.r) >= 6){ b.outb.korn++; ok = true; }
+  } else if(D.farm){
+    if(b.outb[D.out] < OUTCAP && freeLand(cx, cy, D.r) >= 6){ b.outb[D.out]++; ok = true; }
   } else if(D.use){
     const out = D.out;
     if(Object.keys(D.use).every(g => b.inb[g] >= D.use[g]) && b.outb[out] + D.outN <= OUTCAP){
@@ -1927,7 +1965,7 @@ const GOALS = [
   {t:"Baue 3 Wohnhäuser",                     f:() => cntDone("hut") >= 3},
   {t:"8 Einwohner (Häuser versorgen)",        f:() => population() >= 8},
   {t:"12 Einwohner",                          f:() => population() >= 12},
-  {t:"Baue einen Bauernhof",                  f:() => cntDone("farm") >= 1},
+  {t:"Baue einen Bauernhof",                  f:() => cntDone("farm") + cntDone("sheepfarm") + cntDone("pigfarm") >= 1},
   {t:"Ernte 10 Korn",                         f:() => made("korn", 10)},
   {t:"Baue eine Mühle",                       f:() => cntDone("mill") >= 1},
   {t:"Mahle 5 Mehl",                          f:() => made("mehl", 5)},
@@ -2326,6 +2364,16 @@ function makeSheep(){
   for(const sx of [-1,1]) for(const sz of [-1,1]){ const l = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.12,4), dark); l.position.set(sx*0.07,0.06,sz*0.12); g.add(l); }
   g.userData.head = head; return g;
 }
+function makePig(){
+  const g = new THREE.Group(), sk = mat(0xe8a8a0), dk = mat(0xc98880);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.12,8,6), sk); body.scale.set(0.9,0.8,1.4); body.position.y = 0.16; g.add(body);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.095,0.1), sk); head.position.set(0,0.19,0.2); g.add(head);
+  const snout = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.045,0.04), dk); snout.position.set(0,0.17,0.265); g.add(snout);
+  for(const sx of [-1,1]){ const e = new THREE.Mesh(new THREE.BoxGeometry(0.03,0.04,0.015), dk); e.position.set(sx*0.04,0.255,0.19); g.add(e); }
+  for(const sx of [-1,1]) for(const sz of [-1,1]){ const l = new THREE.Mesh(new THREE.CylinderGeometry(0.014,0.014,0.08,4), dk); l.position.set(sx*0.06,0.04,sz*0.1); g.add(l); }
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.015,0.015,0.05), dk); tail.position.set(0,0.2,-0.18); tail.rotation.x = 0.6; g.add(tail);
+  g.userData.head = head; return g;
+}
 function makeBoat(){
   const g = new THREE.Group();
   const hull = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.1,0.8), mat(0x8a5e34)); hull.position.y = 0.05; g.add(hull);
@@ -2348,9 +2396,9 @@ function boatSpot(b){
 function syncCritters(){
   const want = new Map();
   for(const b of S.b){
-    if(!b || b.status !== "done" || !(b.type === "farm" || b.type === "fisher")) continue;
+    if(!b || b.status !== "done" || !(b.def.farm || b.type === "fisher")) continue;
     if(Math.hypot(b.x-cam.tx, b.y-cam.tz) > cam.dist*1.3+16) continue;
-    want.set(b, b.type === "farm" ? ["hen","hen","hen","sheep","sheep"] : ["boat"]);
+    want.set(b, b.type === "farm" ? ["hen","hen","hen","sheep","sheep"] : b.type === "sheepfarm" ? ["sheep","sheep","sheep","sheep","hen"] : b.type === "pigfarm" ? ["pig","pig","pig","hen"] : ["boat"]);
   }
   for(let i=CRIT.length-1; i>=0; i--){ const v = CRIT[i], w = want.get(v.b); if(!w || v.idx >= w.length || S.b[v.b.id] !== v.b){ crittersGroup.remove(v.g); CRIT.splice(i, 1); } }
   for(const [b, kinds] of want) kinds.forEach((k, idx0) => {
@@ -2358,7 +2406,7 @@ function syncCritters(){
     const cx = b.x+b.w/2, cz = b.y+b.h/2;
     const v = {b, idx:idx0, k, x:cx+(Math.random()-0.5)*2, z:cz+1.2+Math.random(), tx:0, tz:0, has:false, wait:Math.random()*3, ph:Math.random()*6.28, cx, cz, bs:null};
     if(k === "boat"){ v.bs = boatSpot(b); if(!v.bs) return; v.g = makeBoat(); v.x = v.bs[0]; v.z = v.bs[1]; }
-    else { v.g = k === "hen" ? makeHen() : makeSheep(); if(!villOK(v.x, v.z)){ v.x = cx; v.z = cz+1.3; } }
+    else { v.g = k === "hen" ? makeHen() : k === "pig" ? makePig() : makeSheep(); if(!villOK(v.x, v.z)){ v.x = cx; v.z = cz+1.3; } }
     crittersGroup.add(v.g); CRIT.push(v);
   });
 }
@@ -2388,7 +2436,7 @@ function updateCritters(dt){
   }
 }
 /* ---------- Handelspartner: fremde Händlerschiffe ---------- */
-const TRADE_VALUE = {holz:1, stein:1.5, brett:2, fisch:1, korn:1, mehl:1.5, brot:2, bier:2.5, erz:2.5, kohle:2, eisen:4};
+const TRADE_VALUE = {holz:1, stein:1.5, brett:2, fisch:1, korn:1, mehl:1.5, brot:2, bier:2.5, erz:2.5, kohle:2, eisen:4, wolle:1.5, stoff:3, fleisch:2};
 const TRADE_STAY = 150;
 function traderShip(){
   const g = makeShip(), tint = {};
@@ -2696,6 +2744,7 @@ function showHelp(){
    <li><b>Verteidigung &amp; Kult:</b> Wachtürme erweitern die Sicht, Palisaden und Tore (Verteidigung) umgrenzen deine Siedlung. Kultstätten geben Boni: Thing-Platz (Träger schneller, Bewohner essen langsamer), Thor-Heiligtum (Rohstoff-Betriebe in der Nähe +25 %), Odin-Heiligtum (Schiffe und Werft +30 %). Angriffe gibt es noch nicht: Palisaden und Türme sind bisher Grenze und Aussicht.</li>
    <li><b>Ausbau &amp; Namen:</b> Im Info-Fenster kannst du Gebäude benennen und bis Stufe 3 ausbauen (Material aus dem Lager, +25 % Tempo je Stufe, Wohnhäuser und Hallen bringen mehr Träger). 🔥 oben rechts zeigt den Warenfluss: rote Strassen sind überlastet.</li>
    <li><b>Entdecker 🧭</b> (Symbol oben): Zuerst baust du die Entdeckerhütte (Logistik), dort ist er einquartiert. Er läuft über Land und deckt Nebel auf, auf der eigenen Insel allein, auf anderen Inseln mit einem Schiff, das ihn absetzt und nach der Erkundung wieder abholt. Strassen decken den Nebel nur noch direkt daneben auf.</li>
+   <li><b>Bauernhöfe</b>: Wähle beim Bauen die Zucht: Getreidehof (Korn für Mehl, Brot und Bier), Schafzucht (Wolle, in der Webstube zu Stoff) oder Schweinezucht (Fleisch als Nahrung). Die Werft braucht pro Schiff 2 Stoff für das Segel.</li>
    <li><b>Händler</b>: Mit einem Hafen am Langhaus legen alle paar Minuten fremde Händlerschiffe an. Tippe oben auf 🏴, um Waren aus dem Langhaus-Lager zu tauschen. Der Händler bleibt nur kurz.</li>
    <li><b>Leben im Dorf</b>: Träger ohne Auftrag rasten, schlendern über die Strassen oder treffen sich am Thing-Platz bzw. Marktplatz. Satte Bewohner gehen vor ihrem Haus spazieren, und an Holzfäller, Steinbruch, Mine, Fischer, Hof, Förster und Schmiede arbeitet eine Figur, solange das Gebäude arbeitet.</li>
    <li><b>Grafik &amp; Tageszeit</b>: Im Menü (☰) schaltest du Schatten (hoch/niedrig) und optional den Tag-Nacht-Wechsel ein (standardmässig immer Tag). Nachts leuchten Fenster und Feuer; Schornsteine rauchen, Mühlen drehen sich, Möwen kreisen. Auf dem Handy ist die Grafik standardmässig niedrig.</li>
