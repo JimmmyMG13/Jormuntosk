@@ -49,14 +49,23 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 #info h3{margin:0 0 4px;font:600 17px Georgia,serif}
 #info p{margin:4px 0;color:#d9cfb6;font-size:14px}
 #info .row{display:flex;gap:6px;margin-top:8px}
-#top,#goals,#info,#statDock,#palette,#toast,#hint,#modal .box{zoom:var(--ui, 1)}
+#top,#goals,#info,#statDock,#stockDock,#palette,#toast,#hint,#modal .box{zoom:var(--ui, 1)}
 #statDock{position:fixed;right:8px;top:calc(var(--toph, 66px) / var(--ui, 1));width:390px;max-width:calc((100vw / var(--ui, 1)) - 16px);max-height:max(180px, calc((100vh - var(--toph, 66px) - 250px) / var(--ui, 1)));overflow:auto;padding:10px 12px;font-size:13px;z-index:3}
-#statDock[hidden]{display:none}
+#statDock[hidden],#stockDock[hidden]{display:none}
 #statDock h2{margin:0 0 4px;font:600 17px Georgia,serif;display:flex;justify-content:space-between;align-items:center}
 #statDock h3{font-size:14px}
 #statDock #statTbl{font-size:12px}
 #statDock #statTbl th,#statDock #statTbl td{padding:2px 4px}
+#stockDock{position:fixed;right:8px;top:calc(var(--toph, 66px) / var(--ui, 1));width:440px;max-width:calc((100vw / var(--ui, 1)) - 16px);max-height:max(180px, calc((100vh - var(--toph, 66px) - 250px) / var(--ui, 1)));overflow:auto;padding:10px 12px;font-size:13px;z-index:3}
+#stockDock h2{margin:0 0 4px;font:600 17px Georgia,serif;display:flex;justify-content:space-between;align-items:center}
+#stockDock h3{font-size:14px;margin:10px 0 6px}
+#stockDock #stockTbl,#stockDock #cfgTbl{font-size:12px}
+#stockDock #stockTbl th,#stockDock #stockTbl td,#stockDock #cfgTbl th,#stockDock #cfgTbl td{padding:2px 4px}
+#stockDock input[type=number]{width:3.6em}
+body.statdock #stockDock{right:406px}
 body.statdock #info{right:406px}
+body.stockdock #info{right:456px}
+body.statdock.stockdock #info{right:854px}
 #palette{position:fixed;left:calc(50% - (var(--mapw, 0px) / var(--ui, 1))/2);transform:translateX(-50%);width:max-content;max-width:calc((100vw / var(--ui, 1)) - 16px - (var(--mapw, 0px) / var(--ui, 1)));box-sizing:border-box;bottom:8px;display:flex;flex-direction:column;gap:4px;padding:5px 6px 6px}
 #tabs{display:flex;justify-content:safe center;gap:4px;overflow-x:auto;scrollbar-width:none}
 #tabs .tab{flex:0 0 auto;height:32px;min-width:0;padding:0 11px;font-size:13px;border-radius:16px;background:rgba(40,32,22,.7)}
@@ -91,8 +100,8 @@ body.statdock #info{right:406px}
   #speed{margin-left:auto}
   #goals{top:calc(var(--toph, 66px) / var(--ui, 1));width:230px;font-size:13px}
   #info{top:calc(var(--toph, 66px) / var(--ui, 1))}
-  #statDock{top:calc(var(--toph, 66px) / var(--ui, 1));left:8px;width:auto;max-height:calc((100vh / var(--ui, 1)) - 330px)}
-  body.statdock #info{right:8px}
+  #statDock,#stockDock{top:calc(var(--toph, 66px) / var(--ui, 1));left:8px;right:auto !important;width:auto;max-height:calc((100vh / var(--ui, 1)) - 330px)}
+  body.statdock #info,body.stockdock #info{right:8px}
   #mini{display:none;bottom:auto;top:136px}
   #palette{left:50%;max-width:calc((100vw / var(--ui, 1)) - 16px)}
   #mini.show{display:block}
@@ -133,6 +142,7 @@ body.statdock #info{right:406px}
 <div id="goals" class="panel"><h3><span>Aufträge <small id="goalCnt" style="color:#a89a80;font-weight:400"></small></span><span id="goalsTog">▾</span></h3><ul id="goalList"></ul></div>
 <div id="info" class="panel" hidden></div>
 <div id="statDock" class="panel" hidden></div>
+<div id="stockDock" class="panel" hidden></div>
 <div id="toast" class="panel"></div>
 <div id="confirm" class="panel" hidden><button class="btn primary" id="okBtn">✓ Hier bauen</button><button class="btn" id="rotBtn" title="Drehen (R)">⟳</button><button class="btn" id="noBtn">✕</button></div>
 <div id="hint" class="panel" hidden></div>
@@ -1700,14 +1710,18 @@ function dispatchDepot(dp){
     if(best && createJob(best, d.b, d.g, dp)) made++;
     else if(!S.carriers.some(c => c.home === dp.id && !c.job)) break;
   } };
-  serve(dem.filter(isPrio));   /* priorisierte Baustellen: der nächste freie Träger gehört ihnen */
+  /* Verhungernde Werkstätten (Eingang leer, nichts unterwegs) bekommen einen Träger vor dem Abholen der Produzentenlager, sonst steht z. B. das Sägewerk still, solange Holzfäller alle Träger belegen */
+  const starvedSeen = new Set();
+  const starved = (d) => { if(d.b.status !== "done" || !d.b.def.use || !(d.g in d.b.def.use) || d.b.inb[d.g] >= d.b.def.use[d.g] || d.b.transit[d.g] > 0) return false; const k = d.b.id + ":" + d.g; if(starvedSeen.has(k)) return false; starvedSeen.add(k); return true; };
+  const early = dem.filter(d => isPrio(d) || starved(d)), earlySet = new Set(early);
+  serve(early);   /* priorisierte Baustellen: der nächste freie Träger gehört ihnen */
   /* Fast volle Produzentenlager zuerst leeren, sonst steht die Produktion still, weil alle Träger mit Lieferungen belegt sind */
   for(const p of prods){
     if(p === dp) continue;
     const g = p.def.out;
     while(p.outb[g]-p.resOut[g] > 0 && p.outb[g] >= Math.min(3, OUTLIM(p)-1)){ if(!createJob(p, dp, g, dp)) break; made++; }
   }
-  serve(dem.filter(d => !isPrio(d)));
+  serve(dem.filter(d => !earlySet.has(d)));
   for(const p of prods){
     if(p === dp) continue;
     const g = p.def.out;
@@ -2667,6 +2681,7 @@ function renderStats(){
   box.scrollTop = y;
 }
 function showStats(){
+  if(!statsOpen && window.innerWidth / UI_SCALE < 1300 && !document.getElementById("stockDock").hidden) showStock();
   statsOpen = !statsOpen;
   const box = document.getElementById("statDock"); box.hidden = !statsOpen; document.body.classList.toggle("statdock", statsOpen);
   document.getElementById("statBtn").classList.toggle("on", statsOpen);
@@ -3187,7 +3202,9 @@ function showHelp(){
   document.getElementById("mClose").onclick = () => { closeModal(); try{ localStorage.setItem(HELP_KEY, "1"); }catch(e){} };
 }
 let stockSel = 0;
-function showStock(){
+function renderStock(force){
+  const box = document.getElementById("stockDock"), y0 = box.scrollTop;
+  if(!force && box.contains(document.activeElement) && document.activeElement !== box && /INPUT|SELECT/.test(document.activeElement.tagName)) return;
   const deps = rootDepots(); if(!deps.some(d => d.id === stockSel)) stockSel = 0;
   const dp = S.b[stockSel], nm = (d) => d === S.b[0] ? "Langhaus" : d.name || "Kolonie";
   const head = deps.map(d => "<th>" + nm(d) + "</th>").join("");
@@ -3198,20 +3215,28 @@ function showStock(){
       <td><input type="number" min="0" max="99" data-g="${g}" data-f="min" value="${c.min != null ? c.min : ""}" placeholder="${keepOf(dp, g) || "–"}"></td>
       <td><input type="number" min="0" max="99" data-g="${g}" data-f="max" value="${c.max != null ? c.max : ""}" placeholder="${outMax(dp, g) != null ? outMax(dp, g) : "–"}"></td>
       <td><select data-g="${g}" data-f="prio"><option value="2"${pr === 2 ? " selected" : ""}>hoch</option><option value="1"${pr === 1 ? " selected" : ""}>normal</option><option value="0"${pr === 0 ? " selected" : ""}>niedrig</option></select></td></tr>`; }).join("");
-  openModal(`<h2>Lager</h2><table id="stockTbl"><tr><th></th>${head}</tr>${rows}</table>
+  box.innerHTML = `<h2><span>📦 Lager</span><button class="btn" id="stockClose" title="Lager ausblenden" style="min-width:30px;height:28px;padding:0 8px">✕</button></h2><table id="stockTbl"><tr><th></th>${head}</tr>${rows}</table>
     <h3 style="margin:14px 0 6px">Einstellungen</h3><div class="row" style="flex-wrap:wrap;margin-bottom:8px">${sel}</div>
     <table id="cfgTbl"><tr><th></th><th>Bestand</th><th title="Mindestvorrat: Werkstätten bekommen die Ware erst darüber. Auf Kolonien liefern Schiffe bis zu diesem Wert nach.">Min.</th><th title="Obergrenze: Darüber wird nicht weiterverarbeitet, Kolonien schicken den Überschuss zurück.">Max.</th><th title="Hohe Priorität wird bei der Verteilung und auf Schiffen zuerst bedient.">Priorität</th></tr>${cf}</table>
     <p style="font-size:13px;color:#c9bd9e">Leer lassen = Automatik (graue Zahl). Min.: Werkstätten und Schiffe lassen diese Menge im Lager. Max.: darüber wird nicht weiterverarbeitet, Überschüsse in Kolonien fahren ins Langhaus.</p>
-    <p>Schiffe: ${S.ships.length} von ${maxShips()}.</p><div class="row"><button class="btn primary" id="mBack">Schliessen</button></div>`);
-  document.getElementById("mBack").onclick = closeModal;
-  document.querySelectorAll("#modalBox [data-dp]").forEach(el => el.onclick = () => { stockSel = +el.dataset.dp; showStock(); });
+    <p>Schiffe: ${S.ships.length} von ${maxShips()}.</p>`;
+  document.getElementById("stockClose").onclick = showStock;
+  document.querySelectorAll("#stockDock [data-dp]").forEach(el => el.onclick = () => { stockSel = +el.dataset.dp; renderStock(true); });
   document.querySelectorAll("#cfgTbl [data-g]").forEach(el => el.onchange = () => {
     const g = el.dataset.g, f = el.dataset.f; dp.cfg = dp.cfg || {}; const c = dp.cfg[g] = dp.cfg[g] || {};
     if(f === "prio") c.prio = +el.value; else if(el.value === "") delete c[f]; else c[f] = Math.max(0, Math.min(99, Math.round(+el.value)));
     if(c.prio === 1) delete c.prio; if(!Object.keys(c).length) delete dp.cfg[g];
     saveGame();
   });
+  box.scrollTop = y0;
 }
+function showStock(){
+  const box = document.getElementById("stockDock"), on = box.hidden;
+  if(on && window.innerWidth / UI_SCALE < 1300 && statsOpen) showStats();   /* auf schmalen Bildschirmen nur ein Panel */
+  box.hidden = !on; document.body.classList.toggle("stockdock", on); document.getElementById("stockBtn").classList.toggle("on", on);
+  if(on) renderStock(true);
+}
+setInterval(() => { if(!document.getElementById("stockDock").hidden) renderStock(); }, 2000);
 /* ---------- Flotte ---------- */
 let pickShip = null;
 function showFleet(){
