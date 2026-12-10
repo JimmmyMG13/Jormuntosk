@@ -1687,12 +1687,14 @@ function dispatchRoutes(){
         if(inn && !(b.type === "shipyard" && S.ships.length >= maxShips() && !b.build)){
           for(const g in inn){
             const have = b.inb[g] + b.transit[g]; if(have >= inn[g] || sup(H, g) <= 0) continue;
+            /* Reserve wie bei normalen Lieferungen: Baustellen und eingestellte Mindestbestände gehen vor */
+            if(KEEP[g] !== undefined || cfgOf(H, g).min != null){ let sn = 0; for(const o of S.b) if(o && o.status === "site" && !o.expedition && o.dep === H.id) sn += Math.max(0, (o.need[g]||0)-o.got[g]-o.transit[g]); if(sup(H, g) <= keepOf(H, g)+sn) continue; }
             const sc = 50 + (inn[g]-have)*3 - dist*0.1 - (b.lastIn || 0)*0.001; if(sc > bs){ bs = sc; best = {src:H, dst:b, g}; }
           }
         }
         /* Abholung: fertige Ware */
         const og = b.def.out;
-        if(og && sup(b, og) > 0){ const sc = 20 + sup(b, og)*10 - dist*0.1; if(sc > bs){ bs = sc; best = {src:b, dst:H, g:og}; } }
+        if(og && sup(b, og) > 0){ const sc = 80 + sup(b, og)*10 - dist*0.1;   /* Abholen zuerst: alles kommt erst ins Lager */ if(sc > bs){ bs = sc; best = {src:b, dst:H, g:og}; } }
       }
       if(best && createJob(best.src, best.dst, best.g, H, c)) c.idleT = 0;
     }
