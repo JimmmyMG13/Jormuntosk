@@ -1911,16 +1911,18 @@ function routeQueue(ship, src, dst, g, n){
 function planExplore(s){
   const dist = new Int16Array(N*N).fill(-1), q = [s.cur]; dist[s.cur] = 0;
   const RING = []; for(let k=0; k<20; k++){ const a = k/20*Math.PI*2; RING.push([Math.round(Math.cos(a)*7.4), Math.round(Math.sin(a)*7.4)]); }
-  let near = -1;
+  const sx = s.cur%N, sy = (s.cur/N)|0, hx = Math.cos(s.tang || 0), hy = -Math.sin(s.tang || 0);
+  let best = -1, bs = 1e9;
   for(let h=0; h<q.length; h++){
     const c = q[h], x = c%N, y = (c/N)|0;
     if(h > 0 && RING.some(([dx,dy]) => inb(x+dx,y+dy) && !S.seen[idx(x+dx,y+dy)])){
-      if(dist[c] >= 7){ s.q = [{t:"go", to:c}]; s.think = 0.2; return; }
-      if(near < 0) near = c;
+      const dx = x-sx, dy = y-sy, d = Math.hypot(dx, dy) || 1, sc = dist[c] + 8*(1-(dx*hx+dy*hy)/d) + (dist[c] < 8 ? 25 : 0);
+      if(sc < bs){ bs = sc; best = c; }
     }
+    if(dist[c] > 80) continue;
     for(const [dx,dy] of D8){ const nx = x+dx, ny = y+dy; if(!inb(nx,ny)) continue; const m = idx(nx,ny); if(dist[m] >= 0 || !S.ocean[m] || S.ford[m] === 2) continue; if(dx && dy && !(S.ocean[idx(nx,y)] && S.ocean[idx(x,ny)])) continue; dist[m] = dist[c]+1; q.push(m); }
   }
-  if(near >= 0){ s.q = [{t:"go", to:near}]; s.think = 0.2; return; }
+  if(best >= 0){ s.q = [{t:"go", to:best}]; s.think = 0.2; return; }
   s.mode = "auto"; toast("Das Meer ist vollständig erkundet. Das Schiff fährt wieder im Handel.");
 }
 function stepShip(s, dt){
@@ -2779,6 +2781,29 @@ const explBase = (E) => E.isl === S.homeIsl ? explHome() : E.landLand;
 function explState(E){
   return {home:"Der Entdecker ruht in seiner Hütte.", walk:"Unterwegs zum Ziel.", scout:"Erkundet das Land (noch " + Math.max(0, Math.ceil(E.t)) + " s).", back:"Kehrt zurück.", wait:"Wartet an der Küste auf ein Schiff.", waitShip:"Wartet auf ein Schiff, das ihn abholt.", aboard:"Ist an Bord eines Schiffs."}[E.state] || "";
 }
+/* Nächstes Erkundungsziel: bevorzugt geradeaus weiter und nicht zu nah (statt Zickzack zum nächstbesten Feld) */
+function exploreTarget(E){
+  const from = E.cell, par = new Int32Array(N*N).fill(-2), dist = new Int16Array(N*N); par[from] = -1; const q = [from];
+  const hx = E.yaw !== undefined ? Math.sin(E.yaw) : 0, hz = E.yaw !== undefined ? Math.cos(E.yaw) : 0, fx = from%N, fy = (from/N)|0;
+  let best = -1, bs = 1e9;
+  for(let h=0; h<q.length; h++){
+    const c = q[h], x = c%N, y = (c/N)|0;
+    if(h > 0 && dist[c] <= 70 && unseenAround(c)){
+      const dx = x-fx, dy = y-fy, d = Math.hypot(dx, dy) || 1, turn = E.yaw !== undefined ? 1-(dx*hx+dy*hz)/d : 0;
+      const sc = dist[c] + 7*turn + (dist[c] < 6 ? 25 : 0);
+      if(sc < bs){ bs = sc; best = c; }
+    }
+    if(dist[c] > 70) continue;
+    for(const [dx,dy] of D8){
+      const nx = x+dx, ny = y+dy; if(!inb(nx,ny)) continue; const m = ny*N+nx;
+      if(par[m] !== -2 || !walkable(m)) continue;
+      if(dx && dy && !(walkable(y*N+nx) && walkable(ny*N+x))) continue;
+      par[m] = c; dist[m] = dist[c]+1; q.push(m);
+    }
+  }
+  if(best < 0) return null;
+  const out = []; for(let k=best; k!==from; k=par[k]) out.push(k); return out.reverse();
+}
 function explStart(E, state){ E.state = state; E.assigned = -1; E.path = []; }
 function explScout(E){ explStart(E, "scout"); E.t = EXP_BUDGET; }
 function explBack(E){ explStart(E, "back"); const base = explBase(E), p = walkBFS(E.cell, (c) => c === base); E.path = p || []; if(!p) { E.cell = base; } }
@@ -2848,7 +2873,7 @@ function updateExplorer(dt){
       else if(E.state === "back"){ E.cell = explBase(E); const b = E.cell; E.x = (b%N)+0.5; E.z = ((b/N)|0)+0.5; if(E.isl === S.homeIsl){ explStart(E, "home"); toast("Der Entdecker ist zurück in seiner Hütte."); } else { explStart(E, "wait"); toast("Der Entdecker wartet an der Küste auf ein Schiff."); } }
       else {
         E.t -= 0;   /* planen */
-        const far = walkBFS(E.cell, (c, st) => !st && unseenAround(c) && Math.max(Math.abs(c%N-E.cell%N), Math.abs(((c/N)|0)-((E.cell/N)|0))) >= 3) || walkBFS(E.cell, (c, st) => !st && unseenAround(c));
+        const far = exploreTarget(E);
         if(!far || E.t <= 0){ explBack(E); toast("Der Entdecker hat alles erkundet, was er erreichen konnte."); }
         else E.path = far;
       }
