@@ -2561,6 +2561,36 @@ function updateHud(){
   if(selected && S.b[selected.id] === selected) renderInfo(); else if(selected) selectBuilding(null);
 }
 let selRing = null;
+/* Anzeige der Route des gewählten Betriebs: Linien Lager–Stationen, Routen-Träger mit Ring und Markierung */
+const routeViz = {grp:null, key:"", lines:null, rings:[]};
+function updateRouteViz(tt){
+  const b = selected, r = b && b.route ? routeOf(b.route) : null;
+  if(!r || !S.b[r.dp]){
+    if(routeViz.grp){ overlayGroup.remove(routeViz.grp); routeViz.grp.traverse(o => { if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); }); routeViz.grp = null; routeViz.key = ""; routeViz.rings = []; }
+    return;
+  }
+  const H = S.b[r.dp], stops = routeStops(r), n = S.carriers.filter(c => c.route === r.id).length;
+  const key = r.id + ":" + H.id + ":" + stops.map(x => x.id).join(",") + ":" + n + ":" + (selected && selected.id);
+  if(!routeViz.grp || routeViz.key !== key){
+    if(routeViz.grp){ overlayGroup.remove(routeViz.grp); routeViz.grp.traverse(o => { if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); }); }
+    const g = new THREE.Group(), pts = [];
+    const cen = (x) => new THREE.Vector3(x.x + x.w/2, groundH(x.x + x.w/2, x.y + x.h/2) + 0.9, x.y + x.h/2);
+    const hc = cen(H);
+    for(const st of stops){ const sc = cen(st); pts.push(hc.x, hc.y, hc.z, sc.x, sc.y, sc.z); const m = new THREE.Mesh(new THREE.SphereGeometry(st === selected ? 0.34 : 0.24, 10, 8), new THREE.MeshBasicMaterial({color:st === selected ? 0xffe08a : 0xff9a3c, depthTest:false, transparent:true, opacity:0.95})); m.position.copy(sc); m.renderOrder = 999; g.add(m); }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    const ln = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({color:0xff9a3c, depthTest:false, transparent:true, opacity:0.9})); ln.renderOrder = 998; g.add(ln);
+    const hm = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshBasicMaterial({color:0xffd34a, depthTest:false})); hm.position.copy(hc); hm.renderOrder = 999; g.add(hm);
+    routeViz.rings = [];
+    for(let i=0; i<n; i++){
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.46, 24), new THREE.MeshBasicMaterial({color:0xffd34a, depthTest:false, side:THREE.DoubleSide, transparent:true, opacity:0.95})); ring.rotation.x = -Math.PI/2; ring.renderOrder = 999;
+      const mk = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 8), new THREE.MeshBasicMaterial({color:0xffd34a, depthTest:false})); mk.rotation.x = Math.PI; mk.renderOrder = 999;
+      g.add(ring, mk); routeViz.rings.push([ring, mk]);
+    }
+    overlayGroup.add(g); routeViz.grp = g; routeViz.key = key;
+  }
+  const cs = S.carriers.filter(c => c.route === r.id);
+  routeViz.rings.forEach((rk, i) => { const c = cs[i]; rk[0].visible = rk[1].visible = !!c; if(!c) return; rk[0].position.set(c.pos.x, c.pos.y + 0.06, c.pos.z); rk[1].position.set(c.pos.x, c.pos.y + 1.15 + Math.sin(tt*5)*0.08, c.pos.z); });
+}
 function selectBuilding(b){
   if(selRing){ overlayGroup.remove(selRing); selRing.geometry.dispose(); selRing = null; }
   const rr = b && b.status === "done" ? (b.def.view || b.def.fxr || b.def.r) : 0;
@@ -3777,6 +3807,7 @@ function frame(now){
   if(kx || ky) pan(-kx*dt*420, -ky*dt*420/1.35);
   if(kd("q")) cam.yaw += dt*1.6; if(kd("e")) cam.yaw -= dt*1.6;
   if(S.speed > 0 && document.getElementById("modal").hidden){ const steps = S.speed; for(let i=0; i<steps; i++) update(dt); }
+  updateRouteViz(now/1000);
   const tt = now/1000;
   for(const b of S.b) if(b && b.warn && b.warn.visible){ b.warn.position.y = 2.1 + Math.sin(tt*3)*0.1; b.warn.rotation.y = tt*2; }
   hudT += dt; if(hudT > 0.25){ hudT = 0; updateHud(); }
