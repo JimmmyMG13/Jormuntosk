@@ -56,6 +56,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 #modal ul{padding-left:18px;margin:6px 0}
 #modal .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 #confirm:not([hidden]) ~ #hint{bottom:150px}
+#mini{position:fixed;right:8px;bottom:92px;padding:4px;line-height:0}
+#mini canvas{position:static;inset:auto;width:132px;height:132px;display:block;border-radius:6px;cursor:pointer;image-rendering:pixelated}
+#stockTbl{width:100%;border-collapse:collapse;font-size:14px}
+#stockTbl th,#stockTbl td{padding:3px 6px;text-align:right;border-bottom:1px solid rgba(255,235,190,.12)}
+#stockTbl th:first-child,#stockTbl td:first-child{text-align:left}
 @media (max-width:640px){
   #top{flex-wrap:wrap}
   #res{flex:1 1 220px;min-width:0;font-size:13px;gap:0;justify-content:space-between}
@@ -63,6 +68,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
   #speed{margin-left:auto}
   #goals{top:128px;width:230px;font-size:13px}
   #info{top:128px}
+  #mini{display:none;bottom:auto;top:136px}
+  #mini.show{display:block}
+  #mini canvas{width:110px;height:110px}
 }
 </style>
 </head>
@@ -78,6 +86,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
     <span title="Fisch">🐟 <b id="rFisch">0</b></span>
     <span title="Freie Träger / alle Träger">🚶 <b id="rTraeger">0</b></span>
     <span title="Einwohner">👥 <b id="rPop">0</b></span>
+    <span title="Schiffe">⛵ <b id="rShips">0</b></span>
     <span title="Spielzeit">⏱ <b id="rTime" style="min-width:3.2em">0:00</b></span>
   </div>
   <div id="speed" class="panel" style="padding:4px">
@@ -85,6 +94,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
     <button class="btn on" data-sp="1">1×</button>
     <button class="btn" data-sp="2">2×</button>
     <button class="btn" data-sp="4">4×</button>
+    <button class="btn" id="mapBtn" title="Minikarte">🗺️</button>
+    <button class="btn" id="stockBtn" title="Lager">📦</button>
     <button class="btn" id="menuBtn" title="Menü">☰</button>
   </div>
 </div>
@@ -94,6 +105,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 <div id="toast" class="panel"></div>
 <div id="confirm" class="panel" hidden><button class="btn primary" id="okBtn">✓ Hier bauen</button><button class="btn" id="noBtn">✕</button></div>
 <div id="hint" class="panel" hidden></div>
+<div id="mini" class="panel"><canvas id="miniC" width="132" height="132"></canvas></div>
 <div id="palette" class="panel"></div>
 <div id="modal" hidden><div class="box" id="modalBox"></div></div>
 
@@ -102,32 +114,42 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 "use strict";
 /* ============================================================
    Siedlung: Aufbauspiel im Stil von «Die Siedler» für Jörmuntösk
-   Strassen legen, Träger bringen Material und Waren, Dorf wachsen lassen.
+   Strassen legen, Träger bringen Material und Waren, Inseln besiedeln.
    ============================================================ */
-const N = 48;                       // Kartenbreite in Feldern
+const N = 96;                       // Kartenbreite in Feldern
 const D4 = [[1,0],[-1,0],[0,1],[0,-1]];
-const GOODS = ["holz","brett","stein","fisch"];
-const GN = {holz:"Holz", brett:"Bretter", stein:"Steine", fisch:"Fisch"};
-const GI = {holz:"🪵", brett:"📏", stein:"🪨", fisch:"🐟"};
-const SAVE_KEY = "siedlung-save-v1", BEST_KEY = "siedlung-best-v1", HELP_KEY = "siedlung-help-v1";
-
+const D8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+const GOODS = ["holz","brett","stein","fisch","korn","mehl","brot","bier","erz","kohle","eisen"];
+const GN = {holz:"Holz", brett:"Bretter", stein:"Steine", fisch:"Fisch", korn:"Korn", mehl:"Mehl", brot:"Brot", bier:"Bier", erz:"Erz", kohle:"Holzkohle", eisen:"Eisen"};
+const GI = {holz:"🪵", brett:"📏", stein:"🪨", fisch:"🐟", korn:"🌾", mehl:"🧂", brot:"🥖", bier:"🍺", erz:"🔶", kohle:"⚫", eisen:"⚙️"};
+const SAVE_KEY = "siedlung-save-v2", BEST_KEY = "siedlung-best-v1", HELP_KEY = "siedlung-help-v2";
+const OUTCAP = 6, MAXSHIPS = 3, SHIP_CAP = 12, SHIP_SPEED = 3.4, BUILD_TIME = 9, CARRIER_SPEED = 2.3, SHIP_BUILD = 40;
+const SHIP_RESERVE = {holz:8, brett:4, stein:2};
+const emptyG = () => { const o = {}; for(const g of GOODS) o[g] = 0; return o; };
 const TYPES = {
   hq:        {name:"Langhaus",     icon:"🏠", w:4, h:3, cost:{}},
-  woodcutter:{name:"Holzfäller",   icon:"🪓", w:2, h:2, cost:{holz:1, brett:2}, cycle:10, r:7, out:"holz",  desc:"Fällt ausgewachsene Bäume in der Nähe."},
-  forester:  {name:"Förster",      icon:"🌲", w:2, h:2, cost:{holz:1, brett:1}, cycle:18, r:5,               desc:"Pflanzt neue Bäume, damit der Wald nicht ausgeht."},
-  sawmill:   {name:"Sägewerk",     icon:"🪚", w:3, h:2, cost:{holz:2, brett:3, stein:1}, cycle:6, out:"brett", inn:{holz:4}, desc:"Sägt Holz zu Brettern."},
+  woodcutter:{name:"Holzfäller",   icon:"🪓", w:2, h:2, cost:{holz:1, brett:2}, cycle:10, r:7, out:"holz", desc:"Fällt ausgewachsene Bäume in der Nähe."},
+  forester:  {name:"Förster",      icon:"🌲", w:2, h:2, cost:{holz:1, brett:1}, cycle:18, r:5, desc:"Pflanzt neue Bäume, damit der Wald nicht ausgeht."},
+  sawmill:   {name:"Sägewerk",     icon:"🪚", w:3, h:2, cost:{holz:2, brett:3, stein:1}, cycle:6, out:"brett", outN:1, inn:{holz:4}, use:{holz:1}, desc:"Sägt Holz zu Brettern."},
   quarry:    {name:"Steinbruch",   icon:"⛏️", w:2, h:2, cost:{holz:1, brett:2}, cycle:12, r:7, out:"stein", desc:"Bricht Steine aus Felsen in der Nähe."},
   fisher:    {name:"Fischerhütte", icon:"🎣", w:2, h:2, cost:{holz:1, brett:2}, cycle:14, r:4, out:"fisch", desc:"Fängt Fisch. Braucht Wasser in der Nähe."},
-  hut:       {name:"Wohnhaus",     icon:"🏡", w:2, h:2, cost:{holz:1, brett:2, stein:1}, inn:{fisch:2}, desc:"Wohnt 4 Siedler, die Fisch essen. Bringt 2 zusätzliche Träger."}
+  hut:       {name:"Wohnhaus",     icon:"🏡", w:2, h:2, cost:{holz:1, brett:2, stein:1}, inn:{fisch:2, brot:2}, eats:45, desc:"Wohnt 4 Siedler. Sie essen Brot oder Fisch. Bringt 2 zusätzliche Träger."},
+  farm:      {name:"Bauernhof",    icon:"🌾", w:3, h:2, cost:{holz:2, brett:3}, cycle:14, r:4, out:"korn", desc:"Baut Getreide auf freiem Land in der Nähe an."},
+  mill:      {name:"Mühle",        icon:"🌀", w:2, h:2, cost:{holz:2, brett:3, stein:2}, cycle:8, out:"mehl", outN:1, inn:{korn:4}, use:{korn:1}, desc:"Mahlt Korn zu Mehl."},
+  bakery:    {name:"Bäckerei",     icon:"🥖", w:2, h:2, cost:{holz:2, brett:3, stein:2}, cycle:10, out:"brot", outN:2, inn:{mehl:4}, use:{mehl:1}, desc:"Backt aus Mehl Brot."},
+  brewery:   {name:"Brauerei",     icon:"🍺", w:2, h:2, cost:{holz:2, brett:4, stein:2}, cycle:14, out:"bier", outN:1, inn:{korn:4}, use:{korn:2}, desc:"Braut aus Korn Bier."},
+  hall:      {name:"Halle",        icon:"🏛️", w:3, h:2, cost:{holz:3, brett:6, stein:4}, inn:{brot:2, bier:2}, eats:60, desc:"Grosse Halle für 8 Siedler. Sie brauchen Brot und Bier. Bringt 3 zusätzliche Träger."},
+  mine:      {name:"Erzmine",      icon:"🕳️", w:2, h:2, cost:{holz:3, brett:3, stein:1}, cycle:14, r:7, out:"erz", desc:"Fördert Erz aus Erzvorkommen (dunkelrote Felsen) in der Nähe."},
+  charcoal:  {name:"Köhlerei",     icon:"🔥", w:2, h:2, cost:{holz:2, brett:2}, cycle:12, out:"kohle", outN:1, inn:{holz:4}, use:{holz:2}, desc:"Brennt aus Holz Holzkohle."},
+  smithy:    {name:"Schmiede",     icon:"⚒️", w:3, h:2, cost:{holz:2, brett:4, stein:3}, cycle:14, out:"eisen", outN:1, inn:{erz:4, kohle:4}, use:{erz:1, kohle:1}, desc:"Schmilzt Erz mit Holzkohle zu Eisen."},
+  shipyard:  {name:"Werft",        icon:"⛵", w:3, h:2, cost:{holz:3, brett:6, stein:2}, inn:{holz:3, brett:6}, coast:true, desc:"Baut Langschiffe (Holz 3, Bretter 6). Braucht Zugang zum offenen Meer."},
+  harbor:    {name:"Hafen",        icon:"⚓", w:3, h:2, cost:{holz:3, brett:5, stein:2}, coast:true, desc:"Anlegestelle für Schiffe. Auf einer fremden Insel gründet ein Schiff den Hafen."}
 };
-const BUILD_ORDER = ["woodcutter","forester","sawmill","quarry","fisher","hut"];
-const BUILD_TIME = 9, CARRIER_SPEED = 2.3;
-
+const BUILD_ORDER = ["woodcutter","forester","sawmill","quarry","fisher","hut","|","farm","mill","bakery","brewery","hall","|","mine","charcoal","smithy","|","shipyard","harbor"];
 /* ---------- Zufall und Rauschen ---------- */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hash2(ix,iy,s){let h=Math.imul(ix,374761393)+Math.imul(iy,668265263)+Math.imul(s,1274126177)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return(h>>>0)/4294967296}
 function vnoise(x,y,s){const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);const a=hash2(ix,iy,s),b=hash2(ix+1,iy,s),c=hash2(ix,iy+1,s),d=hash2(ix+1,iy+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
-
 /* ---------- Three.js Grundaufbau ---------- */
 const canvas = document.getElementById("c");
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
@@ -135,56 +157,88 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 const scene = new THREE.Scene();
 const SKY = 0xbcd4e6;
 scene.background = new THREE.Color(SKY);
-scene.fog = new THREE.Fog(SKY, 55, 130);
-const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 400);
+scene.fog = new THREE.Fog(SKY, 70, 190);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 500);
 scene.add(new THREE.HemisphereLight(0xdcecff, 0x6b5a3a, 0.78));
 const sun = new THREE.DirectionalLight(0xfff0d0, 0.85); sun.position.set(30, 50, 18); scene.add(sun);
 const MATS = {};
 const mat = (c) => MATS[c] || (MATS[c] = new THREE.MeshPhongMaterial({color:c, flatShading:true, shininess:0, specular:0x000000}));
-
 /* Meer */
-const sea = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), new THREE.MeshLambertMaterial({color:0x3f86ad, transparent:true, opacity:0.88}));
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshLambertMaterial({color:0x3f86ad, transparent:true, opacity:0.93}));
 sea.rotation.x = -Math.PI/2; sea.position.set(N/2, 0, N/2); scene.add(sea);
-
 /* ---------- Spielzustand ---------- */
 let S = null;
 const idx = (x,y) => y*N + x;
 const inb = (x,y) => x>=0 && y>=0 && x<N && y<N;
-const emptyG = () => ({holz:0, brett:0, stein:0, fisch:0});
 const doorOf = (b) => idx(b.x + Math.floor(b.w/2), b.y + b.h);
 let terrainMesh = null, roadMesh = null, treeTrunks = null, treeLeaves = null, rockMesh = null;
-let buildingsGroup = new THREE.Group(), carriersGroup = new THREE.Group(), overlayGroup = new THREE.Group();
-scene.add(buildingsGroup, carriersGroup, overlayGroup);
+let buildingsGroup = new THREE.Group(), carriersGroup = new THREE.Group(), overlayGroup = new THREE.Group(), shipsGroup = new THREE.Group();
+scene.add(buildingsGroup, carriersGroup, overlayGroup, shipsGroup);
 
 function vH(vx,vy){ return S.hv[vy*(N+1)+vx]; }
+/* Höhe genau wie das Gelände-Netz (Dreiecke a-b-c und b-c-d) */
 function groundH(x,z){
   x = Math.max(0, Math.min(N-1e-3, x)); z = Math.max(0, Math.min(N-1e-3, z));
   const ix = Math.floor(x), iz = Math.floor(z), fx = x-ix, fz = z-iz;
   const a = vH(ix,iz), b = vH(ix+1,iz), c = vH(ix,iz+1), d = vH(ix+1,iz+1);
-  return a + (b-a)*fx + (c-a)*fz + (a-b-c+d)*fx*fz;
+  return fx+fz <= 1 ? a + (b-a)*fx + (c-a)*fz : d + (c-d)*(1-fx) + (b-d)*(1-fz);
 }
 const cellH = (x,y) => (vH(x,y)+vH(x+1,y)+vH(x,y+1)+vH(x+1,y+1))/4;
 
 /* ---------- Karte erzeugen ---------- */
-function genWorld(seed){
-  S = {
-    seed, t:0, logT:0, treeT:0, speed:1, won:false,
+function islandsFor(seed){
+  const r = mulberry32(seed*13+5), j = (a) => (r()-0.5)*a;
+  const L = [
+    {x:34+j(4), y:48+j(8), r:30+j(3)},
+    {x:82+j(4), y:20+j(6), r:15+j(2)},
+    {x:82+j(4), y:74+j(6), r:16+j(2)},
+    {x:54+j(6), y:86+j(2), r:9+j(2)}
+  ];
+  for(const k of [1,2]) L[k].m = {x:L[k].x+j(5), y:L[k].y+j(5)};
+  return L;
+}
+function newState(seed){
+  return {
+    seed, t:0, logT:0, treeT:0, speed:1, won:false, colN:0, shipId:0,
     hv:new Float32Array((N+1)*(N+1)), dirt:new Uint8Array((N+1)*(N+1)),
-    water:new Uint8Array(N*N), treeAt:new Int16Array(N*N).fill(-1), rockAt:new Int16Array(N*N).fill(-1),
-    bAt:new Int16Array(N*N).fill(-1), road:new Uint8Array(N*N),
-    trees:[], rocks:[], b:[], carriers:[], stock:{holz:20, brett:12, stein:8, fisch:6}, hqRes:emptyG(),
-    dirty:true, hq:null, treesDirty:true, terrainReady:false
+    water:new Uint8Array(N*N), ocean:new Uint8Array(N*N), isl:new Int8Array(N*N).fill(-1), islSize:[], homeIsl:0,
+    treeAt:new Int16Array(N*N).fill(-1), rockAt:new Int16Array(N*N).fill(-1), bAt:new Int16Array(N*N).fill(-1), road:new Uint8Array(N*N),
+    trees:[], rocks:[], b:[], carriers:[], ships:[], nets:{}, hq:null, stock:Object.assign(emptyG(), {holz:30, brett:20, stein:12, fisch:8}), hqRes:emptyG(),
+    dirty:true, treesDirty:true, terrainReady:false
   };
-  const cx = N/2, cy = N/2;
+}
+/* Wasser, Meer und Inseln aus der Höhenkarte ableiten */
+function deriveMaps(){
+  for(let y=0; y<N; y++) for(let x=0; x<N; x++) S.water[idx(x,y)] = cellH(x,y) < 0.1 ? 1 : 0;
+  S.ocean.fill(0); const q = [];
+  const seed = (x,y) => { const i = idx(x,y); if(S.water[i] && !S.ocean[i]){ S.ocean[i] = 1; q.push(i); } };
+  for(let k=0; k<N; k++){ seed(k,0); seed(k,N-1); seed(0,k); seed(N-1,k); }
+  for(let h=0; h<q.length; h++){ const c = q[h], x = c%N, y = (c/N)|0; for(const [dx,dy] of D4){ const nx = x+dx, ny = y+dy; if(inb(nx,ny)){ const n = idx(nx,ny); if(S.water[n] && !S.ocean[n]){ S.ocean[n] = 1; q.push(n); } } } }
+  S.isl.fill(-1); S.islSize = []; let lab = 0;
+  for(let i=0; i<N*N; i++){
+    if(S.water[i] || S.isl[i] >= 0) continue;
+    const st = [i]; S.isl[i] = lab; let n = 0;
+    while(st.length){ const c = st.pop(); n++; const x = c%N, y = (c/N)|0; for(const [dx,dy] of D4){ const nx = x+dx, ny = y+dy; if(inb(nx,ny)){ const m = idx(nx,ny); if(!S.water[m] && S.isl[m] < 0){ S.isl[m] = lab; st.push(m); } } } }
+    S.islSize.push(n); lab++;
+  }
+}
+function genWorld(seed){
+  S = newState(seed);
+  const ISLS = islandsFor(seed);
   for(let vy=0; vy<=N; vy++) for(let vx=0; vx<=N; vx++){
-    const nx = vx/N*2-1, ny = vy/N*2-1, d = Math.hypot(nx, ny);
     const base = vnoise(vx*0.09, vy*0.09, seed)*0.65 + vnoise(vx*0.2, vy*0.2, seed+7)*0.35;
-    const island = 1 - Math.pow(d, 2.2)*1.15;
-    const e = base*0.5 + island*0.7;
+    let isl = -9;
+    ISLS.forEach((o,k) => {
+      const w = 0.8 + 0.4*vnoise(vx*0.07+k*13, vy*0.07, seed+k*5);
+      const d = Math.hypot(vx-o.x, vy-o.y)/(o.r*w);
+      isl = Math.max(isl, 1 - Math.pow(d,2.2)*1.15);
+    });
+    const e = base*0.5 + isl*0.7;
     let h = e > 0.35 ? (e-0.35)*3.0 : (e-0.35)*1.6;
-    const dc = Math.hypot(vx-cx, vy-cy);
+    for(const k of [1,2]){ const m = ISLS[k].m; if(h > 0.35) h += Math.max(0, 1-Math.hypot(vx-m.x, vy-m.y)/7)*1.3; }
     S.hv[vy*(N+1)+vx] = h;
   }
+  const cx = Math.round(ISLS[0].x), cy = Math.round(ISLS[0].y);
   /* Startplatz einebnen */
   let hc = 0, cnt = 0;
   for(let vy=-3; vy<=3; vy++) for(let vx=-3; vx<=3; vx++){ hc += vH(cx+vx, cy+vy); cnt++; }
@@ -193,46 +247,59 @@ function genWorld(seed){
     const dc = Math.hypot(vx-cx, vy-cy), k = dc<6 ? 1 : dc<10 ? 1-(dc-6)/4 : 0;
     if(k>0) S.hv[vy*(N+1)+vx] = S.hv[vy*(N+1)+vx]*(1-k) + hc*k;
   }
-  for(let y=0; y<N; y++) for(let x=0; x<N; x++) S.water[idx(x,y)] = cellH(x,y) < 0.1 ? 1 : 0;
-  /* Wald */
+  deriveMaps();
+  S.homeIsl = S.isl[idx(cx, cy)];
   const rnd = mulberry32(seed*7+1);
+  /* Wald */
   for(let y=0; y<N; y++) for(let x=0; x<N; x++){
     const i = idx(x,y); if(S.water[i]) continue;
-    const dc = Math.hypot(x+0.5-cx, y+0.5-cy); if(dc < 7) continue;
+    if(Math.hypot(x+0.5-cx, y+0.5-cy) < 7) continue;
     const dens = vnoise(x*0.16, y*0.16, seed+3);
-    if((dens > 0.52 && rnd() < 0.62) || (dens > 0.4 && rnd() < 0.05)){
+    if(cellH(x,y) > 0.3 && ((dens > 0.52 && rnd() < 0.62) || (dens > 0.4 && rnd() < 0.05))){
       S.treeAt[i] = S.trees.length; S.trees.push({x, y, g:1, jx:(rnd()-0.5)*0.5, jz:(rnd()-0.5)*0.5, s:0.75+rnd()*0.5, c:rnd(), yaw:rnd()*6.28});
     }
   }
-  /* Felsen */
-  let tries = 0, clusters = 0;
-  while(clusters < 7 && tries++ < 400){
-    const x = 3+Math.floor(rnd()*(N-6)), y = 3+Math.floor(rnd()*(N-6));
-    if(S.water[idx(x,y)] || Math.hypot(x-cx, y-cy) < 9) continue;
-    const n = 3+Math.floor(rnd()*3); let placed = 0;
-    for(let k=0; k<n*3 && placed<n; k++){
-      const rx = x+Math.floor(rnd()*5)-2, ry = y+Math.floor(rnd()*5)-2, ri = idx(rx,ry);
-      if(!inb(rx,ry) || S.water[ri] || S.rockAt[ri]>=0) continue;
+  /* Felsen und Erz */
+  const cluster = (x0, y0, kind, n, spread) => {
+    let placed = 0;
+    for(let k=0; k<n*5 && placed<n; k++){
+      const rx = x0+Math.floor(rnd()*(2*spread+1))-spread, ry = y0+Math.floor(rnd()*(2*spread+1))-spread;
+      if(!inb(rx,ry)) continue; const ri = idx(rx,ry);
+      if(S.water[ri] || S.rockAt[ri]>=0 || cellH(rx,ry) < 0.45) continue;
       if(S.treeAt[ri]>=0){ S.trees[S.treeAt[ri]] = null; S.treeAt[ri] = -1; }
-      S.rockAt[ri] = S.rocks.length; S.rocks.push({x:rx, y:ry, amt:6, s:0.8+rnd()*0.4, yaw:rnd()*6.28}); placed++;
+      const amt = kind === "erz" ? 8 : 6;
+      S.rocks.push({x:rx, y:ry, amt, m:amt, s:0.8+rnd()*0.4, yaw:rnd()*6.28, k:kind}); S.rockAt[ri] = S.rocks.length-1; placed++;
     }
-    if(placed) clusters++;
-  }
+    return placed;
+  };
+  S.islSize.forEach((sz, L) => {
+    if(sz < 25) return;
+    const want = L === S.homeIsl ? 9 : 2; let got = 0, tries = 0;
+    while(got < want && tries++ < 500){
+      const x = 2+Math.floor(rnd()*(N-4)), y = 2+Math.floor(rnd()*(N-4));
+      if(S.isl[idx(x,y)] !== L || (L === S.homeIsl && Math.hypot(x-cx, y-cy) < 9)) continue;
+      if(cluster(x, y, "stein", 3+Math.floor(rnd()*3), 2)) got++;
+    }
+  });
+  for(const k of [1,2]){ const m = ISLS[k].m; cluster(Math.round(m.x), Math.round(m.y), "erz", 6, 2); }
   /* Langhaus */
-  const hqx = cx-2, hqy = cy-2;
-  placeBuilding("hq", hqx, hqy, {free:true});
-  const hq = S.b[0]; hq.status = "done"; hq.def = TYPES.hq;
+  placeBuilding("hq", cx-2, cy-2, {free:true});
+  const hq = S.b[0]; hq.status = "done"; makeDepot(hq);
   const door = doorOf(hq); S.road[door] = 1; S.road[door+N] = 1; S.road[door+2*N] = 1;
   S.dirty = true; S.terrainReady = true;
   buildWorldMeshes();
-  for(let i=0; i<3; i++) addCarrier();
+  for(let i=0; i<3; i++) addCarrier(hq);
   cam.tx = cx; cam.tz = cy+2; cam.yaw = 0.5; cam.dist = 24;
+}
+function makeDepot(b){
+  b.isDepot = true; b.res = b.res || emptyG(); b.pend = b.pend || emptyG();
+  if(b === S.b[0]){ b.stock = S.stock; b.res = S.hqRes; } else b.stock = b.stock || emptyG();
 }
 
 /* ---------- Gelände- und Objekt-Meshes ---------- */
 function buildWorldMeshes(){
   for(const o of [terrainMesh, roadMesh, treeTrunks, treeLeaves, rockMesh]) if(o){ scene.remove(o); o.geometry.dispose(); }
-  buildingsGroup.clear(); carriersGroup.clear(); overlayGroup.clear();
+  buildingsGroup.clear(); carriersGroup.clear(); overlayGroup.clear(); shipsGroup.clear();
   const V = (N+1)*(N+1), pos = new Float32Array(V*3), col = new Float32Array(V*3), ind = [];
   for(let vy=0; vy<=N; vy++) for(let vx=0; vx<=N; vx++){ pos[(vy*(N+1)+vx)*3] = vx; pos[(vy*(N+1)+vx)*3+2] = vy; }
   for(let y=0; y<N; y++) for(let x=0; x<N; x++){
@@ -246,18 +313,19 @@ function buildWorldMeshes(){
   terrainMesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors:true}));
   scene.add(terrainMesh);
   refreshTerrain();
-  roadMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({color:0xa98b5f}));
+  roadMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({vertexColors:true}));
   scene.add(roadMesh); refreshRoads();
   const trunkG = new THREE.CylinderGeometry(0.06, 0.1, 0.5, 5); trunkG.translate(0, 0.25, 0);
   const leafG = new THREE.ConeGeometry(0.4, 1.0, 6); leafG.translate(0, 0.95, 0);
-  treeTrunks = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({color:0x6b4a2b}), 1400);
-  treeLeaves = new THREE.InstancedMesh(leafG, new THREE.MeshPhongMaterial({color:0xffffff, flatShading:true, shininess:0, specular:0x000000}), 1400);
+  treeTrunks = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({color:0x6b4a2b}), 4200);
+  treeLeaves = new THREE.InstancedMesh(leafG, new THREE.MeshPhongMaterial({color:0xffffff, flatShading:true, shininess:0, specular:0x000000}), 4200);
   scene.add(treeTrunks, treeLeaves);
   const rockG = new THREE.DodecahedronGeometry(0.4, 0); rockG.translate(0, 0.25, 0);
-  rockMesh = new THREE.InstancedMesh(rockG, new THREE.MeshPhongMaterial({color:0x9a9a92, flatShading:true, shininess:0, specular:0x000000}), 200);
+  rockMesh = new THREE.InstancedMesh(rockG, new THREE.MeshPhongMaterial({color:0xffffff, flatShading:true, shininess:0, specular:0x000000}), 500);
   scene.add(rockMesh);
   refreshTrees(); refreshRocks();
   for(const b of S.b) if(b) addBuildingVisual(b);
+  for(const s of S.ships) addShipVisual(s);
 }
 
 function refreshTerrain(){
@@ -268,10 +336,13 @@ function refreshTerrain(){
     const n = (hash2(vx, vy, S.seed)-0.5)*0.07;
     let r, gg, b;
     if(S.dirt[i]){ r = 0.52; gg = 0.4; b = 0.27; }
+    else if(h < -0.3){ r = 0.22; gg = 0.45; b = 0.56; }
+    else if(h < 0.0){ const t = (h+0.3)/0.3; r = 0.22+0.46*t; gg = 0.45+0.17*t; b = 0.56-0.14*t; }
     else if(h < 0.12){ r = 0.68; gg = 0.62; b = 0.42; }
     else if(h < 0.42){ r = 0.74; gg = 0.7; b = 0.46; }
-    else if(h < 3.0){ const t = Math.min(1, (h-0.42)/2.4); r = 0.34+0.1*t; gg = 0.56-0.06*t; b = 0.25+0.04*t; }
-    else { r = 0.5; gg = 0.5; b = 0.4; }
+    else if(h < 2.6){ const t = Math.min(1, (h-0.42)/2.2); r = 0.34+0.1*t; gg = 0.56-0.06*t; b = 0.25+0.04*t; }
+    else if(h < 3.6){ const t = (h-2.6); r = 0.44+0.1*t; gg = 0.5-0.0*t; b = 0.29+0.1*t; }
+    else { r = 0.52; gg = 0.5; b = 0.42; }
     col.setXYZ(i, r+n, gg+n, b+n);
   }
   pos.needsUpdate = true; col.needsUpdate = true;
@@ -279,17 +350,57 @@ function refreshTerrain(){
   terrainMesh.geometry.computeBoundingSphere();
 }
 
+/* Strassen: Fahrbahn mit Rand, runden Knoten und Radspuren, dem Gelände folgend */
 function refreshRoads(){
-  const pos = [], ind = []; let n = 0;
+  const pos = [], col = [], ind = []; let n = 0;
+  const HW = 0.27, RW = 0.37;
+  const V = (x, z, e, c) => { pos.push(x, groundH(x,z)+e, z); col.push(c[0], c[1], c[2]); return n++; };
+  const tri = (a,b,c) => ind.push(a,b,c);
+  const disc = (cx, cz, r, e, c) => {
+    const o = V(cx, cz, e, c), ring = [];
+    for(let k=0; k<10; k++){ const a = k/10*Math.PI*2; ring.push(V(cx+Math.cos(a)*r, cz+Math.sin(a)*r, e, c)); }
+    for(let k=0; k<10; k++) tri(o, ring[(k+1)%10], ring[k]);
+  };
+  /* Arm von (ax,az) nach (bx,bz) (achsenparallel), Breite ±w, 3 Abschnitte */
+  const arm = (ax, az, bx, bz, w, e, c, c2) => {
+    const horiz = az === bz, S3 = 3; let prev = null;
+    for(let k=0; k<=S3; k++){
+      const t = k/S3, px = ax+(bx-ax)*t, pz = az+(bz-az)*t, cc = c2 && k > 0 ? c2 : c;
+      const p = horiz ? [V(px, pz-w, e, cc), V(px, pz+w, e, cc)] : [V(px-w, pz, e, cc), V(px+w, pz, e, cc)];
+      if(prev){ tri(prev[0], prev[1], p[0]); tri(prev[1], p[1], p[0]); }
+      prev = p;
+    }
+  };
   for(let y=0; y<N; y++) for(let x=0; x<N; x++){
-    if(!S.road[idx(x,y)]) continue;
-    const e = 0.035, m = 0.04;
-    const x0 = x+m, x1 = x+1-m, z0 = y+m, z1 = y+1-m;
-    pos.push(x0, vH(x,y)+e, z0, x1, vH(x+1,y)+e, z0, x0, vH(x,y+1)+e, z1, x1, vH(x+1,y+1)+e, z1);
-    ind.push(n, n+2, n+1, n+1, n+2, n+3); n += 4;
+    const i = idx(x,y); if(!S.road[i]) continue;
+    const cx = x+0.5, cz = y+0.5, rn = hash2(x, y, 91)-0.5;
+    const sur = [0.70+rn*0.07, 0.58+rn*0.06, 0.38+rn*0.05], rim = [0.47, 0.37, 0.24], rut = [sur[0]-0.07, sur[1]-0.07, sur[2]-0.06];
+    const nb = [];
+    for(const [dx,dy] of D4){
+      const nx = x+dx, ny = y+dy; if(!inb(nx,ny)) continue;
+      let link = !!S.road[idx(nx,ny)];
+      if(!link){ const bi = S.bAt[idx(nx,ny)]; if(bi >= 0 && dy === -1 && S.b[bi] && doorOf(S.b[bi]) === i) link = true; }
+      if(link) nb.push([dx,dy]);
+    }
+    disc(cx, cz, RW, 0.045, rim);
+    for(const [dx,dy] of nb) arm(cx, cz, cx+dx*0.5, cz+dy*0.5, RW, 0.045, rim);
+    disc(cx, cz, HW, 0.065, sur);
+    for(const [dx,dy] of nb){
+      arm(cx, cz, cx+dx*0.5, cz+dy*0.5, HW, 0.065, sur);
+      if(dx) for(const o of [-0.1, 0.1]) arm(cx+dx*0.2, cz+o, cx+dx*0.5, cz+o, 0.03, 0.075, rut);
+      else for(const o of [-0.1, 0.1]) arm(cx+o, cz+dy*0.2, cx+o, cz+dy*0.5, 0.03, 0.075, rut);
+    }
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ind); g.computeVertexNormals();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  /* alle Dreiecke so wickeln, dass sie nach oben zeigen */
+  for(let k=0; k<ind.length; k+=3){
+    const a = ind[k]*3, b = ind[k+1]*3, c = ind[k+2]*3;
+    const uz = pos[b+2]-pos[a+2], ux = pos[b]-pos[a], vz = pos[c+2]-pos[a+2], vx = pos[c]-pos[a];
+    if(uz*vx - ux*vz < 0){ const t = ind[k+1]; ind[k+1] = ind[k+2]; ind[k+2] = t; }
+  }
+  g.setIndex(ind); g.computeVertexNormals();
   roadMesh.geometry.dispose(); roadMesh.geometry = g;
 }
 
@@ -298,6 +409,7 @@ function refreshTrees(){
   let k = 0;
   for(const t of S.trees){
     if(!t) continue;
+    if(k >= 4200) break;
     const sc = t.s*(0.25+0.75*t.g), px = t.x+0.5+t.jx, pz = t.y+0.5+t.jz;
     _p.set(px, groundH(px, pz), pz); _q.setFromEuler(_e.set(0, t.yaw, 0)); _s.set(sc, sc, sc);
     _m.compose(_p, _q, _s);
@@ -314,13 +426,15 @@ function refreshRocks(){
   let k = 0;
   for(const r of S.rocks){
     if(!r || r.amt <= 0) continue;
-    const sc = r.s*(0.55+0.45*r.amt/6), px = r.x+0.5, pz = r.y+0.5;
+    const sc = r.s*(0.55+0.45*r.amt/(r.m || 6)), px = r.x+0.5, pz = r.y+0.5;
     _p.set(px, groundH(px, pz), pz); _q.setFromEuler(_e.set(0, r.yaw, 0)); _s.set(sc*1.1, sc, sc*1.1);
-    _m.compose(_p, _q, _s); rockMesh.setMatrixAt(k++, _m);
+    _m.compose(_p, _q, _s); rockMesh.setMatrixAt(k, _m);
+    const sh = 0.9+((r.yaw*7)%1)*0.2;
+    if(r.k === "erz") _c.setRGB(0.55*sh, 0.27*sh, 0.2*sh); else _c.setRGB(0.6*sh, 0.6*sh, 0.57*sh);
+    rockMesh.setColorAt(k, _c); k++;
   }
-  rockMesh.count = k; rockMesh.instanceMatrix.needsUpdate = true;
+  rockMesh.count = k; rockMesh.instanceMatrix.needsUpdate = true; if(rockMesh.instanceColor) rockMesh.instanceColor.needsUpdate = true;
 }
-
 /* ---------- Gebäudemodelle ---------- */
 function bx(g, w,h,d, col, x,y,z){ const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat(col)); m.position.set(x, y+h/2, z); g.add(m); return m; }
 function cyl(g, r1,r2,h, col, x,y,z, rotZ){ const m = new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,8), mat(col)); m.position.set(x, y+h/2, z); if(rotZ) m.rotation.z = rotZ; g.add(m); return m; }
@@ -361,7 +475,81 @@ function makeModel(type){
   } else if(type === "hut"){
     bx(g, 1.2,0.6,1.0, C.plank, 1,0,1); gable(g, 1.2,1.0,0.6, C.thatch, 1,0.6,1);
     bx(g, 0.2,0.4,0.2, C.stone, 1.5,0.9,0.8); bx(g, 0.28,0.46,0.05, C.dark, 1,0,1.52);
+  } else if(type === "farm"){
+    bx(g, 1.0,0.5,0.8, C.plank, 0.65,0,0.7); gable(g, 1.0,0.8,0.45, C.thatch, 0.65,0.5,0.7);
+    for(let i=0;i<5;i++) bx(g, 0.14,0.14,0.95, i%2 ? 0xc8b04a : 0x9fbf4a, 1.45+i*0.3,0,0.55);
+    const hay = new THREE.Mesh(new THREE.SphereGeometry(0.3,8,6), mat(0xd8be5a)); hay.scale.y = 0.8; hay.position.set(0.5,0.22,1.65); g.add(hay);
+    bx(g, 0.04,0.5,0.04, C.dark, 2.4,0,1.55);
+  } else if(type === "mill"){
+    cyl(g, 0.5,0.38,1.15, C.stoneL, 1,0,0.95);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(0.52,0.5,8), mat(C.roof)); roof.position.set(1,1.4,0.95); g.add(roof);
+    const sails = new THREE.Group(); sails.position.set(1,0.95,1.38); g.add(sails);
+    bx(sails, 1.5,0.08,0.04, C.wood, 0,-0.04,0); bx(sails, 0.08,1.5,0.04, C.wood, 0,-0.75,0);
+    for(const [x,y] of [[0.55,0.04],[-0.55,-0.12],[0.04,0.5],[-0.12,-0.55]]) bx(sails, 0.45,0.3,0.02, C.cloth, x-0.22,y-0.15,0.03);
+    bx(g, 0.3,0.5,0.06, C.dark, 1,0,1.42);
+    for(const x of [1.7,1.95]) bx(g, 0.2,0.25,0.2, 0xd8d2bd, x,0,1.55);
+  } else if(type === "bakery"){
+    bx(g, 1.3,0.6,1.1, 0xb99668, 1,0,0.95); gable(g, 1.3,1.1,0.55, C.roof, 1,0.6,0.95);
+    bx(g, 0.22,0.55,0.22, C.stone, 1.55,0.85,0.7);
+    const oven = new THREE.Mesh(new THREE.SphereGeometry(0.3,8,6,0,Math.PI*2,0,Math.PI/2), mat(C.stone)); oven.position.set(0.3,0,1.6); g.add(oven);
+    bx(g, 0.55,0.22,0.3, C.wood, 1.5,0,1.65);
+    for(const x of [1.3,1.5,1.7]) bx(g, 0.14,0.1,0.1, 0xd9a85a, x,0.22,1.65);
+  } else if(type === "brewery"){
+    bx(g, 1.2,0.62,1.0, 0x8a6a42, 0.75,0,0.7); gable(g, 1.2,1.0,0.55, C.roof, 0.75,0.62,0.7);
+    for(const [x,z] of [[1.55,0.4],[1.8,0.7],[1.55,1.0],[0.4,1.6],[0.8,1.6]]){ cyl(g, 0.17,0.17,0.34, 0x7d5a35, x,0,z); cyl(g, 0.175,0.175,0.04, C.iron, x,0.1,z); }
+    cyl(g, 0.26,0.2,0.4, 0xb87333, 1.6,0,1.55); bx(g, 0.05,0.35,0.05, 0xb87333, 1.6,0.4,1.55);
+  } else if(type === "hall"){
+    bx(g, 2.5,0.9,1.4, C.wood, 1.5,0,0.95); gable(g, 2.5,1.4,0.95, C.thatch, 1.5,0.9,0.95);
+    bx(g, 0.5,0.65,0.06, C.dark, 1.5,0,1.67);
+    for(let i=0;i<5;i++){ const s = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.04,10), mat(i%2 ? C.red : 0xd8b878)); s.rotation.x = Math.PI/2; s.position.set(0.6+i*0.45,0.5,1.68); g.add(s); }
+    for(const x of [0.2,2.8]){ const k = bx(g, 0.08,0.55,0.08, C.dark, x,1.65,0.95); k.rotation.z = x < 1 ? 0.5 : -0.5; }
+    bx(g, 0.08,1.6,0.08, C.dark, 3.25,0,1.6); bx(g, 0.5,0.35,0.04, C.red, 3.5,1.2,1.6);
+  } else if(type === "mine"){
+    const mound = new THREE.Mesh(new THREE.SphereGeometry(0.95,10,6,0,Math.PI*2,0,Math.PI/2), mat(0x6b5a45)); mound.scale.y = 0.65; mound.position.set(1,0,0.85); g.add(mound);
+    bx(g, 0.5,0.46,0.14, 0x15110d, 1,0,1.55);
+    bx(g, 0.08,0.58,0.08, C.dark, 0.7,0,1.58); bx(g, 0.08,0.58,0.08, C.dark, 1.3,0,1.58); bx(g, 0.7,0.08,0.1, C.dark, 1,0.58,1.58);
+    bx(g, 0.4,0.2,0.3, C.iron, 1.7,0.06,1.65); for(const x of [1.6,1.75]) bx(g, 0.14,0.1,0.14, 0x8c3d2b, x,0.26,1.65);
+  } else if(type === "charcoal"){
+    const mound = new THREE.Mesh(new THREE.SphereGeometry(0.72,10,6,0,Math.PI*2,0,Math.PI/2), mat(0x2b2a28)); mound.scale.y = 0.85; mound.position.set(0.85,0,0.85); g.add(mound);
+    const smoke = new THREE.Mesh(new THREE.SphereGeometry(0.16,6,5), mat(0x8e8e8e)); smoke.position.set(0.85,0.95,0.85); g.add(smoke);
+    bx(g, 0.6,0.4,0.55, C.plank, 1.6,0,1.45); gable(g, 0.6,0.55,0.3, C.roof, 1.6,0.4,1.45); logs(g, 0.3,0,1.55, 4);
+  } else if(type === "smithy"){
+    bx(g, 1.7,0.62,1.2, C.stone, 0.95,0,0.85); gable(g, 1.7,1.2,0.55, C.roof, 0.95,0.62,0.85);
+    bx(g, 0.32,1.3,0.32, C.stoneL, 0.45,0,0.5);
+    bx(g, 0.34,0.26,0.05, 0xff7733, 0.95,0.18,1.47);
+    bx(g, 0.34,0.18,0.24, C.iron, 2.0,0.2,1.5); bx(g, 0.2,0.2,0.2, C.dark, 2.0,0,1.5);
+    for(const x of [2.3,2.45]) bx(g, 0.08,0.08,0.4, C.iron, x,0.05,1.1);
+  } else if(type === "shipyard"){
+    bx(g, 1.2,0.7,1.0, C.plank, 0.7,0,0.8); gable(g, 1.2,1.0,0.5, C.roof, 0.7,0.7,0.8);
+    bx(g, 1.3,0.08,1.0, C.dark, 2.2,0,1.0);
+    bx(g, 1.5,0.07,0.1, C.dark, 2.2,0.1,1.0);
+    for(let i=0;i<5;i++){ const rib = bx(g, 0.06,0.4,0.55, C.plank, 1.6+i*0.28,0.1,1.0); rib.rotation.x = 0; }
+    bx(g, 0.1,1.3,0.1, C.dark, 1.2,0,1.75); bx(g, 0.9,0.08,0.08, C.dark, 1.6,1.25,1.75);
+    logs(g, 0.5,0,1.7, 3);
+  } else if(type === "harbor"){
+    bx(g, 1.7,0.6,1.0, C.plank, 0.95,0,0.75); gable(g, 1.7,1.0,0.5, C.roof, 0.95,0.6,0.75);
+    bx(g, 0.35,0.3,0.35, 0xb08850, 2.2,0,0.55); bx(g, 0.3,0.25,0.3, 0xc09a60, 2.25,0.3,0.6); bx(g, 0.3,0.3,0.3, 0xa07c48, 2.15,0,1.05);
+    cyl(g, 0.17,0.17,0.34, 0x7d5a35, 0.4,0,1.6); cyl(g, 0.17,0.17,0.34, 0x7d5a35, 0.75,0,1.7);
+    bx(g, 0.07,1.5,0.07, C.dark, 2.75,0,1.55); bx(g, 0.5,0.3,0.04, 0xe8e0c8, 3.0,1.15,1.55);
   }
+  return g;
+}
+
+
+/* ---------- Langschiff ---------- */
+function makeShip(){
+  const g = new THREE.Group();
+  const sh = new THREE.Shape(); sh.moveTo(-1.15,0); sh.lineTo(-0.8,0.3); sh.lineTo(0.8,0.3); sh.lineTo(1.15,0); sh.lineTo(0.8,-0.3); sh.lineTo(-0.8,-0.3); sh.closePath();
+  const geo = new THREE.ExtrudeGeometry(sh, {depth:0.28, bevelEnabled:false}); geo.rotateX(-Math.PI/2);
+  const hull = new THREE.Mesh(geo, mat(0x8a5e34)); hull.position.y = -0.04; g.add(hull);
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(2.0,0.05,0.62), mat(C.dark)); trim.position.y = 0.25; g.add(trim);
+  for(const s of [-1,1]){ const p = bx(g, 0.1,0.55,0.1, C.dark, s*1.12,0.1,0); p.rotation.z = -s*0.45; }
+  cyl(g, 0.035,0.045,1.5, C.dark, 0,0.2,0);
+  const yard = bx(g, 0.05,0.06,1.0, C.dark, 0,1.45,0);
+  bx(g, 0.03,0.8,0.95, 0xd8cfb4, 0.02,0.65,0);
+  for(const z of [-0.3,0,0.3]) bx(g, 0.035,0.8,0.12, C.red, 0.035,0.65,z);
+  for(let i=0;i<5;i++) for(const s of [-1,1]){ const d = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.03,8), mat(i%2 ? C.red : 0xd8b878)); d.rotation.x = Math.PI/2; d.position.set(-0.6+i*0.3, 0.32, s*0.31); g.add(d); }
+  g.scale.setScalar(0.95);
   return g;
 }
 
@@ -372,6 +560,36 @@ function flatten(x, y, w, h){
   const a = sum/n;
   for(let vy=y; vy<=y+h; vy++) for(let vx=x; vx<=x+w; vx++){ S.hv[vy*(N+1)+vx] = a; S.dirt[vy*(N+1)+vx] = 1; }
   return a;
+}
+function findSea(x, y, w, h){
+  let best = -1, bd = 1e9; const cx = x+w/2, cy = y+h/2;
+  for(let sy=y-2; sy<y+h+2; sy++) for(let sx=x-2; sx<x+w+2; sx++){
+    if(!inb(sx,sy)) continue; const i = idx(sx,sy); if(!S.ocean[i]) continue;
+    const d = Math.hypot(sx+0.5-cx, sy+0.5-cy); if(d < bd){ bd = d; best = i; }
+  }
+  return best;
+}
+const islandAt = (x,y) => S.isl[idx(x,y)];
+const homeDock = () => S.b.find(b => b && b.type === "harbor" && b.status === "done" && b.dep === 0 && b.sea >= 0) || null;
+const idleShip = () => S.ships.find(s => !s.q.length && !s.path.length) || null;
+const colonyDepotOn = (L) => S.b.find(b => b && b.type === "harbor" && b.isDepot && b !== S.b[0] && islandAt(b.x,b.y) === L) || null;
+const colonyPendingOn = (L) => S.b.find(b => b && b.type === "harbor" && b.status === "site" && b.colony && islandAt(b.x,b.y) === L) || null;
+function waterPath(a, b){
+  if(a === b) return [];
+  if(a < 0 || b < 0 || !S.ocean[a] || !S.ocean[b]) return null;
+  const prev = new Int32Array(N*N).fill(-2); prev[a] = -1; const q = [a];
+  for(let h=0; h<q.length; h++){
+    const c = q[h]; if(c === b) break; const x = c%N, y = (c/N)|0;
+    for(const [dx,dy] of D8){
+      const nx = x+dx, ny = y+dy; if(!inb(nx,ny)) continue; const n = ny*N+nx;
+      if(prev[n] !== -2 || !S.ocean[n]) continue;
+      if(dx && dy && !(S.ocean[y*N+nx] && S.ocean[ny*N+x])) continue;
+      prev[n] = c; q.push(n);
+    }
+  }
+  if(prev[b] === -2) return null;
+  const out = []; for(let c=b; c!==a; c=prev[c]) out.push(c);
+  return out.reverse();
 }
 function checkPlace(type, x, y){
   const T = TYPES[type];
@@ -387,30 +605,67 @@ function checkPlace(type, x, y){
   const dx = x+Math.floor(T.w/2), dy = y+T.h, di = idx(dx,dy);
   if(S.water[di] || S.treeAt[di]>=0 || S.rockAt[di]>=0 || S.bAt[di]>=0) return {ok:false, why:"Vor dem Eingang ist kein Platz für eine Strasse."};
   if(type === "fisher" && !nearWater(x, y, T.w, T.h, T.r)) return {ok:false, why:"Die Fischerhütte braucht Wasser in der Nähe."};
+  const L = islandAt(x,y);
+  let sea = -1;
+  if(T.coast){ sea = findSea(x, y, T.w, T.h); if(sea < 0) return {ok:false, why:"Hier gibt es keinen Zugang zum offenen Meer."}; }
+  if(L !== S.homeIsl){
+    if(type === "harbor"){
+      if(S.islSize[L] < 25) return {ok:false, why:"Diese Insel ist zu klein."};
+      if(colonyDepotOn(L) || colonyPendingOn(L)) return {ok:false, why:"Auf dieser Insel gibt es schon einen Hafen."};
+      const dock = homeDock();
+      if(!dock) return {ok:false, why:"Zuerst braucht die Heimatinsel einen fertigen Hafen, der per Strasse ans Langhaus angeschlossen ist."};
+      if(!S.ships.length) return {ok:false, why:"Für die Gründung brauchst du ein Schiff (Werft)."};
+      if(!idleShip()) return {ok:false, why:"Alle Schiffe sind unterwegs."};
+      for(const g in T.cost) if(S.stock[g]-S.hqRes[g] < T.cost[g]) return {ok:false, why:"Im Langhaus fehlt Material für die Gründung: " + GI[g] + " " + T.cost[g] + "."};
+      if(!waterPath(dock.sea, sea)) return {ok:false, why:"Dorthin führt kein Seeweg."};
+      return {ok:true, why:"Ein Schiff bringt Siedler und Material und gründet hier die Kolonie."};
+    }
+    if(!colonyDepotOn(L)) return {ok:false, why:"Gründe zuerst einen Hafen auf dieser Insel (Werft und Schiff nötig)."};
+  }
   let hint = "";
-  if(type === "quarry" && !nearRock(x+T.w/2, y+T.h/2, T.r)) hint = "Achtung: Kein Fels in der Nähe.";
+  if(type === "quarry" && !nearRock(x+T.w/2, y+T.h/2, T.r, "stein")) hint = "Achtung: Kein Fels in der Nähe.";
+  if(type === "mine" && !nearRock(x+T.w/2, y+T.h/2, T.r, "erz")) hint = "Achtung: Kein Erzvorkommen in der Nähe.";
   if(type === "woodcutter" && !nearTree(x+T.w/2, y+T.h/2, T.r, false)) hint = "Achtung: Kein Baum in der Nähe.";
+  if(type === "farm" && freeLand(x+T.w/2, y+T.h/2, T.r) < 6) hint = "Achtung: Zu wenig freies Land für Felder.";
   return {ok:true, why:hint};
 }
 function nearWater(x,y,w,h,r){
   for(let cy=y-r; cy<y+h+r; cy++) for(let cx=x-r; cx<x+w+r; cx++){ if(inb(cx,cy) && S.water[idx(cx,cy)]) return true; }
   return false;
 }
-function nearRock(px,py,r){ for(const k of S.rocks) if(k && k.amt>0 && Math.hypot(k.x+0.5-px, k.y+0.5-py) <= r) return true; return false; }
+function nearRock(px,py,r,kind){ for(const k of S.rocks) if(k && k.amt>0 && (!kind || k.k === kind) && Math.hypot(k.x+0.5-px, k.y+0.5-py) <= r) return true; return false; }
 function nearTree(px,py,r,grownOnly){ for(const t of S.trees) if(t && (!grownOnly || t.g>=1) && Math.hypot(t.x+0.5-px, t.y+0.5-py) <= r) return true; return false; }
+function freeLand(px,py,r){
+  let n = 0;
+  for(let y=Math.floor(py-r); y<=py+r; y++) for(let x=Math.floor(px-r); x<=px+r; x++){
+    if(!inb(x,y) || Math.hypot(x+0.5-px, y+0.5-py) > r) continue; const i = idx(x,y);
+    if(!S.water[i] && S.treeAt[i]<0 && S.rockAt[i]<0 && S.bAt[i]<0 && !S.road[i] && cellH(x,y) > 0.4) n++;
+  }
+  return n;
+}
 
 function placeBuilding(type, x, y, opt){
   opt = opt || {};
   const T = TYPES[type], id = S.b.length;
   const b = {id, type, def:T, x, y, w:T.w, h:T.h, status: opt.free ? "done" : "site", need:Object.assign(emptyG(), T.cost), got:emptyG(), transit:emptyG(),
-    prog:0, inb:emptyG(), outb:emptyG(), resOut:emptyG(), timer:0, fed:true, eat:0, y0:0, vis:null, warn:null};
+    prog:0, inb:emptyG(), outb:emptyG(), resOut:emptyG(), timer:0, fed:true, eat:0, meals:0, build:0, y0:0, vis:null, warn:null, dep:-1, isDepot:false, expedition:false, colony:false, sea:-1, name:""};
+  if(T.coast) b.sea = findSea(x, y, T.w, T.h);
   b.y0 = flatten(x, y, T.w, T.h);
   S.b.push(b);
   for(let cy=y; cy<y+T.h; cy++) for(let cx=x; cx<x+T.w; cx++) S.bAt[idx(cx,cy)] = id;
   const di = doorOf(b); if(!S.road[di]) S.road[di] = 1;
+  if(!opt.free && type === "harbor" && islandAt(x,y) !== S.homeIsl) startExpedition(b);
   S.dirty = true;
   if(S.terrainReady !== false && terrainMesh){ refreshTerrain(); refreshRoads(); refreshTrees(); refreshRocks(); addBuildingVisual(b); }
   return b;
+}
+function startExpedition(b){
+  const T = b.def, ship = idleShip(), dock = homeDock();
+  for(const g in T.cost) S.stock[g] -= T.cost[g];
+  b.got = Object.assign(emptyG(), T.cost); b.expedition = true; b.colony = true;
+  const q = []; if(ship.cur !== dock.sea) q.push({t:"go", to:dock.sea});
+  q.push({t:"go", to:b.sea}, {t:"found", b:b.id}, {t:"go", to:dock.sea});
+  ship.q = q;
 }
 function addBuildingVisual(b){
   const g = new THREE.Group(); g.position.set(b.x, b.y0, b.y);
@@ -419,22 +674,44 @@ function addBuildingVisual(b){
   warn.position.set(b.w/2, 2.1, b.h/2); warn.visible = false; g.add(warn); b.warn = warn;
   setBuildingLook(b);
 }
+function addJetty(b){
+  if(b.sea < 0) return;
+  const sx = (b.sea%N)+0.5, sz = ((b.sea/N)|0)+0.5, lx = sx-b.x, lz = sz-b.y, cx = b.w/2, cz = b.h/2;
+  const dx = lx-cx, dz = lz-cz, len = Math.hypot(dx, dz); if(len < 0.01) return;
+  const g = new THREE.Group(), ang = Math.atan2(-dz, dx), yy = 0.12-b.y0;
+  const plank = new THREE.Mesh(new THREE.BoxGeometry(len, 0.07, 0.55), mat(C.plank)); plank.position.set((cx+lx)/2, yy, (cz+lz)/2); plank.rotation.y = ang; g.add(plank);
+  for(const t of [0.35,0.65,0.95]) for(const s of [-1,1]){
+    const px = cx+dx*t, pz = cz+dz*t, ox = -Math.sin(ang)*0.0, oz = 0;
+    const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.06,0.5,6), mat(C.dark));
+    pile.position.set(px + Math.sin(ang)*0.26*s, yy-0.1, pz + Math.cos(ang)*0.26*s); g.add(pile);
+  }
+  b.jetty = g; b.vis.add(g);
+}
 function setBuildingLook(b){
   if(b.model){ b.vis.remove(b.model); b.model = null; }
   if(b.posts){ b.vis.remove(b.posts); b.posts = null; }
+  if(b.jetty){ b.vis.remove(b.jetty); b.jetty = null; }
   if(b.status === "site"){
     const p = new THREE.Group();
     for(const [x,z] of [[0.15,0.15],[b.w-0.15,0.15],[0.15,b.h-0.15],[b.w-0.15,b.h-0.15]]) bx(p, 0.08,0.7,0.08, C.dark, x,0,z);
     b.posts = p; b.vis.add(p);
     if(b.prog > 0){ b.model = makeModel(b.type); b.model.scale.y = 0.15+0.85*b.prog; b.vis.add(b.model); }
-  } else { b.model = makeModel(b.type); b.vis.add(b.model); }
+  } else { b.model = makeModel(b.type); b.vis.add(b.model); if(TYPES[b.type].coast) addJetty(b); }
 }
 function removeBuilding(b, refund){
   cancelJobsFor(b);
   for(let cy=b.y; cy<b.y+b.h; cy++) for(let cx=b.x; cx<b.x+b.w; cx++) S.bAt[idx(cx,cy)] = -1;
   buildingsGroup.remove(b.vis);
   S.b[b.id] = null;
-  if(refund){ for(const g of GOODS) S.stock[g] += Math.floor((b.need[g]||0)*0.5); }
+  if(b.isDepot && b !== S.b[0]){
+    S.carriers = S.carriers.filter(c => { if(c.home === b.id){ carriersGroup.remove(c.g); return false; } return true; });
+    for(const g of GOODS) S.stock[g] += b.stock[g];       /* Lager wandert zurück ins Langhaus */
+  }
+  if(refund){
+    const home = S.b[b.dep] && S.b[b.dep].isDepot ? S.b[b.dep] : S.b[0];
+    const k = b.expedition ? 1 : 0.5;
+    for(const g of GOODS) home.stock[g] += Math.floor((b.need[g]||0)*k);
+  }
   S.dirty = true; validateCarriers();
 }
 
@@ -470,27 +747,45 @@ function bfs(root){
   return {dist, par};
 }
 function routeFrom(a, r){ const out = []; let c = a; while(r.par[c] >= 0){ c = r.par[c]; out.push(c); } return out; }
+const depots = () => S.b.filter(b => b && b.isDepot && b.status === "done");
+function recalcNets(){
+  S.nets = {}; const deps = depots();
+  for(const d of deps) S.nets[d.id] = bfs(doorOf(d));
+  for(const b of S.b){
+    if(!b) continue; b.dep = -1; const di = doorOf(b);
+    for(const d of deps){ if(S.nets[d.id].dist[di] >= 0){ b.dep = d.id; break; } }
+  }
+  S.hq = S.nets[0];
+}
 
 /* ---------- Träger ---------- */
-const LOADCOL = {holz:0x8a5e34, brett:0xd8b878, stein:0x9a9a92, fisch:0x6fa7c4};
-function addCarrier(){
-  const hq = S.b[0], d = doorOf(hq), g = new THREE.Group();
+const LOADCOL = {holz:0x8a5e34, brett:0xd8b878, stein:0x9a9a92, fisch:0x6fa7c4, korn:0xd9b84a, mehl:0xf0ead8, brot:0xc98a3c, bier:0xb87333, erz:0x8c3d2b, kohle:0x2a2a2a, eisen:0x7b8a96};
+function addCarrier(dp){
+  const d = doorOf(dp), g = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.13,0.34,6), mat(0x3b5d8c)); body.position.y = 0.2; g.add(body);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.09,8,6), mat(0xe2b98f)); head.position.y = 0.46; g.add(head);
   const load = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.18,0.22), mat(0x8a5e34)); load.position.set(0,0.62,0); load.visible = false; g.add(load);
-  const c = {g, load, cur:d, path:[], pos:new THREE.Vector3((d%N)+0.5+(Math.random()-0.5)*0.3, 0, ((d/N)|0)+0.5+(Math.random()-0.5)*0.3), job:null, carry:null, idleT:0};
+  const c = {g, load, home:dp.id, cur:d, path:[], pos:new THREE.Vector3((d%N)+0.5+(Math.random()-0.5)*0.3, 0, ((d/N)|0)+0.5+(Math.random()-0.5)*0.3), job:null, carry:null, idleT:0};
   c.pos.y = groundH(c.pos.x, c.pos.z)+0.04; g.position.copy(c.pos);
   carriersGroup.add(g); S.carriers.push(c); return c;
 }
-function carrierTarget(){ let huts = 0; for(const b of S.b) if(b && b.type === "hut" && b.status === "done") huts++; return Math.min(18, 3 + 2*huts); }
+function carrierTarget(dp){
+  dp = dp || S.b[0]; let huts = 0, halls = 0;
+  for(const b of S.b) if(b && b.dep === dp.id && b.status === "done"){ if(b.type === "hut") huts++; else if(b.type === "hall") halls++; }
+  return dp === S.b[0] ? Math.min(18, 3 + 2*huts + 3*halls) : Math.min(10, 2 + 2*huts + 3*halls);
+}
+function ensureCarriers(){
+  for(const dp of depots()){
+    let n = 0; for(const c of S.carriers) if(c.home === dp.id) n++;
+    const want = carrierTarget(dp); while(n < want){ addCarrier(dp); n++; }
+  }
+}
 
 function releaseJob(job, picked){
   if(!job) return;
   const g = job.g;
-  if(!picked){
-    if(job.src){ if(job.src === S.b[0]) S.hqRes[g]--; else if(S.b[job.src.id] === job.src) job.src.resOut[g]--; }
-  }
-  if(job.dst && job.dst !== S.b[0] && S.b[job.dst.id] === job.dst) job.dst.transit[g]--;
+  if(!picked && job.src && S.b[job.src.id] === job.src){ if(job.src.isDepot) job.src.res[g]--; else job.src.resOut[g]--; }
+  if(job.dst && !job.dst.isDepot && S.b[job.dst.id] === job.dst) job.dst.transit[g]--;
 }
 function cancelJobsFor(b){
   for(const c of S.carriers){
@@ -505,10 +800,12 @@ function cancelJobsFor(b){
 }
 function validateCarriers(){
   for(const c of S.carriers){
+    const H = S.b[c.home];
     if(!S.road[c.cur]){
       if(c.job){ releaseJob(c.job, c.job.stage === "toDst"); c.job = null; }
       c.carry = null; c.load.visible = false; c.path = [];
-      c.cur = doorOf(S.b[0]); c.pos.set((c.cur%N)+0.5, 0, ((c.cur/N)|0)+0.5); continue;
+      if(H){ c.cur = doorOf(H); c.pos.set((c.cur%N)+0.5, 0, ((c.cur/N)|0)+0.5); }
+      continue;
     }
     if(c.path.some(p => !S.road[p])){
       if(c.job){ releaseJob(c.job, c.job.stage === "toDst"); c.job = null; }
@@ -517,11 +814,11 @@ function validateCarriers(){
   }
 }
 
-const sup = (b,g) => b === S.b[0] ? S.stock[g]-S.hqRes[g] : (b.status === "done" && b.def.out === g ? b.outb[g]-b.resOut[g] : 0);
-function createJob(src, dst, g){
+const sup = (b,g) => b.isDepot ? b.stock[g]-b.res[g] : (b.status === "done" && b.def.out === g ? b.outb[g]-b.resOut[g] : 0);
+function createJob(src, dst, g, dp){
   const r = bfs(doorOf(src)); let best = null, bd = 1e9;
   for(const c of S.carriers){
-    if(c.job) continue;
+    if(c.job || c.home !== dp.id) continue;
     const a = c.path.length ? c.path[0] : c.cur, d = r.dist[a];
     if(d >= 0 && d < bd){ bd = d; best = c; }
   }
@@ -529,20 +826,25 @@ function createJob(src, dst, g){
   const a = best.path.length ? best.path[0] : best.cur;
   best.path = (best.path.length ? [a] : []).concat(routeFrom(a, r));
   best.job = {src, dst, g, stage:"toSrc"}; best.idleT = 0;
-  if(src === S.b[0]) S.hqRes[g]++; else src.resOut[g]++;
-  if(dst !== S.b[0]) dst.transit[g]++;
+  if(src.isDepot) src.res[g]++; else src.resOut[g]++;
+  if(!dst.isDepot) dst.transit[g]++;
   return true;
 }
 function dispatch(){
-  if(S.dirty){ S.hq = bfs(doorOf(S.b[0])); S.dirty = false; updateWarn(); }
-  if(!S.carriers.some(c => !c.job)) return;
-  const hq = S.b[0], conn = (b) => S.hq.dist[doorOf(b)] >= 0;
-  const prods = [hq], dem = [];
+  if(S.dirty){ recalcNets(); S.dirty = false; updateWarn(); }
+  for(const dp of depots()) dispatchDepot(dp);
+}
+function dispatchDepot(dp){
+  if(!S.carriers.some(c => c.home === dp.id && !c.job)) return;
+  const prods = [dp], dem = [];
   for(const b of S.b){
-    if(!b || b === hq || !conn(b)) continue;
+    if(!b || b === dp || b.dep !== dp.id || b.isDepot) continue;
     if(b.status === "done" && b.def.out) prods.push(b);
-    if(b.status === "site"){ for(const g of GOODS){ const n = (b.need[g]||0)-b.got[g]-b.transit[g]; for(let k=0; k<n; k++) dem.push({b, g}); } }
-    else if(b.def.inn){ for(const g in b.def.inn){ const n = b.def.inn[g]-b.inb[g]-b.transit[g]; for(let k=0; k<n; k++) dem.push({b, g}); } }
+    if(b.status === "site"){ if(b.expedition) continue; for(const g of GOODS){ const n = (b.need[g]||0)-b.got[g]-b.transit[g]; for(let k=0; k<n; k++) dem.push({b, g}); } }
+    else if(b.def.inn){
+      if(b.type === "shipyard" && S.ships.length >= MAXSHIPS && !b.build) continue;
+      for(const g in b.def.inn){ const n = b.def.inn[g]-b.inb[g]-b.transit[g]; for(let k=0; k<n; k++) dem.push({b, g}); }
+    }
   }
   let made = 0;
   for(const d of dem){
@@ -551,26 +853,27 @@ function dispatch(){
     const dd = doorOf(d.b), dx = dd%N, dy = (dd/N)|0;
     for(const p of prods){
       if(p === d.b || sup(p, d.g) <= 0) continue;
-      if(p === hq && d.b.status === "done" && d.g === "holz" && sup(hq, "holz") <= 10) continue;   /* Reserve fürs Bauen */
-      const pd = doorOf(p), cost = Math.abs((pd%N)-dx) + Math.abs(((pd/N)|0)-dy) + (p === hq ? 5 : 0);
+      if(p.isDepot && d.b.status === "done" && d.g === "holz" && sup(p, "holz") <= 10) continue;   /* Reserve fürs Bauen */
+      const pd = doorOf(p), cost = Math.abs((pd%N)-dx) + Math.abs(((pd/N)|0)-dy) + (p.isDepot ? 5 : 0);
       if(cost < bc){ bc = cost; best = p; }
     }
-    if(best && createJob(best, d.b, d.g)) made++;
-    else if(!S.carriers.some(c => !c.job)) return;
+    if(best && createJob(best, d.b, d.g, dp)) made++;
+    else if(!S.carriers.some(c => c.home === dp.id && !c.job)) return;
   }
   for(const p of prods){
-    if(p === hq || made >= 6) continue;
+    if(p === dp || made >= 6) continue;
     const g = p.def.out;
-    while(sup(p, g) > 0 && made < 6){ if(!createJob(p, hq, g)) return; made++; }
+    while(sup(p, g) > 0 && made < 6){ if(!createJob(p, dp, g, dp)) return; made++; }
   }
 }
 function updateWarn(){
-  for(const b of S.b){ if(!b || !b.warn) continue; b.warn.visible = b !== S.b[0] && S.hq.dist[doorOf(b)] < 0; }
+  for(const b of S.b){ if(!b || !b.warn) continue; b.warn.visible = b !== S.b[0] && b.dep < 0 && !b.expedition && !(b.colony && b.status === "site"); }
 }
 
 function moveCarriers(dt){
-  const hq = S.b[0], hqDoor = doorOf(hq);
   for(const c of S.carriers){
+    const H = S.b[c.home]; if(!H) continue;
+    const hDoor = doorOf(H);
     let rem = CARRIER_SPEED*dt;
     while(rem > 0 && c.path.length){
       const t = c.path[0], tx = (t%N)+0.5, tz = ((t/N)|0)+0.5, dx = tx-c.pos.x, dz = tz-c.pos.z, d = Math.hypot(dx, dz);
@@ -584,33 +887,142 @@ function moveCarriers(dt){
     if(j){
       if(j.stage === "toSrc"){
         const src = j.src;
-        if(!src || (src !== hq && S.b[src.id] !== src)){ releaseJob(j, false); c.job = null; continue; }
-        if(src === hq){ S.stock[j.g]--; S.hqRes[j.g]--; } else { src.outb[j.g]--; src.resOut[j.g]--; }
+        if(!src || S.b[src.id] !== src){ releaseJob(j, false); c.job = null; continue; }
+        if(src.isDepot){ src.stock[j.g]--; src.res[j.g]--; } else { src.outb[j.g]--; src.resOut[j.g]--; }
         c.carry = j.g; c.load.material = mat(LOADCOL[j.g]); c.load.visible = true; j.stage = "toDst";
         const r = bfs(doorOf(j.dst));
         if(r.dist[c.cur] < 0){ releaseJob(j, true); c.job = null; c.carry = null; c.load.visible = false; continue; }
         c.path = routeFrom(c.cur, r);
       } else {
         const dst = j.dst;
-        if(dst === hq) S.stock[j.g]++; else if(S.b[dst.id] === dst){ dst.transit[j.g]--; if(dst.status === "site") dst.got[j.g]++; else dst.inb[j.g]++; }
+        if(S.b[dst.id] === dst){
+          if(dst.isDepot) dst.stock[j.g]++;
+          else { dst.transit[j.g]--; if(dst.status === "site") dst.got[j.g]++; else dst.inb[j.g]++; }
+        }
         c.job = null; c.carry = null; c.load.visible = false; c.idleT = 0;
       }
     } else {
       c.idleT += dt;
-      if(c.idleT > 2.5 && c.cur !== hqDoor && S.hq && S.hq.dist[c.cur] >= 0) c.path = routeFrom(c.cur, S.hq);
+      const net = S.nets[c.home];
+      if(c.idleT > 2.5 && c.cur !== hDoor && net && net.dist[c.cur] >= 0) c.path = routeFrom(c.cur, net);
     }
   }
 }
-function ensureCarriers(){ const want = carrierTarget(); while(S.carriers.length < want) addCarrier(); }
+
+/* ---------- Schiffe ---------- */
+function addShipVisual(s){ s.vis = makeShip(); s.vis.position.set(s.x, 0.06, s.z); s.ang = s.tang || 0; s.vis.rotation.y = s.ang; shipsGroup.add(s.vis); }
+function spawnShip(cell){
+  const s = {id:S.shipId++, cur:cell, x:(cell%N)+0.5, z:((cell/N)|0)+0.5, q:[], path:[], wait:0, think:1, cargo:{}, tang:0, ang:0, vis:null};
+  S.ships.push(s); addShipVisual(s); return s;
+}
+const cargoCount = (c) => { let n = 0; for(const g in c) n += c[g]; return n; };
+const shipAvail = (dep, g) => dep.stock[g] - dep.res[g] - (dep === S.b[0] ? (SHIP_RESERVE[g]||0) : 0);
+function needsOf(C){
+  const need = emptyG(), local = new Set();
+  for(const b of S.b){
+    if(!b || b.dep !== C.id || b === C) continue;
+    if(b.status === "site"){ for(const g of GOODS) need[g] += Math.max(0, (b.need[g]||0)-b.got[g]-b.transit[g]); }
+    else {
+      if(b.def.out) local.add(b.def.out);
+      if(b.def.inn) for(const g in b.def.inn) need[g] += Math.max(0, b.def.inn[g]-b.inb[g]-b.transit[g]);
+    }
+  }
+  return {need, local};
+}
+function shipPlan(C){
+  const {need, local} = needsOf(C), imp = {}, exp = {}; let impN = 0, expN = 0;
+  for(const g of GOODS){
+    const have = C.stock[g]-C.res[g];
+    if(!local.has(g)){
+      let w = need[g]-have-(C.pend[g]||0); w = Math.min(w, shipAvail(S.b[0], g), SHIP_CAP-impN);
+      if(w > 0){ imp[g] = w; impN += w; }
+    }
+    const sur = have-need[g]-2; if(sur > 0){ exp[g] = sur; expN += sur; }
+  }
+  return {imp, exp, impN, expN};
+}
+function planMission(ship){
+  const dock = homeDock(); if(!dock) return;
+  let best = null, bs = 0;
+  for(const C of depots()){
+    if(C === S.b[0]) continue;
+    const pl = shipPlan(C);
+    if(pl.impN > 0 || pl.expN >= 4){ const sc = pl.impN + (pl.expN >= 4 ? pl.expN*0.6 : 0); if(sc > bs){ bs = sc; best = {C, pl}; } }
+  }
+  if(!best) return;
+  const {C, pl} = best, q = [];
+  if(ship.cur !== dock.sea) q.push({t:"go", to:dock.sea});
+  if(pl.impN > 0){ q.push({t:"load", from:0, cargo:pl.imp}); for(const g in pl.imp) C.pend[g] = (C.pend[g]||0) + pl.imp[g]; }
+  q.push({t:"go", to:C.sea}, {t:"unload", to:C.id, plan:pl.imp}, {t:"loadSur", from:C.id}, {t:"go", to:dock.sea}, {t:"unload", to:0});
+  ship.q = q;
+}
+function stepShip(s, dt){
+  if(s.path.length){
+    let rem = SHIP_SPEED*dt;
+    while(rem > 0 && s.path.length){
+      const t = s.path[0], tx = (t%N)+0.5, tz = ((t/N)|0)+0.5, dx = tx-s.x, dz = tz-s.z, d = Math.hypot(dx, dz);
+      if(d > 0.001) s.tang = Math.atan2(-dz, dx);
+      if(d <= rem){ s.x = tx; s.z = tz; rem -= d; s.cur = s.path.shift(); } else { s.x += dx/d*rem; s.z += dz/d*rem; rem = 0; }
+    }
+    return;
+  }
+  if(s.wait > 0){ s.wait -= dt; return; }
+  const a = s.q.shift();
+  if(!a){ s.think -= dt; if(s.think <= 0){ s.think = 1.5; planMission(s); } return; }
+  if(a.t === "go"){ const p = waterPath(s.cur, a.to); if(p === null) s.q = []; else s.path = p; }
+  else if(a.t === "load"){
+    const dep = S.b[a.from]; if(!dep || !dep.isDepot) return;
+    for(const g in a.cargo){ const n = Math.max(0, Math.min(a.cargo[g], shipAvail(dep, g), SHIP_CAP-cargoCount(s.cargo))); if(n){ dep.stock[g] -= n; s.cargo[g] = (s.cargo[g]||0)+n; } }
+    s.wait = 1.2;
+  } else if(a.t === "loadSur"){
+    const dep = S.b[a.from]; if(!dep || !dep.isDepot) return;
+    const {exp} = shipPlan(dep);
+    for(const g of Object.keys(exp).sort((x,y) => exp[y]-exp[x])){ const n = Math.min(exp[g], SHIP_CAP-cargoCount(s.cargo)); if(n > 0){ dep.stock[g] -= n; s.cargo[g] = (s.cargo[g]||0)+n; } }
+    s.wait = 1.2;
+  } else if(a.t === "unload"){
+    const dep = S.b[a.to];
+    if(dep && dep.isDepot){ for(const g in s.cargo) dep.stock[g] += s.cargo[g]; if(a.plan) for(const g in a.plan) dep.pend[g] = Math.max(0, (dep.pend[g]||0)-a.plan[g]); s.cargo = {}; }
+    else if(S.b[0]){ for(const g in s.cargo) S.stock[g] += s.cargo[g]; s.cargo = {}; }
+    s.wait = 1.2;
+  } else if(a.t === "found"){
+    const b = S.b[a.b];
+    if(b && b.expedition){ b.expedition = false; toast("Die Siedler sind gelandet und beginnen mit dem Bau des Hafens."); }
+    s.wait = 2;
+  }
+}
+function updateShips(dt){ for(const s of S.ships) stepShip(s, dt); }
+function shipVisuals(tt){
+  for(const s of S.ships){
+    if(!s.vis) continue;
+    let da = s.tang-s.ang; while(da > Math.PI) da -= 2*Math.PI; while(da < -Math.PI) da += 2*Math.PI;
+    s.ang += da*0.08; s.vis.rotation.y = s.ang;
+    s.vis.position.set(s.x, 0.07+Math.sin(tt*2+s.id)*0.03, s.z); s.vis.rotation.z = Math.sin(tt*1.6+s.id)*0.03;
+  }
+}
 
 /* ---------- Produktion und Bau ---------- */
 function produce(b, dt){
   const D = b.def;
-  if(b.type === "hut"){
+  if(D.eats){
     b.eat += dt;
-    if(b.eat >= 45){ b.eat = 0; if(b.inb.fisch > 0){ b.inb.fisch--; b.fed = true; } else b.fed = false; }
+    if(b.eat >= D.eats){
+      b.eat = 0;
+      if(b.type === "hut"){
+        if(b.inb.brot > 0){ b.inb.brot--; b.fed = true; b.meals++; } else if(b.inb.fisch > 0){ b.inb.fisch--; b.fed = true; b.meals++; } else b.fed = false;
+      } else {
+        if(b.inb.brot > 0 && b.inb.bier > 0){ b.inb.brot--; b.inb.bier--; b.fed = true; b.meals++; } else b.fed = false;
+      }
+    }
     return;
   }
+  if(b.type === "shipyard"){
+    if(b.build > 0){
+      b.build += dt;
+      if(b.build >= SHIP_BUILD){ b.build = 0; if(b.sea >= 0){ spawnShip(b.sea); toast("Ein Langschiff läuft vom Stapel!"); } }
+    } else if(S.ships.length < MAXSHIPS && b.inb.holz >= 3 && b.inb.brett >= 6){ b.inb.holz -= 3; b.inb.brett -= 6; b.build = 0.001; }
+    return;
+  }
+  if(!D.cycle) return;
   b.timer += dt;
   if(b.timer < D.cycle) return;
   let ok = false;
@@ -626,31 +1038,43 @@ function produce(b, dt){
       const x = Math.round(cx + (Math.random()*2-1)*D.r), y = Math.round(cy + (Math.random()*2-1)*D.r);
       if(!inb(x,y)) continue; const i = idx(x,y);
       if(!canRoad(i) || S.road[i]) continue;
-      if(cellH(x,y) < 0.4 || S.trees.length > 1300) continue;
-      const near = [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy]) => inb(x+dx,y+dy) && S.road[idx(x+dx,y+dy)]);
+      if(cellH(x,y) < 0.4 || S.trees.length > 3800) continue;
+      const near = D4.some(([dx,dy]) => inb(x+dx,y+dy) && S.road[idx(x+dx,y+dy)]);
       if(near) continue;
       S.treeAt[i] = S.trees.length; S.trees.push({x, y, g:0, jx:(Math.random()-0.5)*0.5, jz:(Math.random()-0.5)*0.5, s:0.75+Math.random()*0.5, c:Math.random(), yaw:Math.random()*6.28}); S.treesDirty = true; ok = true;
     }
-  } else if(b.type === "sawmill"){
-    if(b.inb.holz >= 1 && b.outb.brett < 4){ b.inb.holz--; b.outb.brett++; ok = true; }
-  } else if(b.type === "quarry"){
-    if(b.outb.stein < 4){
+  } else if(b.type === "quarry" || b.type === "mine"){
+    const out = D.out, kind = b.type === "mine" ? "erz" : "stein";
+    if(b.outb[out] < OUTCAP){
       let best = null, bd = 1e9;
-      for(const r of S.rocks){ if(!r || r.amt <= 0) continue; const d = Math.hypot(r.x+0.5-cx, r.y+0.5-cy); if(d <= D.r && d < bd){ bd = d; best = r; } }
-      if(best){ best.amt--; b.outb.stein++; if(best.amt <= 0) S.rockAt[idx(best.x, best.y)] = -1; refreshRocks(); ok = true; }
+      for(const r of S.rocks){ if(!r || r.amt <= 0 || r.k !== kind) continue; const d = Math.hypot(r.x+0.5-cx, r.y+0.5-cy); if(d <= D.r && d < bd){ bd = d; best = r; } }
+      if(best){ best.amt--; b.outb[out]++; if(best.amt <= 0) S.rockAt[idx(best.x, best.y)] = -1; refreshRocks(); ok = true; }
     }
   } else if(b.type === "fisher"){
-    if(b.outb.fisch < 4 && nearWater(b.x, b.y, b.w, b.h, D.r)){ b.outb.fisch++; ok = true; }
+    if(b.outb.fisch < OUTCAP && nearWater(b.x, b.y, b.w, b.h, D.r)){ b.outb.fisch++; ok = true; }
+  } else if(b.type === "farm"){
+    if(b.outb.korn < OUTCAP && freeLand(cx, cy, D.r) >= 6){ b.outb.korn++; ok = true; }
+  } else if(D.use){
+    const out = D.out;
+    if(Object.keys(D.use).every(g => b.inb[g] >= D.use[g]) && b.outb[out] + D.outN <= OUTCAP){
+      for(const g in D.use) b.inb[g] -= D.use[g];
+      b.outb[out] += D.outN; ok = true;
+    }
   }
   b.timer = ok ? 0 : D.cycle - 1;
 }
 function siteUpdate(b, dt){
+  if(b.expedition) return;
   if(!GOODS.every(g => b.got[g] >= (b.need[g]||0))) return;
   const first = b.prog === 0;
   b.prog = Math.min(1, b.prog + dt/BUILD_TIME);
   if(first || b.prog >= 1 || Math.floor(b.prog*10) !== b._pl){
     b._pl = Math.floor(b.prog*10);
-    if(b.prog >= 1){ b.status = "done"; b.timer = 0; b.fed = true; b.eat = 0; setBuildingLook(b); S.dirty = true; ensureCarriers(); }
+    if(b.prog >= 1){
+      b.status = "done"; b.timer = 0; b.fed = true; b.eat = 0; setBuildingLook(b); S.dirty = true;
+      if(b.type === "harbor" && b.colony){ makeDepot(b); b.name = "Kolonie " + (++S.colN); toast("Kolonie gegründet: " + b.name + ". Baue Strassen und Werkstätten, Material kommt per Schiff."); }
+      ensureCarriers();
+    }
     else if(first){ setBuildingLook(b); }
     else if(b.model) b.model.scale.y = 0.15+0.85*b.prog;
   }
@@ -658,7 +1082,8 @@ function siteUpdate(b, dt){
 
 /* ---------- Aufträge ---------- */
 const cntDone = (t) => S.b.filter(b => b && b.type === t && b.status === "done").length;
-const population = () => S.b.filter(b => b && b.type === "hut" && b.status === "done" && b.fed).length*4;
+const population = () => S.b.reduce((n, b) => n + (b && b.status === "done" && b.fed ? (b.type === "hut" ? 4 : b.type === "hall" ? 8 : 0) : 0), 0);
+const coloniesDone = () => S.b.filter(b => b && b.type === "harbor" && b.isDepot && b !== S.b[0]).length;
 const GOALS = [
   {t:"Baue einen Holzfäller",                 f:() => cntDone("woodcutter") >= 1},
   {t:"Baue ein Sägewerk",                     f:() => cntDone("sawmill") >= 1},
@@ -666,8 +1091,15 @@ const GOALS = [
   {t:"Baue eine Fischerhütte",                f:() => cntDone("fisher") >= 1},
   {t:"Baue einen Förster",                    f:() => cntDone("forester") >= 1},
   {t:"Baue 3 Wohnhäuser",                     f:() => cntDone("hut") >= 3},
-  {t:"12 Einwohner (Häuser mit Fisch versorgen)", f:() => population() >= 12},
-  {t:"Winterlager: 30 Bretter, 15 Steine, 20 Fisch im Langhaus", f:() => S.stock.brett >= 30 && S.stock.stein >= 15 && S.stock.fisch >= 20}
+  {t:"12 Einwohner (Häuser versorgen)",       f:() => population() >= 12},
+  {t:"Bauernhof, Mühle und Bäckerei bauen",   f:() => cntDone("farm") >= 1 && cntDone("mill") >= 1 && cntDone("bakery") >= 1},
+  {t:"10 Brot im Langhaus",                   f:() => S.stock.brot >= 10},
+  {t:"Brauerei bauen und eine Halle mit Brot und Bier versorgen", f:() => cntDone("brewery") >= 1 && S.b.some(b => b && b.type === "hall" && b.status === "done" && b.meals >= 1)},
+  {t:"Werft und einen Hafen an der Heimatinsel bauen", f:() => cntDone("shipyard") >= 1 && S.b.some(b => b && b.type === "harbor" && b.status === "done" && b.dep === 0)},
+  {t:"Ein Langschiff vom Stapel lassen",      f:() => S.ships.length >= 1},
+  {t:"Gründe auf einer anderen Insel einen Hafen", f:() => coloniesDone() >= 1},
+  {t:"5 Eisen im Langhaus (Erzmine, Köhlerei, Schmiede)", f:() => S.stock.eisen >= 5},
+  {t:"Winterlager im Langhaus: 30 Bretter, 15 Steine, 20 Fisch, 10 Brot, 5 Eisen", f:() => S.stock.brett >= 30 && S.stock.stein >= 15 && S.stock.fisch >= 20 && S.stock.brot >= 10 && S.stock.eisen >= 5}
 ];
 let goalState = [];
 function checkGoals(){
@@ -681,38 +1113,45 @@ function checkGoals(){
 /* ---------- Speichern ---------- */
 function saveGame(){
   try{
-    const d = {v:1, seed:S.seed, t:S.t, stock:S.stock, won:S.won,
+    const d = {v:2, seed:S.seed, t:S.t, stock:S.stock, won:S.won, colN:S.colN, shipId:S.shipId,
       hv:Array.from(S.hv, v => Math.round(v*1000)), dirt:Array.from(S.dirt.keys()).filter(i => S.dirt[i]),
       trees:S.trees.map(t => t ? [t.x, t.y, +t.g.toFixed(2), +t.jx.toFixed(2), +t.jz.toFixed(2), +t.s.toFixed(2), +t.c.toFixed(2), +t.yaw.toFixed(2)] : 0),
-      rocks:S.rocks.map(r => r ? [r.x, r.y, r.amt, r.s, r.yaw] : 0),
+      rocks:S.rocks.map(r => r ? [r.x, r.y, r.amt, r.s, r.yaw, r.k, r.m] : 0),
       roads:Array.from(S.road.keys()).filter(i => S.road[i]),
-      b:S.b.map(b => b ? {type:b.type, x:b.x, y:b.y, status:b.status, got:b.got, prog:b.prog, inb:b.inb, outb:b.outb, timer:b.timer, fed:b.fed, eat:b.eat, y0:b.y0} : 0)};
+      b:S.b.map(b => b ? {type:b.type, x:b.x, y:b.y, status:b.status, got:b.got, prog:b.prog, inb:b.inb, outb:b.outb, timer:b.timer, fed:b.fed, eat:b.eat, meals:b.meals, build:b.build, y0:b.y0,
+        exp:b.expedition ? 1 : 0, col:b.colony ? 1 : 0, name:b.name, stock:b.isDepot && b !== S.b[0] ? b.stock : null} : 0),
+      ships:S.ships.map(s => ({cur:s.cur, x:s.x, z:s.z, tang:s.tang, cargo:s.cargo, q:(s.path.length ? [{t:"go", to:s.path[s.path.length-1]}] : []).concat(s.q)}))};
     localStorage.setItem(SAVE_KEY, JSON.stringify(d));
   }catch(e){}
 }
 function loadGame(){
   let d; try{ d = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); }catch(e){ d = null; }
-  if(!d || d.v !== 1) return false;
+  if(!d || d.v !== 2) return false;
   try{
-    S = {seed:d.seed, t:d.t, logT:0, speed:1, won:!!d.won, hv:Float32Array.from(d.hv, v => v/1000), dirt:new Uint8Array((N+1)*(N+1)),
-      water:new Uint8Array(N*N), treeAt:new Int16Array(N*N).fill(-1), rockAt:new Int16Array(N*N).fill(-1), bAt:new Int16Array(N*N).fill(-1), road:new Uint8Array(N*N),
-      trees:[], rocks:[], b:[], carriers:[], stock:Object.assign(emptyG(), d.stock), hqRes:emptyG(), dirty:true, hq:null, treesDirty:true, terrainReady:false};
+    S = newState(d.seed); S.t = d.t; S.won = !!d.won; S.colN = d.colN || 0; S.shipId = d.shipId || 0;
+    S.hv = Float32Array.from(d.hv, v => v/1000); S.stock = Object.assign(emptyG(), d.stock);
     for(const i of d.dirt) S.dirt[i] = 1;
-    for(let y=0; y<N; y++) for(let x=0; x<N; x++) S.water[idx(x,y)] = cellH(x,y) < 0.1 ? 1 : 0;
+    deriveMaps();
     d.trees.forEach((t,i) => { if(!t){ S.trees.push(null); return; } S.trees.push({x:t[0], y:t[1], g:t[2], jx:t[3], jz:t[4], s:t[5], c:t[6], yaw:t[7]}); S.treeAt[idx(t[0], t[1])] = i; });
-    d.rocks.forEach((r,i) => { if(!r){ S.rocks.push(null); return; } S.rocks.push({x:r[0], y:r[1], amt:r[2], s:r[3], yaw:r[4]}); if(r[2] > 0) S.rockAt[idx(r[0], r[1])] = i; });
+    d.rocks.forEach((r,i) => { if(!r){ S.rocks.push(null); return; } S.rocks.push({x:r[0], y:r[1], amt:r[2], s:r[3], yaw:r[4], k:r[5] || "stein", m:r[6] || 6}); if(r[2] > 0) S.rockAt[idx(r[0], r[1])] = i; });
     for(const i of d.roads) S.road[i] = 1;
     d.b.forEach((b,i) => {
       if(!b){ S.b.push(null); return; }
       const T = TYPES[b.type];
       const o = {id:i, type:b.type, def:T, x:b.x, y:b.y, w:T.w, h:T.h, status:b.status, need:Object.assign(emptyG(), T.cost), got:Object.assign(emptyG(), b.got), transit:emptyG(),
-        prog:b.prog, inb:Object.assign(emptyG(), b.inb), outb:Object.assign(emptyG(), b.outb), resOut:emptyG(), timer:b.timer, fed:b.fed, eat:b.eat, y0:b.y0, vis:null, warn:null};
+        prog:b.prog, inb:Object.assign(emptyG(), b.inb), outb:Object.assign(emptyG(), b.outb), resOut:emptyG(), timer:b.timer, fed:b.fed, eat:b.eat, meals:b.meals || 0, build:b.build || 0,
+        y0:b.y0, vis:null, warn:null, dep:-1, isDepot:false, expedition:!!b.exp, colony:!!b.col, sea:-1, name:b.name || ""};
+      if(T.coast) o.sea = findSea(o.x, o.y, o.w, o.h);
       S.b.push(o);
       for(let cy=o.y; cy<o.y+o.h; cy++) for(let cx=o.x; cx<o.x+o.w; cx++) S.bAt[idx(cx,cy)] = i;
+      if(o.type === "hq") makeDepot(o);
+      else if(o.type === "harbor" && o.colony && o.status === "done"){ o.stock = Object.assign(emptyG(), b.stock || {}); makeDepot(o); }
     });
+    S.homeIsl = S.isl[idx(S.b[0].x, S.b[0].y)];
+    S.ships = d.ships.map(s => ({id:S.shipId++, cur:s.cur, x:s.x, z:s.z, q:s.q || [], path:[], wait:0, think:1, cargo:s.cargo || {}, tang:s.tang || 0, ang:s.tang || 0, vis:null}));
     S.terrainReady = true;
     buildWorldMeshes();
-    for(let i=0; i<carrierTarget(); i++) addCarrier();
+    recalcNets(); S.dirty = false; ensureCarriers(); updateWarn();
     const hq = S.b[0]; cam.tx = hq.x+2; cam.tz = hq.y+3; cam.dist = 24; cam.yaw = 0.5;
     return true;
   }catch(e){ console.warn("Spielstand nicht lesbar", e); return false; }
@@ -725,6 +1164,7 @@ function update(dt){
   S.treeT += dt;
   if(S.treeT > 2 || S.treesDirty){ S.treeT = 0; refreshTrees(); }
   for(const b of S.b){ if(!b || b === S.b[0]) continue; if(b.status === "site") siteUpdate(b, dt); else produce(b, dt); }
+  updateShips(dt);
   S.logT += dt;
   if(S.logT >= 0.4){ S.logT = 0; dispatch(); checkGoals(); ensureCarriers(); }
   moveCarriers(dt);
@@ -806,7 +1246,7 @@ function placeAt(){
   if(!ghostCell || !ghost) return;
   if(!ghostCell.ok){ toast(ghostCell.why); return; }
   const b = placeBuilding(tool, ghostCell.x, ghostCell.y);
-  toast(TYPES[tool].name + " wird gebaut. Die Träger brauchen eine Strasse zum Langhaus.");
+  toast(b.expedition ? "Ein Schiff bricht auf, um den Hafen zu gründen." : TYPES[tool].name + " wird gebaut. Die Träger brauchen eine Strasse zum Lager.");
   moveGhost({x:ghostCell.x+Math.floor(TYPES[tool].w/2), y:ghostCell.y+Math.floor(TYPES[tool].h/2)});
   hideConfirm(); saveGame();
 }
@@ -829,14 +1269,14 @@ function buildPalette(){
   const mk = (id, ic, name, sub) => `<button class="btn" data-tool="${id}" title="${name}"><span class="ic">${ic}</span><span>${name}</span><small>${sub}</small></button>`;
   const cost = (c) => Object.keys(c).map(g => GI[g]+c[g]).join(" ");
   p.innerHTML = mk("select","✋","Auswahl","") + mk("road","🛣️","Strasse","gratis") + mk("demolish","🔨","Abriss","") + '<span class="sep"></span>' +
-    BUILD_ORDER.map(t => mk(t, TYPES[t].icon, TYPES[t].name, cost(TYPES[t].cost))).join("");
+    BUILD_ORDER.map(t => t === "|" ? '<span class="sep"></span>' : mk(t, TYPES[t].icon, TYPES[t].name, cost(TYPES[t].cost))).join("");
   p.querySelectorAll(".btn").forEach(b => b.onclick = () => setTool(b.dataset.tool));
   p.querySelector('[data-tool="select"]').classList.add("on");
 }
 function updateHud(){
   const f = (id, v) => { const e = document.getElementById(id); if(e.textContent !== String(v)) e.textContent = v; };
   f("rHolz", S.stock.holz); f("rBrett", S.stock.brett); f("rStein", S.stock.stein); f("rFisch", S.stock.fisch);
-  f("rTraeger", S.carriers.filter(c => !c.job).length + "/" + S.carriers.length); f("rPop", population());
+  f("rTraeger", S.carriers.filter(c => !c.job).length + "/" + S.carriers.length); f("rPop", population()); f("rShips", S.ships.length + "/" + MAXSHIPS);
   const m = Math.floor(S.t/60), s = Math.floor(S.t%60); f("rTime", m + ":" + String(s).padStart(2, "0"));
   if(selected && S.b[selected.id] === selected) renderInfo(); else if(selected) selectBuilding(null);
 }
@@ -847,22 +1287,29 @@ function selectBuilding(b){
 }
 function renderInfo(force){
   const b = selected, el = document.getElementById("info");
-  const conn = S.hq && S.hq.dist[doorOf(b)] >= 0 || b === S.b[0];
+  const conn = b.dep >= 0 || b === S.b[0] || b.expedition || (b.colony && b.status === "site");
   const li = [];
   if(b.status === "site"){
-    li.push("Baustelle: " + (b.prog > 0 ? "es wird gebaut (" + Math.round(b.prog*100) + " %)" : "wartet auf Material"));
+    if(b.expedition) li.push("Das Schiff ist mit Siedlern und Material unterwegs.");
+    else li.push("Baustelle: " + (b.prog > 0 ? "es wird gebaut (" + Math.round(b.prog*100) + " %)" : "wartet auf Material"));
     for(const g of GOODS) if(b.need[g]) li.push(GI[g] + " " + GN[g] + ": " + b.got[g] + " / " + b.need[g]);
-  } else if(b === S.b[0]){
-    for(const g of GOODS) li.push(GI[g] + " " + GN[g] + ": " + S.stock[g]);
+  } else if(b.isDepot){
+    li.push((b === S.b[0] ? "Lager im Langhaus" : "Lager der " + (b.name || "Kolonie")) + ":");
+    for(const g of GOODS) if(b.stock[g] > 0 || b === S.b[0]) li.push(GI[g] + " " + GN[g] + ": " + b.stock[g]);
   } else {
     if(b.def.inn) for(const g in b.def.inn) li.push("Vorrat " + GN[g] + ": " + b.inb[g] + " / " + b.def.inn[g]);
-    if(b.def.out) li.push("Lager " + GN[b.def.out] + ": " + b.outb[b.def.out] + " / 4");
-    if(b.type === "hut") li.push(b.fed ? "Die Bewohner sind satt." : "Die Bewohner hungern: Fisch fehlt.");
+    if(b.def.out) li.push("Lager " + GN[b.def.out] + ": " + b.outb[b.def.out] + " / " + (b.type === "woodcutter" ? 4 : OUTCAP));
+    if(b.type === "hut") li.push(b.fed ? "Die Bewohner sind satt." : "Die Bewohner hungern: Brot oder Fisch fehlt.");
+    if(b.type === "hall") li.push(b.fed ? "Die Halle ist versorgt." : "Die Halle braucht Brot und Bier.");
     if(b.type === "woodcutter" && !nearTree(b.x+1, b.y+1, b.def.r, true)) li.push("Kein ausgewachsener Baum in der Nähe.");
-    if(b.type === "quarry" && !nearRock(b.x+1, b.y+1, b.def.r)) li.push("Kein Fels mehr in der Nähe.");
+    if(b.type === "quarry" && !nearRock(b.x+1, b.y+1, b.def.r, "stein")) li.push("Kein Fels mehr in der Nähe.");
+    if(b.type === "mine" && !nearRock(b.x+1, b.y+1, b.def.r, "erz")) li.push("Kein Erz mehr in der Nähe.");
+    if(b.type === "farm" && freeLand(b.x+b.w/2, b.y+b.h/2, b.def.r) < 6) li.push("Zu wenig freies Land für Felder.");
     if(b.type === "sawmill" && b.inb.holz === 0) li.push("Wartet auf Holz.");
+    if(b.type === "shipyard") li.push(S.ships.length >= MAXSHIPS ? "Flotte voll (" + MAXSHIPS + " Schiffe)." : b.build > 0 ? "Schiff im Bau: " + Math.round(b.build/SHIP_BUILD*100) + " %" : "Wartet auf Holz und Bretter für das nächste Schiff.");
+    if(b.type === "harbor") li.push(b.dep === 0 ? "Heimathafen: Schiffe laden hier ihre Fracht. Schiffe: " + S.ships.length : "Dieser Hafen ist nicht an das Langhaus angeschlossen.");
   }
-  const html = `<h3>${b.def.icon} ${b.def.name}</h3>` + (conn ? "" : `<p style="color:#ffb4a8">Nicht an das Langhaus angeschlossen. Lege eine Strasse zum gelben Eingangsfeld.</p>`) +
+  const html = `<h3>${b.def.icon} ${b.def.name}${b.name ? " – " + b.name : ""}</h3>` + (conn ? "" : `<p style="color:#ffb4a8">Nicht an ein Lager angeschlossen. Lege eine Strasse zum gelben Eingangsfeld.</p>`) +
     (b.def.desc ? `<p>${b.def.desc}</p>` : "") + li.map(t => `<p>${t}</p>`).join("") +
     `<div class="row">${b === S.b[0] ? "" : '<button class="btn" id="infoDel">🔨 Abreissen</button>'}<button class="btn" id="infoX">✕</button></div>`;
   if(force || el.dataset.h !== html){
@@ -875,16 +1322,24 @@ function openModal(html){ const m = document.getElementById("modal"); document.g
 function closeModal(){ document.getElementById("modal").hidden = true; }
 function showHelp(){
   openModal(`<h2>Siedlung</h2>
-  <p>Baue aus dem Langhaus ein Dorf, das den Winter übersteht. Wie in «Die Siedler» sorgen Träger auf deinen Strassen dafür, dass alles dort ankommt, wo es gebraucht wird.</p>
+  <p>Baue aus dem Langhaus ein Dorf, das den Winter übersteht, und besiedle die Nachbarinseln. Wie in «Die Siedler» sorgen Träger auf deinen Strassen dafür, dass alles dort ankommt, wo es gebraucht wird.</p>
   <ul>
-   <li><b>Bauen:</b> Wähle unten ein Gebäude. Das <span style="color:#ffd34a">gelbe Feld</span> ist der Eingang und muss an einer Strasse liegen, die zum Langhaus führt.</li>
+   <li><b>Bauen:</b> Wähle unten ein Gebäude. Das <span style="color:#ffd34a">gelbe Feld</span> ist der Eingang und muss über Strassen mit dem Lager verbunden sein.</li>
    <li><b>Strassen:</b> Mit dem Strassen-Werkzeug über die Karte ziehen. Strassen sind gratis.</li>
-   <li><b>Träger:</b> Sie holen Baumaterial aus dem Langhaus und bringen Waren von den Werkstätten zurück. Ein rotes Zeichen über einem Gebäude heisst: nicht angeschlossen.</li>
-   <li><b>Kreislauf:</b> Holzfäller liefern Holz, das Sägewerk macht Bretter, der Förster pflanzt nach. Wohnhäuser brauchen Fisch.</li>
+   <li><b>Warenketten:</b> Holz → Bretter. Korn → Mehl → Brot. Korn → Bier. Erz + Holzkohle (aus Holz) → Eisen. Ein rotes Zeichen über einem Gebäude heisst: nicht angeschlossen.</li>
+   <li><b>Seefahrt:</b> Die Werft baut Langschiffe, der Hafen an der Heimatinsel ist ihr Anleger. Mit einem Schiff kannst du einen Hafen auf einer fremden Insel gründen. Dort entsteht ein eigenes Lager. Die Schiffe liefern Material hin und bringen Überschüsse zurück.</li>
+   <li><b>Erz</b> gibt es nur auf den Nachbarinseln (dunkelrote Felsen).</li>
   </ul>
-  <p><b>Steuerung:</b> Maus: ziehen = verschieben, Rechtsklick ziehen = drehen, Rad = zoomen. Handy: ein Finger = verschieben, zwei Finger = zoomen und drehen. Tasten: WASD, Q/E, +/−, Esc.</p>
+  <p><b>Steuerung:</b> Maus: ziehen = verschieben, Rechtsklick ziehen = drehen, Rad = zoomen. Handy: ein Finger = verschieben, zwei Finger = zoomen und drehen. Die Minikarte springt per Tippen zum Ort. 📦 zeigt alle Lager. Tasten: WASD, Q/E, +/−, Esc.</p>
   <div class="row"><button class="btn primary" id="mClose">Los geht's</button></div>`);
   document.getElementById("mClose").onclick = () => { closeModal(); try{ localStorage.setItem(HELP_KEY, "1"); }catch(e){} };
+}
+function showStock(){
+  const deps = depots();
+  const head = deps.map(d => "<th>" + (d === S.b[0] ? "Langhaus" : d.name || "Kolonie") + "</th>").join("");
+  const rows = GOODS.map(g => "<tr><td>" + GI[g] + " " + GN[g] + "</td>" + deps.map(d => "<td>" + d.stock[g] + "</td>").join("") + "</tr>").join("");
+  openModal(`<h2>Lager</h2><table id="stockTbl"><tr><th></th>${head}</tr>${rows}</table><p>Schiffe: ${S.ships.length} von ${MAXSHIPS}.</p><div class="row"><button class="btn primary" id="mBack">Schliessen</button></div>`);
+  document.getElementById("mBack").onclick = closeModal;
 }
 function showMenu(){
   const best = (() => { try{ return +localStorage.getItem(BEST_KEY) || 0; }catch(e){ return 0; } })();
@@ -931,7 +1386,7 @@ canvas.addEventListener("pointermove", e => {
   if(!gesture) return;
   if(gesture.mode === "pinch" && ptrs.size >= 2){
     const [a, b] = [...ptrs.values()], d = Math.hypot(a.x-b.x, a.y-b.y), ang = Math.atan2(b.y-a.y, b.x-a.x), mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
-    cam.dist = Math.max(8, Math.min(60, cam.dist*gesture.d/Math.max(d, 1)));
+    cam.dist = Math.max(8, Math.min(95, cam.dist*gesture.d/Math.max(d, 1)));
     let da = ang-gesture.ang; if(da > Math.PI) da -= 2*Math.PI; if(da < -Math.PI) da += 2*Math.PI;
     cam.yaw -= da; pan(mx-gesture.mx, my-gesture.my);
     gesture.d = d; gesture.ang = ang; gesture.mx = mx; gesture.my = my; return;
@@ -965,28 +1420,59 @@ function endPointer(e){
 }
 canvas.addEventListener("pointerup", endPointer);
 canvas.addEventListener("pointercancel", endPointer);
-canvas.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(8, Math.min(60, cam.dist*Math.exp(e.deltaY*0.0012))); }, {passive:false});
+canvas.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(8, Math.min(95, cam.dist*Math.exp(e.deltaY*0.0012))); }, {passive:false});
 const keys = new Set();
 window.addEventListener("keydown", e => {
   if(!document.getElementById("modal").hidden) return;
   keys.add(e.key.toLowerCase());
   if(e.key === "Escape"){ setTool("select"); selectBuilding(null); }
-  const n = parseInt(e.key, 10); if(n >= 1 && n <= 9){ const ids = ["select","road","demolish"].concat(BUILD_ORDER); if(ids[n-1]) setTool(ids[n-1]); }
+  const n = parseInt(e.key, 10); if(n >= 1 && n <= 9){ const ids = ["select","road","demolish"].concat(BUILD_ORDER.filter(t => t !== "|")); if(ids[n-1]) setTool(ids[n-1]); }
   if(e.key === "+" || e.key === "=") cam.dist = Math.max(8, cam.dist*0.9);
-  if(e.key === "-") cam.dist = Math.min(60, cam.dist*1.1);
+  if(e.key === "-") cam.dist = Math.min(95, cam.dist*1.1);
 });
 window.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
 document.getElementById("okBtn").onclick = placeAt;
 document.getElementById("noBtn").onclick = () => { hideConfirm(); moveGhost(null); };
 document.getElementById("menuBtn").onclick = showMenu;
+document.getElementById("stockBtn").onclick = showStock;
+document.getElementById("mapBtn").onclick = () => { const m = document.getElementById("mini"); if(window.innerWidth < 640) m.classList.toggle("show"); else m.style.display = m.style.display === "none" ? "" : "none"; drawMini(); };
 document.getElementById("modal").addEventListener("pointerdown", e => { if(e.target.id === "modal" && document.getElementById("mClose")) { closeModal(); } });
 document.querySelectorAll("#speed [data-sp]").forEach(b => b.onclick = () => { S.speed = +b.dataset.sp; document.querySelectorAll("#speed [data-sp]").forEach(x => x.classList.toggle("on", x === b)); });
 document.getElementById("goals").querySelector("h3").onclick = () => { const g = document.getElementById("goals"); g.classList.toggle("min"); document.getElementById("goalsTog").textContent = g.classList.contains("min") ? "▸" : "▾"; };
-for(const id of ["top","goals","info","palette","confirm","modal","hint"]) document.getElementById(id).addEventListener("pointerdown", e => e.stopPropagation());
+for(const id of ["top","goals","info","palette","confirm","modal","hint","mini"]) document.getElementById(id).addEventListener("pointerdown", e => e.stopPropagation());
 window.addEventListener("pagehide", () => { if(S) saveGame(); });
 setInterval(() => { if(S && !document.hidden) saveGame(); }, 15000);
 
 /* ---------- Start ---------- */
+const miniC = document.getElementById("miniC"), mctx = miniC.getContext("2d"), landCv = document.createElement("canvas");
+landCv.width = landCv.height = N;
+let miniT = 0, landT = 0;
+function drawLand(){
+  const c = landCv.getContext("2d"), im = c.createImageData(N, N);
+  for(let y=0; y<N; y++) for(let x=0; x<N; x++){
+    const i = idx(x,y), h = cellH(x,y), o = i*4; let r, g, b;
+    if(S.water[i]){ r = 63; g = 134; b = 173; }
+    else if(h < 0.42){ r = 205; g = 190; b = 130; }
+    else if(h < 2.6){ r = 92; g = 140; b = 70; }
+    else { r = 130; g = 125; b = 105; }
+    im.data[o] = r; im.data[o+1] = g; im.data[o+2] = b; im.data[o+3] = 255;
+  }
+  c.putImageData(im, 0, 0);
+}
+function drawMini(){
+  if(!S || !document.getElementById("mini").getClientRects().length) return;
+  if(landT-- <= 0){ drawLand(); landT = 8; }
+  const W = miniC.width, k = W/N;
+  mctx.imageSmoothingEnabled = false; mctx.drawImage(landCv, 0, 0, W, W);
+  for(const r of S.rocks) if(r && r.amt > 0 && r.k === "erz"){ mctx.fillStyle = "#a8402a"; mctx.fillRect(r.x*k, r.y*k, 2, 2); }
+  for(const b of S.b){ if(!b) continue; mctx.fillStyle = b.isDepot ? "#ffd34a" : b.type === "harbor" || b.type === "shipyard" ? "#ffffff" : "#3b2a18"; const sz = b.isDepot ? 5 : 3; mctx.fillRect(b.x*k, b.y*k, sz, sz); }
+  mctx.fillStyle = "#e04a3a"; for(const s of S.ships) mctx.fillRect(s.x*k-2, s.z*k-2, 4, 4);
+  mctx.strokeStyle = "#ffffff"; mctx.lineWidth = 1.5; const v = Math.max(5, cam.dist*0.55)*k; mctx.strokeRect(cam.tx*k-v, cam.tz*k-v*0.8, v*2, v*1.6);
+}
+function miniJump(e){ const r = miniC.getBoundingClientRect(); cam.tx = Math.max(2, Math.min(N-2, (e.clientX-r.left)/r.width*N)); cam.tz = Math.max(2, Math.min(N-2, (e.clientY-r.top)/r.height*N)); drawMini(); }
+miniC.addEventListener("pointerdown", e => { miniC.setPointerCapture(e.pointerId); miniJump(e); miniC._d = true; });
+miniC.addEventListener("pointermove", e => { if(miniC._d) miniJump(e); });
+miniC.addEventListener("pointerup", () => { miniC._d = false; });
 let last = performance.now(), hudT = 0;
 function frame(now){
   const dt = Math.min(0.1, (now-last)/1000); last = now;
@@ -998,6 +1484,8 @@ function frame(now){
   const tt = now/1000;
   for(const b of S.b) if(b && b.warn && b.warn.visible){ b.warn.position.y = 2.1 + Math.sin(tt*3)*0.1; b.warn.rotation.y = tt*2; }
   hudT += dt; if(hudT > 0.25){ hudT = 0; updateHud(); }
+  shipVisuals(tt);
+  miniT += dt; if(miniT > 0.5){ miniT = 0; drawMini(); }
   updateCam(); renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -1006,7 +1494,8 @@ if(window.innerWidth < 640){ document.getElementById("goals").classList.add("min
 if(!loadGame()) genWorld(20260 + Math.floor(Math.random()*100));
 checkGoals(); setTool("select"); updateCam();
 try{ if(!localStorage.getItem(HELP_KEY)) showHelp(); }catch(e){}
-window.__siedlung = {state:() => S, place:(t,x,y) => placeBuilding(t,x,y), check:checkPlace, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, toScreen:(x,y) => { updateCam(); camera.updateMatrixWorld(); const v = new THREE.Vector3(x+0.5, groundH(x+0.5, y+0.5), y+0.5).project(camera); return [(v.x+1)/2*window.innerWidth, (1-v.y)/2*window.innerHeight]; }};
+window.__siedlung = {state:() => S, place:(t,x,y) => placeBuilding(t,x,y), check:checkPlace, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
+  toScreen:(x,y) => { updateCam(); camera.updateMatrixWorld(); const v = new THREE.Vector3(x+0.5, groundH(x+0.5, y+0.5), y+0.5).project(camera); return [(v.x+1)/2*window.innerWidth, (1-v.y)/2*window.innerHeight]; }};
 requestAnimationFrame(frame);
 </script>
 </body>

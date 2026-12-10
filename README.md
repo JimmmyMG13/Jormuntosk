@@ -13,6 +13,7 @@ Reines HTML/JavaScript (ES-Module) mit Firebase Firestore, als PWA über GitHub 
 | `admin.html` | Verwaltung (Vorstand): Mitglieder, Kacheln, Export |
 | `checkin.html`, `markttagebuch.html`, `ideenboard.html` | Vereins-Tools |
 | `spiele.html`, `spiel-*.html` | Minispiele |
+| `spiel-siedlung.html` | «Siedlung»: Aufbauspiel mit three.js (Strassen, Träger, Warenketten, Archipel mit Werft, Hafen und Schiffen); Speicherstand nur lokal (`siedlung-save-v2`) |
 | `common.js` | Gemeinsame Logik (Firebase, Rollen, Sippenjahr, Jahrtierzeichen) |
 | `scripts/linkcheck.mjs` | Prüft lokale Links, Service-Worker-Dateien und dass keine externen Bibliotheken/Schriften geladen werden |
 | `scripts/wiki-data-check.mjs` | Prüft, ob Suchindex und Netz-Graph des Wikis zu den Daten der Seiten passen |
