@@ -2070,6 +2070,9 @@ function caveDepot(c){
   if(L === S.homeIsl) return S.b[0];
   return S.b.find(b => b && b.isDepot && !b.isMarket && b.status === "done" && islandAt(b.x, b.y) === L) || null;
 }
+/* Verpflegung darf auch aus Marktplätzen der Insel kommen */
+function caveSources(c){ const dp = caveDepot(c), L = islandAt(c.x, c.y); return [dp].concat(S.b.filter(b => b && b !== dp && b.isDepot && b.status === "done" && islandAt(b.x, b.y) === L)).filter(Boolean); }
+const caveHave = (c, g) => caveSources(c).reduce((n, d) => n + Math.max(0, d.stock[g]), 0);
 function caveNear(c){ return S.b.some(b => b && b.status === "done" && b.type !== "hq" && Math.hypot(b.x+b.w/2-c.x, b.y+b.h/2-c.y) <= 14) || (caveDepot(c) && Math.hypot(caveDepot(c).x-c.x, caveDepot(c).y-c.y) <= 16); }
 function showCave(c){
   const dp = caveDepot(c); let body;
@@ -2077,7 +2080,7 @@ function showCave(c){
   else if(!dp) body = "<p>Eine dunkle Höhle. Gründe zuerst einen Hafen auf dieser Insel, dann kann ein Trupp sie erkunden.</p>";
   else if(!caveNear(c)) body = "<p>Eine dunkle Höhle. Baue in der Nähe (bis ca. 14 Felder), damit ein Trupp den Weg findet.</p>";
   else {
-    const ok = Object.keys(CAVE_COST).every(g => dp.stock[g] >= CAVE_COST[g]);
+    const ok = Object.keys(CAVE_COST).every(g => caveHave(c, g) >= CAVE_COST[g]);
     body = `<p>Eine dunkle Höhle. Ein Trupp nimmt Verpflegung mit (${GI.brot} 2, ${GI.bier} 1) und sieht nach, was darin liegt.</p>` + (ok ? '<button class="btn" id="caveGo">🔦 Höhle erkunden</button>' : "<p>Im Lager fehlen Brot oder Bier.</p>");
   }
   openModal(`<h3>🕳️ Höhle</h3>${body}<div class="row"><button class="btn" id="caveX">Schliessen</button></div>`);
@@ -2086,7 +2089,8 @@ function showCave(c){
 }
 function exploreCave(c){
   const dp = caveDepot(c); if(!dp || c.done) return;
-  for(const g in CAVE_COST) dp.stock[g] -= CAVE_COST[g];
+  if(!Object.keys(CAVE_COST).every(g => caveHave(c, g) >= CAVE_COST[g])) return;
+  for(const g in CAVE_COST){ let n = CAVE_COST[g]; for(const d of caveSources(c)){ const t = Math.min(n, Math.max(0, d.stock[g])); d.stock[g] -= t; n -= t; } }
   let tot = 0; for(const l of CAVE_LOOT) tot += l.w;
   let x = Math.random()*tot, loot = CAVE_LOOT[0]; for(const l of CAVE_LOOT){ if((x -= l.w) < 0){ loot = l; break; } }
   for(const g in loot.g) dp.stock[g] += loot.g[g];
