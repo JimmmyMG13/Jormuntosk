@@ -694,6 +694,23 @@ function pile(g, x,z, kind){
   if(kind === "plank") for(let i=0;i<4;i++) bx(g, 0.5,0.05,0.14, C.plank, x,0.05*i,z+((i%2)?0.02:-0.02));
   else for(const [dx,dz,sz] of [[0,0,0.2],[0.22,0.05,0.16],[0.1,0.2,0.18]]) bx(g, sz,sz*0.8,sz, C.stoneL, x+dx,0,z+dz);
 }
+/* ---------- Figuren: Handwerker, Dorfbewohner ---------- */
+function makePersonMesh(tun, hat){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.13,0.34,6), mat(tun)); body.position.y = 0.2; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.09,8,6), mat(0xe2b98f)); head.position.y = 0.46; g.add(head);
+  if(hat != null){ const h = new THREE.Mesh(new THREE.ConeGeometry(0.1,0.1,6), mat(hat)); h.position.y = 0.57; g.add(h); }
+  return g;
+}
+const WORK_KIND = {chop:{sp:5.2, a0:-0.5, a1:1.1}, hammer:{sp:7, a0:-0.2, a1:1.2}, dig:{sp:2.6, a0:-0.1, a1:0.9}, hoe:{sp:3.2, a0:-0.4, a1:1.0}, rod:{sp:1.1, a0:-0.9, a1:-0.7}, pick:{sp:4.2, a0:-0.5, a1:1.1}};
+function worker(g, x, z, kind, tun){
+  const w = makePersonMesh(tun || 0xa5432b, 0x6b4a2b); w.position.set(x, 0, z);
+  const pv = new THREE.Group(); pv.position.set(0.1,0.42,0.06); w.add(pv);
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.34,5), mat(0x5a3e24)); stick.position.y = 0.15; pv.add(stick);
+  const tool = kind === "rod" ? new THREE.Mesh(new THREE.BoxGeometry(0.01,0.01,0.01), mat(0x5a3e24)) : new THREE.Mesh(new THREE.BoxGeometry(kind === "hoe" ? 0.14 : 0.11, 0.08, 0.04), mat(kind === "chop" || kind === "pick" ? C.iron : C.stoneL)); tool.position.y = 0.33; pv.add(tool);
+  if(kind === "rod"){ stick.scale.y = 2.2; stick.position.y = 0.3; }
+  w.userData.worker = {pv, kind, ph:Math.random()*6.28}; w.scale.setScalar(1.15); g.add(w); return w;
+}
 function makeModel(type){
   const g = new THREE.Group(), T = TYPES[type];
   if(type === "hq"){
@@ -711,10 +728,10 @@ function makeModel(type){
     bx(g, 0.5,0.12,0.16, C.wood, 1.2,0,3.2); bx(g, 0.28,0.5,0.28, 0xb08850, 0.15,0,2.2);
   } else if(type === "woodcutter"){
     bx(g, 1.1,0.6,0.9, C.plank, 0.8,0,0.75); gable(g, 1.1,0.9,0.5, C.roof, 0.8,0.6,0.75);
-    logs(g, 1.55,0,1.45, 5); cyl(g, 0.2,0.24,0.28, 0x8a5e34, 0.3,0,1.5); bx(g,0.05,0.35,0.05,C.iron,0.3,0.28,1.5);
+    logs(g, 1.55,0,1.45, 5); cyl(g, 0.2,0.24,0.28, 0x8a5e34, 0.3,0,1.5); bx(g,0.05,0.35,0.05,C.iron,0.3,0.28,1.5); worker(g, 0.7,1.6, "chop", 0x7a8f3a);
   } else if(type === "forester"){
     bx(g, 1.0,0.55,0.85, C.plank, 0.75,0,0.7); gable(g, 1.0,0.85,0.45, C.green, 0.75,0.55,0.7);
-    for(const [x,z] of [[1.55,1.4],[0.35,1.55],[1.7,0.5]]){ const c = new THREE.Mesh(new THREE.ConeGeometry(0.17,0.5,6), mat(0x3e7a3a)); c.position.set(x,0.25,z); g.add(c); }
+    for(const [x,z] of [[1.55,1.4],[0.35,1.55],[1.7,0.5]]){ const c = new THREE.Mesh(new THREE.ConeGeometry(0.17,0.5,6), mat(0x3e7a3a)); c.position.set(x,0.25,z); g.add(c); } worker(g, 1.35,1.05, "dig", 0x4a6fa5);
   } else if(type === "sawmill"){
     for(const [x,z] of [[0.4,0.3],[2.6,0.3],[0.4,1.4],[2.6,1.4]]) bx(g, 0.12,0.95,0.12, C.dark, x,0,z);
     gable(g, 2.5,1.3, 0.5, C.roof, 1.5,0.95,0.85);
@@ -723,11 +740,11 @@ function makeModel(type){
   } else if(type === "quarry"){
     for(const [x,z,s] of [[0.5,0.6,0.5],[1.1,0.4,0.4],[0.9,1.0,0.6],[1.5,1.3,0.45]]) bx(g, s,s*0.8,s, C.stoneL, x,0,z);
     bx(g, 0.1,1.0,0.1, C.dark, 1.6,0,0.5); bx(g, 0.1,1.0,0.1, C.dark, 1.9,0,0.5); bx(g, 0.5,0.08,0.1, C.dark, 1.75,1.0,0.5);
-    bx(g, 0.5,0.4,0.5, C.stone, 0.6,0,1.5);
+    bx(g, 0.5,0.4,0.5, C.stone, 0.6,0,1.5); worker(g, 1.05,1.15, "hammer", 0x8a5a9a);
   } else if(type === "fisher"){
     bx(g, 0.9,0.55,0.8, C.plank, 0.7,0,0.6); gable(g, 0.9,0.8,0.4, C.thatch, 0.7,0.55,0.6);
     bx(g, 0.5,0.05,1.0, C.wood, 1.5,0.05,1.1);
-    bx(g, 0.04,0.5,0.04, C.dark, 1.2,0,1.6); bx(g, 0.04,0.5,0.04, C.dark, 1.7,0,1.6); bx(g, 0.5,0.3,0.02, 0xc9bda0, 1.45,0.15,1.6);
+    bx(g, 0.04,0.5,0.04, C.dark, 1.2,0,1.6); bx(g, 0.04,0.5,0.04, C.dark, 1.7,0,1.6); bx(g, 0.5,0.3,0.02, 0xc9bda0, 1.45,0.15,1.6); worker(g, 1.1,1.35, "rod", 0x4a6fa5);
   } else if(type === "hut"){
     bx(g, 1.2,0.6,1.0, C.plank, 1,0,1); gable(g, 1.2,1.0,0.6, C.thatch, 1,0.6,1);
     bx(g, 0.2,0.4,0.2, C.stone, 1.5,0.9,0.8); bx(g, 0.28,0.46,0.05, C.dark, 1,0,1.52);
@@ -741,7 +758,7 @@ function makeModel(type){
     bx(g, 1.0,0.5,0.8, C.plank, 0.65,0,0.7); gable(g, 1.0,0.8,0.45, C.thatch, 0.65,0.5,0.7);
     for(let i=0;i<5;i++) bx(g, 0.14,0.14,0.95, i%2 ? 0xc8b04a : 0x9fbf4a, 1.45+i*0.3,0,0.55);
     const hay = new THREE.Mesh(new THREE.SphereGeometry(0.3,8,6), mat(0xd8be5a)); hay.scale.y = 0.8; hay.position.set(0.5,0.22,1.65); g.add(hay);
-    bx(g, 0.04,0.5,0.04, C.dark, 2.4,0,1.55);
+    bx(g, 0.04,0.5,0.04, C.dark, 2.4,0,1.55); worker(g, 1.7,1.5, "hoe", 0xc79a3a);
   } else if(type === "mill"){
     cyl(g, 0.5,0.38,1.15, C.stoneL, 1,0,0.95);
     const roof = new THREE.Mesh(new THREE.ConeGeometry(0.52,0.5,8), mat(C.roof)); roof.position.set(1,1.4,0.95); g.add(roof);
@@ -816,7 +833,7 @@ function makeModel(type){
     const mound = new THREE.Mesh(new THREE.SphereGeometry(0.95,10,6,0,Math.PI*2,0,Math.PI/2), mat(0x6b5a45)); mound.scale.y = 0.65; mound.position.set(1,0,0.85); g.add(mound);
     bx(g, 0.5,0.46,0.14, 0x15110d, 1,0,1.55);
     bx(g, 0.08,0.58,0.08, C.dark, 0.7,0,1.58); bx(g, 0.08,0.58,0.08, C.dark, 1.3,0,1.58); bx(g, 0.7,0.08,0.1, C.dark, 1,0.58,1.58);
-    bx(g, 0.4,0.2,0.3, C.iron, 1.7,0.06,1.65); for(const x of [1.6,1.75]) bx(g, 0.14,0.1,0.14, 0x8c3d2b, x,0.26,1.65);
+    bx(g, 0.4,0.2,0.3, C.iron, 1.7,0.06,1.65); for(const x of [1.6,1.75]) bx(g, 0.14,0.1,0.14, 0x8c3d2b, x,0.26,1.65); worker(g, 1.25,1.4, "pick", 0x5a8f86);
   } else if(type === "charcoal"){
     const mound = new THREE.Mesh(new THREE.SphereGeometry(0.72,10,6,0,Math.PI*2,0,Math.PI/2), mat(0x2b2a28)); mound.scale.y = 0.85; mound.position.set(0.85,0,0.85); g.add(mound);
     const smoke = new THREE.Mesh(new THREE.SphereGeometry(0.16,6,5), mat(0x8e8e8e)); smoke.position.set(0.85,0.95,0.85); g.add(smoke);
@@ -826,7 +843,7 @@ function makeModel(type){
     bx(g, 0.32,1.3,0.32, C.stoneL, 0.45,0,0.5);
     bx(g, 0.34,0.26,0.05, 0xff7733, 0.95,0.18,1.47);
     bx(g, 0.34,0.18,0.24, C.iron, 2.0,0.2,1.5); bx(g, 0.2,0.2,0.2, C.dark, 2.0,0,1.5);
-    for(const x of [2.3,2.45]) bx(g, 0.08,0.08,0.4, C.iron, x,0.05,1.1);
+    for(const x of [2.3,2.45]) bx(g, 0.08,0.08,0.4, C.iron, x,0.05,1.1); worker(g, 1.7,1.75, "hammer", 0x555a5e);
   } else if(type === "shipyard"){
     bx(g, 1.2,0.7,1.0, C.plank, 0.7,0,0.8); gable(g, 1.2,1.0,0.5, C.roof, 0.7,0.7,0.8);
     bx(g, 1.3,0.08,1.0, C.dark, 2.2,0,1.0);
@@ -1055,7 +1072,8 @@ function setBuildingLook(b){
     if(b.prog > 0){ b.model = orient(makeModel(b.type), b.def, b.rot); b.model.scale.y = 0.15+0.85*b.prog; b.vis.add(b.model); }
   } else { b.model = orient(makeModel(b.type), b.def, b.rot); b.vis.add(b.model); if(TYPES[b.type].coast) addJetty(b); }
   if(GFX === "high") b.vis.traverse(o => { if(o.isMesh && !o.userData.noShadow){ o.castShadow = true; o.receiveShadow = true; } });
-  b.sails = null; b.blade = null; if(b.model) b.model.traverse(o => { if(o.userData.sails) b.sails = o; if(o.userData.blade) b.blade = o; });
+  b.sails = null; b.blade = null; b.workers = []; if(b.model) b.model.traverse(o => { if(o.userData.sails) b.sails = o; if(o.userData.blade) b.blade = o; if(o.userData.worker) b.workers.push(o); });
+  if(b.status !== "done") for(const w of b.workers) w.visible = false;
   addLevelMarks(b);
 }
 /* ---------- Stufen ---------- */
@@ -1330,7 +1348,7 @@ function createJob(src, dst, g, dp){
   if(!best) return false;
   const a = best.path.length ? best.path[0] : best.cur;
   best.path = (best.path.length ? [a] : []).concat(routeFrom(a, r));
-  best.job = {src, dst, g, stage:"toSrc"}; best.idleT = 0;
+  best.job = {src, dst, g, stage:"toSrc"}; best.idleT = 0; best.idle = null; best.g.scale.y = 1;
   if(src.isDepot) src.res[g]++; else src.resOut[g]++;
   if(!dst.isDepot){ dst.transit[g]++; dst.lastIn = S.t; } else if(dst.isMarket) dst.inc[g]++;
   return true;
@@ -1480,6 +1498,37 @@ function updateWarn(){
   for(const b of S.b){ if(!b || !b.warn) continue; b.warn.visible = b !== S.b[0] && b.dep < 0 && !b.expedition && !(b.colony && b.status === "site") && !(b.def.noRoad && b.status === "done"); }
 }
 
+/* Freizeit der Träger: ruhen, herumschlendern, am Treffpunkt zusammenstehen */
+function gatherCell(H, net){
+  let best = -1, bd = 1e9;
+  for(const b of S.b){
+    if(!b || b.status !== "done" || !(b.def.cult === "thing" || (b.isMarket && b !== H))) continue;
+    const d = doorOf(b); if(net.dist[d] < 0 || net.dist[d] > 30) continue;
+    const dist = net.dist[d]; if(dist < bd){ bd = dist; best = d; }
+  }
+  return best;
+}
+function idleChoice(c, H, hDoor, net){
+  const r = Math.random();
+  if(r < 0.3){ c.idle = {t:6+Math.random()*14}; c.g.scale.y = 0.7; return; }                         /* rasten */
+  if(r < 0.6){                                                                                          /* schlendern */
+    const path = []; let cur = c.cur;
+    const steps = 3+Math.floor(Math.random()*6);
+    for(let k=0; k<steps; k++){
+      const x = cur%N, y = (cur/N)|0, opts = [];
+      for(const [dx,dy] of D4){ const nx = x+dx, ny = y+dy; if(!inb(nx,ny)) continue; const m = ny*N+nx; if(S.road[m] && net.dist[m] >= 0 && net.dist[m] <= 14 && m !== path[path.length-2]) opts.push(m); }
+      if(!opts.length) break; cur = opts[Math.floor(Math.random()*opts.length)]; path.push(cur);
+    }
+    if(path.length){ c.path = path; c.idle = {t:3+Math.random()*6}; c.idleWalk = true; return; }
+    c.idle = {t:5}; c.g.scale.y = 0.7; return;
+  }
+  if(r < 0.82){                                                                                         /* Treffpunkt */
+    const gc = gatherCell(H, net);
+    if(gc >= 0 && gc !== c.cur){ c.path = routeFrom(c.cur, bfs(gc)); c.idle = {t:8+Math.random()*14, off:true}; return; }
+  }
+  if(c.cur !== hDoor){ c.path = routeFrom(c.cur, net); }                                              /* zurück zum Lager */
+  c.idle = {t:3+Math.random()*5};
+}
 function moveCarriers(dt){
   for(const c of S.carriers){
     const H = S.b[c.home]; if(!H) continue;
@@ -1513,8 +1562,14 @@ function moveCarriers(dt){
       }
     } else {
       c.idleT += dt;
+      if(c.idle){
+        c.idle.t -= dt;
+        if(c.idle.off && !c.idle.placed){ c.idle.placed = true; const an = (c.home*7+S.carriers.indexOf(c))*2.4; c.pos.x += Math.cos(an)*0.4; c.pos.z += Math.sin(an)*0.4; }
+        if(c.idle.t <= 0){ c.idle = null; c.g.scale.y = 1; c.idleT = 1.5; }
+        continue;
+      }
       const net = S.nets[c.home];
-      if(c.idleT > 2.5 && c.cur !== hDoor && net && net.dist[c.cur] >= 0) c.path = routeFrom(c.cur, net);
+      if(c.idleT > 2.5 && net && net.dist[c.cur] >= 0) idleChoice(c, H, hDoor, net);
     }
   }
 }
@@ -1856,7 +1911,7 @@ function update(dt){
   S.treeT += dt;
   if(S.treeT > 2 || S.treesDirty){ S.treeT = 0; refreshTrees(); }
   for(const b of S.b){ if(!b || b === S.b[0]) continue; if(b.status === "site") siteUpdate(b, dt); else produce(b, dt); }
-  updateShips(dt); updateCaves(dt); updateExplorer(dt);
+  updateShips(dt); updateCaves(dt); updateExplorer(dt); updateVillagers(dt);
   S.logT += dt;
   if(S.logT >= 0.4){
     S.logT = 0; updateCult(); for(let i=0; i<S.flow.length; i++) if(S.flow[i]) S.flow[i] = S.flow[i] < 0.05 ? 0 : S.flow[i]*0.985; dispatch(); checkGoals(); ensureCarriers();
@@ -2076,6 +2131,58 @@ function renderInfo(force){
     if(mv) mv.onclick = () => { const o = b; placeRot = o.rot || 0; setTool(o.type); moving = o; setHint("Wähle den neuen Standort für " + o.def.name + ". Das Material bleibt erhalten, gebaut wird aber neu (Rechtsklick: abbrechen)."); };
     const del = document.getElementById("infoDel"); if(del) del.onclick = () => { removeBuilding(b, true); refreshTerrain(); selectBuilding(null); };
     document.getElementById("infoX").onclick = () => selectBuilding(null);
+  }
+}
+function updateWorkers(tt){
+  for(const b of S.b){
+    if(!b || !b.workers || !b.workers.length || b.status !== "done") continue;
+    if(Math.hypot(b.x-cam.tx, b.y-cam.tz) > cam.dist*1.4+18) continue;
+    const on = !b.st;
+    for(const w of b.workers){
+      const u = w.userData.worker, K = WORK_KIND[u.kind];
+      if(on){ const f = Math.sin(tt*K.sp+u.ph)*0.5+0.5; u.pv.rotation.x = K.a0+(K.a1-K.a0)*f; w.scale.y = 1.15; w.position.y = u.kind === "dig" ? Math.max(0, Math.sin(tt*K.sp+u.ph))*0.03 : 0; }
+      else { u.pv.rotation.x = 0.2; w.scale.y = 0.9; w.position.y = 0; }
+    }
+  }
+}
+/* Dorfleben: satte Bewohner gehen vor ihrem Haus spazieren */
+const villagersGroup = new THREE.Group(); scene.add(villagersGroup);
+const VILL = []; let villT = 0;
+const TUNIC = [0xb5533c,0x4a6fa5,0x7a8f3a,0x8a5a9a,0xc79a3a,0x5a8f86,0xd0b08a];
+function villOK(x, z){ if(!inb(Math.floor(x), Math.floor(z))) return false; const i = idx(Math.floor(x), Math.floor(z)); return !S.water[i] && S.bAt[i] < 0 && S.rockAt[i] < 0 && S.treeAt[i] < 0 && S.wall[i] !== 1; }
+function syncVillagers(){
+  const want = new Map();
+  for(const b of S.b){
+    if(!b || b.status !== "done" || !b.fed || !(b.type === "hut" || b.type === "hall")) continue;
+    if(Math.hypot(b.x-cam.tx, b.y-cam.tz) > cam.dist*1.3+16) continue;
+    want.set(b, b.type === "hall" ? 2 : 1);
+  }
+  for(let i=VILL.length-1; i>=0; i--){ const v = VILL[i], n = want.get(v.b); if(!n || v.idx >= n || S.b[v.b.id] !== v.b){ villagersGroup.remove(v.g); VILL.splice(i, 1); } }
+  for(const [b, n] of want) for(let k=0; k<n; k++){
+    if(VILL.some(v => v.b === b && v.idx === k) || VILL.length >= 26) continue;
+    const d = doorOf(b), g = makePersonMesh(TUNIC[(b.id*3+k) % TUNIC.length], k ? null : 0x6b4a2b);
+    const v = {b, idx:k, g, x:(d%N)+0.5+(Math.random()-0.5)*0.6, z:((d/N)|0)+0.5+0.6, tx:0, tz:0, has:false, wait:Math.random()*3, sit:false};
+    g.scale.setScalar(0.9); villagersGroup.add(g); VILL.push(v);
+  }
+}
+function updateVillagers(dt){
+  villT += dt; if(villT > 1.2){ villT = 0; syncVillagers(); }
+  for(const v of VILL){
+    if(v.wait > 0){ v.wait -= dt; if(v.wait <= 0) v.sit = false; }
+    else if(!v.has){
+      const d = doorOf(v.b), cx = (d%N)+0.5, cz = ((d/N)|0)+0.5;
+      for(let t=0; t<6; t++){
+        const a = Math.random()*6.28, r = 1.2+Math.random()*3, tx = cx+Math.cos(a)*r, tz = cz+Math.sin(a)*r;
+        let ok = villOK(tx, tz); for(let k=1; ok && k<=6; k++) ok = villOK(v.x+(tx-v.x)*k/6, v.z+(tz-v.z)*k/6);
+        if(ok){ v.tx = tx; v.tz = tz; v.has = true; break; }
+      }
+      if(!v.has) v.wait = 2;
+    } else {
+      const dx = v.tx-v.x, dz = v.tz-v.z, dd = Math.hypot(dx, dz), step = 0.8*dt;
+      if(dd <= step){ v.x = v.tx; v.z = v.tz; v.has = false; v.wait = 2+Math.random()*7; v.sit = Math.random() < 0.4; }
+      else { v.x += dx/dd*step; v.z += dz/dd*step; v.g.rotation.y = Math.atan2(dx, dz); }
+    }
+    v.g.position.set(v.x, groundH(v.x, v.z)+0.03, v.z); v.g.scale.y = v.sit ? 0.65 : 0.9;
   }
 }
 /* ---------- Entdecker ---------- */
@@ -2307,6 +2414,7 @@ function showHelp(){
    <li><b>Verteidigung &amp; Kult:</b> Wachtürme erweitern die Sicht, Palisaden und Tore (Verteidigung) umgrenzen deine Siedlung. Kultstätten geben Boni: Thing-Platz (Träger schneller, Bewohner essen langsamer), Thor-Heiligtum (Rohstoff-Betriebe in der Nähe +25 %), Odin-Heiligtum (Schiffe und Werft +30 %). Angriffe gibt es noch nicht: Palisaden und Türme sind bisher Grenze und Aussicht.</li>
    <li><b>Ausbau &amp; Namen:</b> Im Info-Fenster kannst du Gebäude benennen und bis Stufe 3 ausbauen (Material aus dem Lager, +25 % Tempo je Stufe, Wohnhäuser und Hallen bringen mehr Träger). 🔥 oben rechts zeigt den Warenfluss: rote Strassen sind überlastet.</li>
    <li><b>Entdecker 🧭</b> (Symbol oben): Zuerst baust du die Entdeckerhütte (Logistik), dort ist er einquartiert. Er läuft über Land und deckt Nebel auf, auf der eigenen Insel allein, auf anderen Inseln mit einem Schiff, das ihn absetzt und nach der Erkundung wieder abholt. Strassen decken den Nebel nur noch direkt daneben auf.</li>
+   <li><b>Leben im Dorf</b>: Träger ohne Auftrag rasten, schlendern über die Strassen oder treffen sich am Thing-Platz bzw. Marktplatz. Satte Bewohner gehen vor ihrem Haus spazieren, und an Holzfäller, Steinbruch, Mine, Fischer, Hof, Förster und Schmiede arbeitet eine Figur, solange das Gebäude arbeitet.</li>
    <li><b>Grafik &amp; Tageszeit</b>: Im Menü (☰) schaltest du Schatten (hoch/niedrig) und optional den Tag-Nacht-Wechsel ein (standardmässig immer Tag). Nachts leuchten Fenster und Feuer; Schornsteine rauchen, Mühlen drehen sich, Möwen kreisen. Auf dem Handy ist die Grafik standardmässig niedrig.</li>
    <li><b>Statussymbole</b> über den Gebäuden zeigen, warum etwas stillsteht: ⏳ wartet auf Material, 📦 Lager voll, 🚫 nichts mehr in Reichweite, 🍞 Hunger, ⛔ nicht angeschlossen. Unter 📦 stellst du pro Lager Mindest- und Höchstbestände und Prioritäten ein.</li>
   </ul>
@@ -2661,7 +2769,7 @@ function frame(now){
   for(const b of S.b) if(b && b.warn && b.warn.visible){ b.warn.position.y = 2.1 + Math.sin(tt*3)*0.1; b.warn.rotation.y = tt*2; }
   hudT += dt; if(hudT > 0.25){ hudT = 0; updateHud(); }
   seaTime.value = tt; treeTime.value = tt;
-  applyDaylight(); glowT += dt; if(glowT > 0.3){ glowT = 0; updateGlows(); }
+  updateWorkers(tt); applyDaylight(); glowT += dt; if(glowT > 0.3){ glowT = 0; updateGlows(); }
   if(document.getElementById("modal").hidden || true){ emitFx(dt); stepParticles(dt); stepGulls(dt, tt); }
   shipVisuals(tt);
   miniT += dt; if(miniT > 0.5){ miniT = 0; drawMini(); }
