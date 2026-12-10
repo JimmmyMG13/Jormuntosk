@@ -1264,24 +1264,39 @@ function setGate(x, y){
 }
 let wallMesh = null, gateGroup = null;
 function refreshWalls(){
-  if(wallMesh){ scene.remove(wallMesh); wallMesh.geometry.dispose(); wallMesh = null; }
+  if(wallMesh){ scene.remove(wallMesh); wallMesh.traverse(o => { if(o.geometry) o.geometry.dispose(); }); wallMesh = null; }
   if(gateGroup){ scene.remove(gateGroup); gateGroup.traverse(o => { if(o.geometry) o.geometry.dispose(); }); gateGroup = null; }
-  const pts = [], gates = [];
+  const pts = [], gates = [], bars = [];
   const w = (x,y) => inb(x,y) && S.wall[idx(x,y)] >= 1;
   for(let y=0; y<N; y++) for(let x=0; x<N; x++){
     const v = S.wall[idx(x,y)]; if(!v) continue;
     if(v === 2){ gates.push([x,y]); continue; }
-    const cx = x+0.5, cz = y+0.5, hs = hash2(x, y, 7);
-    pts.push([cx, cz, hs]);
-    if(w(x+1,y)){ pts.push([cx+0.25, cz, hash2(x,y,8)], [cx+0.5, cz, hash2(x,y,9)]); }
-    if(w(x,y+1)){ pts.push([cx, cz+0.25, hash2(x,y,10)], [cx, cz+0.5, hash2(x,y,11)]); }
-    if(!w(x+1,y) && !w(x,y+1) && !w(x-1,y) && !w(x,y-1)) pts.push([cx+0.2, cz+0.1, hash2(x,y,12)], [cx-0.2, cz-0.1, hash2(x,y,13)]);
+    const cx = x+0.5, cz = y+0.5;
+    pts.push([cx, cz, hash2(x, y, 7)]);
+    for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]){
+      if(!w(x+dx,y+dy)) continue;
+      const len = Math.hypot(dx,dy), gate = S.wall[idx(x+dx,y+dy)] === 2, n = Math.round(len*7);
+      for(let k=1; k<=n; k++){ if(k === n && !gate) continue; const t = k/n; pts.push([cx+dx*t, cz+dy*t, hash2(x*3+k, y*3+dx*2+dy, 8)]); }
+      bars.push([cx+dx/2, cz+dy/2, len, Math.atan2(-dy, dx)]);
+    }
   }
   if(pts.length){
-    const geo = new THREE.CylinderGeometry(0.03, 0.085, 1, 5); geo.translate(0, 0.5, 0);
-    wallMesh = new THREE.InstancedMesh(geo, new THREE.MeshPhongMaterial({color:0x8a6a40, flatShading:true, shininess:0, specular:0x000000}), pts.length);
-    pts.forEach((p, k) => { const h = 0.95+p[2]*0.35; _p.set(p[0], groundH(p[0], p[1])-0.02, p[1]); _q.identity(); _s.set(1, h, 1); _m.compose(_p, _q, _s); wallMesh.setMatrixAt(k, _m); });
-    wallMesh.instanceMatrix.needsUpdate = true; scene.add(wallMesh);
+    const geo = new THREE.CylinderGeometry(0.07, 0.1, 1, 6); geo.translate(0, 0.5, 0);
+    const tip = new THREE.ConeGeometry(0.07, 0.2, 6); tip.translate(0, 0.1, 0);
+    const wm = new THREE.MeshPhongMaterial({color:0x8a6a40, flatShading:true, shininess:0, specular:0x000000});
+    const tm = new THREE.MeshPhongMaterial({color:0x7a5a34, flatShading:true, shininess:0, specular:0x000000});
+    const a = new THREE.InstancedMesh(geo, wm, pts.length), t = new THREE.InstancedMesh(tip, tm, pts.length);
+    pts.forEach((p, k) => { const h = 0.95+p[2]*0.4, y0 = groundH(p[0], p[1])-0.03;
+      _p.set(p[0], y0, p[1]); _q.identity(); _s.set(1, h, 1); _m.compose(_p, _q, _s); a.setMatrixAt(k, _m);
+      _p.set(p[0], y0+h, p[1]); _s.set(1,1,1); _m.compose(_p, _q, _s); t.setMatrixAt(k, _m); });
+    a.instanceMatrix.needsUpdate = t.instanceMatrix.needsUpdate = true;
+    wallMesh = new THREE.Group(); wallMesh.add(a, t);
+    if(bars.length){
+      const bm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.07, 0.24), mat(0x5a3e24), bars.length*2);
+      bars.forEach((r, k) => { for(let j=0; j<2; j++){ const gy = groundH(r[0], r[1]); _p.set(r[0], gy+0.3+j*0.42, r[1]); _q.setFromEuler(_e.set(0, r[3], 0)); _s.set(r[2], 1, 1); _m.compose(_p, _q, _s); bm.setMatrixAt(k*2+j, _m); } });
+      bm.instanceMatrix.needsUpdate = true; wallMesh.add(bm);
+    }
+    scene.add(wallMesh);
   }
   gateGroup = new THREE.Group(); scene.add(gateGroup);
   for(const [x,y] of gates){
