@@ -1314,6 +1314,7 @@ function refreshWalls(){
     pts.push([cx, cz, hash2(x, y, 7)]);
     for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]){
       if(!w(x+dx,y+dy)) continue;
+      if(dx && dy && (w(x+dx,y) || w(x,y+dy))) continue;   /* Diagonale nur, wenn kein rechter Winkel besteht */
       const len = Math.hypot(dx,dy), gate = S.wall[idx(x+dx,y+dy)] === 2, n = Math.round(len*7);
       for(let k=1; k<=n; k++){ if(k === n && !gate) continue; const t = k/n; pts.push([cx+dx*t, cz+dy*t, hash2(x*3+k, y*3+dx*2+dy, 8)]); }
       bars.push([cx+dx/2, cz+dy/2, len, Math.atan2(-dy, dx)]);
