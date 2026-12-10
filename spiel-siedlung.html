@@ -145,6 +145,7 @@ body.statdock.stockdock #info{right:854px}
     <span title="Flotte verwalten" id="fleetBtn" style="cursor:pointer">⛵ <b id="rShips">0</b></span>
     <span title="Händler im Hafen" id="tradeBtn" style="cursor:pointer;display:none">🏴 <b id="rTrade">0</b></span>
     <span title="Lieferrouten verwalten" id="routeBtn" style="cursor:pointer">🚚 <b id="rRoutes">0</b></span>
+    <span title="Plünderer!" id="raidHud" style="display:none">🏴 <b id="rRaid"></b></span>
     <span title="Krieger" id="warHud" style="display:none">🛡️ <b id="rWar"></b></span>
     <span title="Gelage" id="feastBtn" style="cursor:pointer;display:none">🍻 <b id="rFeast" style="min-width:2.6em"></b></span>
     <span title="Entdecker" id="explBtn" style="cursor:pointer">🧭</span>
@@ -1386,7 +1387,7 @@ function addBuildingVisual(b){
   b.vis = g; b.stSp = null; b.stIc = null; buildingsGroup.add(g);
   const warn = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), new THREE.MeshBasicMaterial({color:0xe04a3a}));
   warn.position.set(b.w/2, 2.1, b.h/2); warn.visible = false; g.add(warn); b.warn = warn;
-  setBuildingLook(b); syncWarriors(b);
+  setBuildingLook(b); syncWarriors(b); syncDamage(b);
 }
 function addJetty(b){
   if(b.sea < 0) return;
@@ -1889,7 +1890,7 @@ function dispatchDepot(dp){
   if(!S.carriers.some(c => !c.job && !c.route && (c.home === dp.id || sameNet(c.home, dp)))) return;
   const prods = [dp], dem = [];
   for(const b of S.b){
-    if(!b || b === dp || b.dep !== dp.id || b.isDepot || b.route) continue;
+    if(!b || b === dp || b.dep !== dp.id || b.isDepot || b.route || b.dmg) continue;
     if(b.status === "done" && b.def.out) prods.push(b);
     if(b.status === "site"){ if(b.expedition) continue; for(const g of GOODS){ const n = (b.need[g]||0)-b.got[g]-b.transit[g]; for(let k=0; k<n; k++) dem.push({b, g}); } }
     else if(b.def.inn){
@@ -2003,6 +2004,7 @@ function statusOf(b){
     const miss = GOODS.filter(g => b.need[g] > b.got[g]);
     return miss.length ? {ic:"⏳", t:"Wartet auf " + miss.map(g => GN[g]).join(", ") + "."} : null;
   }
+  if(b.dmg) return {ic:"🔧", t: b.rep > 0 ? "Reparatur läuft: noch " + Math.ceil(b.rep) + " s." : "Von Plünderern beschädigt: ausser Betrieb, bis sie repariert wird (Knopf 🔧, kostet Holz und Bretter)."};
   if(b.def.noRoad) return null;
   if(b.dep < 0 && !b.isDepot) return {ic:"⛔", t:"Nicht an ein Lager angeschlossen."};
   if(D.eats){
@@ -2314,7 +2316,7 @@ function warCap(b){ return WARCAP[Math.min(lvlOf(b), WARCAP.length)-1]; }
 function warTotal(){ let n = 0; for(const b of S.b) if(b && b.def.barracks && b.status === "done") n += b.war || 0; return n; }
 function syncWarriors(b){
   if(!b.vis) return;
-  const n = b.status === "done" ? (b.war || 0) : 0;
+  const n = b.status === "done" ? Math.max(0, (b.war || 0)-(b.away || 0)) : 0;
   if(b.warG && b.warG.userData.n === n) return;
   if(b.warG){ b.vis.remove(b.warG); b.warG = null; }
   if(n <= 0) return;
@@ -2333,6 +2335,7 @@ function syncWarriors(b){
 }
 function produce(b, dt){
   const D = b.def;
+  if(b.dmg) return;
   if(D.barracks){
     if((b.war || 0) >= warCap(b)){ b.timer = 0; return; }
     b.timer += dt;
@@ -2498,14 +2501,14 @@ function checkGoals(){
 /* ---------- Speichern ---------- */
 function saveGame(){
   try{
-    const d = {v:4, trained:S.trained || 0, raid:S.raid, feast:S.feast, feastCd:S.feastCd, routes:S.routes, routeId:S.routeId, seed:S.seed, t:S.t, stock:S.stock, made:S.made, used:S.used || emptyG(), won:S.won, colN:S.colN, shipId:S.shipId,
+    const d = {v:4, trained:S.trained || 0, waves:S.waves || 0, raid:S.raid, feast:S.feast, feastCd:S.feastCd, routes:S.routes, routeId:S.routeId, seed:S.seed, t:S.t, stock:S.stock, made:S.made, used:S.used || emptyG(), won:S.won, colN:S.colN, shipId:S.shipId,
       hv:Array.from(S.hv, v => Math.round(v*1000)), seen:Array.from(S.seen).join(""), river:Array.from(S.river.keys()).filter(i => S.river[i]), ford:Array.from(S.ford.keys()).filter(i => S.ford[i] === 1), bridge:Array.from(S.ford.keys()).filter(i => S.ford[i] === 2),
       expl:S.expl ? {state:S.expl.state, cell:S.expl.cell, x:S.expl.x, z:S.expl.z, tgt:S.expl.tgt, isl:S.expl.isl, landing:S.expl.landing, landLand:S.expl.landLand, t:S.expl.t} : null, caves:S.caves.map(c => [c.x, c.y, c.done ? 1 : 0, c.msg || "", c.order ? (c.order.stage === "run" ? Math.max(1, Math.round(c.order.t)) : 0) : -1]), wall:Array.from(S.wall.keys()).filter(i => S.wall[i]).map(i => i*3+S.wall[i]), dirt:Array.from(S.dirt.keys()).filter(i => S.dirt[i]),
       trees:S.trees.map(t => t ? [t.x, t.y, +t.g.toFixed(2), +t.jx.toFixed(2), +t.jz.toFixed(2), +t.s.toFixed(2), +t.c.toFixed(2), +t.yaw.toFixed(2)] : 0),
       rocks:S.rocks.map(r => r ? [r.x, r.y, r.amt, r.s, r.yaw, r.k, r.m] : 0),
       dep:Array.from(S.depK.keys()).filter(i => S.depK[i] || S.depKnown[i]).map(i => [i, S.depK[i], S.depA[i], S.depR[i], S.depKnown[i]]), marks:S.marks,
       roads:Array.from(S.road.keys()).filter(i => S.road[i]),
-      b:S.b.map(b => b ? {type:b.type, x:b.x, y:b.y, status:b.status, got:b.got, prog:b.prog, inb:b.inb, outb:b.outb, timer:b.timer, fed:b.fed, eat:b.eat, meals:b.meals, war:b.war || 0, build:b.build, y0:b.y0, rot:b.rot || 0, terr:b.terr || 0, lvl:b.lvl || 1, upT:b.upT || 0, prio:b.prio ? 1 : 0,
+      b:S.b.map(b => b ? {type:b.type, x:b.x, y:b.y, status:b.status, got:b.got, prog:b.prog, inb:b.inb, outb:b.outb, timer:b.timer, fed:b.fed, eat:b.eat, meals:b.meals, war:b.war || 0, dmg:b.dmg ? 1 : 0, build:b.build, y0:b.y0, rot:b.rot || 0, terr:b.terr || 0, lvl:b.lvl || 1, upT:b.upT || 0, prio:b.prio ? 1 : 0,
         exp:b.expedition ? 1 : 0, col:b.colony ? 1 : 0, name:b.name, stock:b.isDepot && b !== S.b[0] ? b.stock : null, cfg:b.isDepot ? b.cfg : null} : 0),
       ships:S.ships.map(s => ({cur:s.cur, x:s.x, z:s.z, tang:s.tang, cargo:s.cargo, mode:s.mode, rep:s.rep, q:(s.path.length ? [{t:"go", to:s.path[s.path.length-1]}] : []).concat(s.q)}))};
     localStorage.setItem(SAVE_KEY, JSON.stringify(d));
@@ -2515,7 +2518,7 @@ function loadGame(){
   let d; try{ d = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); }catch(e){ d = null; }
   if(!d || d.v !== 4) return false;
   try{
-    S = newState(d.seed); S.raid = d.raid || "mittel"; S.trained = d.trained || 0; S.feast = d.feast || 0; S.feastCd = d.feastCd || 0; S.routes = d.routes || []; S.routeId = d.routeId || 0; S.t = d.t; S.won = !!d.won; S.colN = d.colN || 0; S.shipId = d.shipId || 0;
+    S = newState(d.seed); S.raid = d.raid || "mittel"; S.trained = d.trained || 0; S.waves = d.waves || 0; S.feast = d.feast || 0; S.feastCd = d.feastCd || 0; S.routes = d.routes || []; S.routeId = d.routeId || 0; S.t = d.t; S.won = !!d.won; S.colN = d.colN || 0; S.shipId = d.shipId || 0;
     S.hv = Float32Array.from(d.hv, v => v/1000); S.stock = Object.assign(emptyG(), d.stock); S.made = Object.assign(emptyG(), d.made || {}); S.used = Object.assign(emptyG(), d.used || {}); S.hist = [];
     for(const i of d.dirt) S.dirt[i] = 1;
     for(const i of d.river || []) S.river[i] = 1;
@@ -2534,7 +2537,7 @@ function loadGame(){
       if(!b){ S.b.push(null); return; }
       const T = TYPES[b.type], rot = b.rot || 0, [bw, bh] = dimsOf(T, rot);
       const o = {id:i, type:b.type, def:T, x:b.x, y:b.y, w:bw, h:bh, rot, status:b.status, need:Object.assign(emptyG(), T.cost), got:Object.assign(emptyG(), b.got), transit:emptyG(),
-        prog:b.prog, inb:Object.assign(emptyG(), b.inb), outb:Object.assign(emptyG(), b.outb), resOut:emptyG(), timer:b.timer, fed:b.fed, eat:b.eat, meals:b.meals || 0, war:b.war || 0, build:b.build || 0,
+        prog:b.prog, inb:Object.assign(emptyG(), b.inb), outb:Object.assign(emptyG(), b.outb), resOut:emptyG(), timer:b.timer, fed:b.fed, eat:b.eat, meals:b.meals || 0, war:b.war || 0, dmg:!!b.dmg, rep:0, build:b.build || 0,
         y0:b.y0, vis:null, warn:null, dep:-1, isDepot:false, expedition:!!b.exp, colony:!!b.col, sea:-1, name:b.name || "", terr:b.terr || 0, cfg:b.cfg || {}, lvl:b.lvl || 1, upT:b.upT || 0, prio:!!b.prio};
       o.need.stein += o.terr;
       if(T.coast) o.sea = findSea(o.x, o.y, o.w, o.h);
@@ -2565,7 +2568,8 @@ function update(dt){
   S.treeT += dt;
   if(S.treeT > 2 || S.treesDirty){ S.treeT = 0; refreshTrees(); }
   for(const b of S.b){ if(!b || b === S.b[0]) continue; if(b.status === "site") siteUpdate(b, dt); else produce(b, dt); }
-  updateShips(dt); updateCaves(dt); updateExplorer(dt); updateGeologists(dt); updateVillagers(dt); updateCritters(dt); updateTrader(dt);
+  updateShips(dt); updateCaves(dt); updateExplorer(dt); updateGeologists(dt); updateVillagers(dt); updateCritters(dt); updateTrader(dt); updateRaid(dt);
+  for(const b of S.b) if(b && b.rep > 0){ b.rep -= dt; if(b.rep <= 0){ b.rep = 0; b.dmg = false; syncDamage(b); toast(b.def.name + " ist repariert und arbeitet wieder."); } }
   S.logT += dt;
   if(S.logT >= 0.4){
     S.logT = 0; updateCult(); for(let i=0; i<S.flow.length; i++) if(S.flow[i]) S.flow[i] = S.flow[i] < 0.05 ? 0 : S.flow[i]*0.985; dispatch(); checkGoals(); ensureCarriers();
@@ -2751,6 +2755,7 @@ function updateHud(){
   updateGoodsBar();
   f("rTraeger", S.carriers.filter(c => !c.job).length + "/" + S.carriers.length); f("rPop", population()); f("rShips", S.ships.length + "/" + maxShips()); f("rRoutes", S.routes.length);
   { const tb = document.getElementById("tradeBtn"), on = !!(S.trader && S.trader.state === "dock"); tb.style.display = on ? "" : "none"; if(on) f("rTrade", Math.ceil(S.trader.t) + " s"); }
+  { const rh = document.getElementById("raidHud"); rh.style.display = S.rd ? "" : "none"; if(S.rd) f("rRaid", S.rd.state === "in" ? "Segel!" : S.rd.state === "land" ? "Kampf!" : "Abzug"); }
   { const wt = warTotal(), wh = document.getElementById("warHud"); wh.style.display = wt > 0 ? "" : "none"; f("rWar", wt); }
   { const fb = document.getElementById("feastBtn"), on = S.feastCd > 0; fb.style.display = on ? "" : "none"; if(on){ const t = Math.ceil(S.feast > 0 ? S.feast : S.feastCd); f("rFeast", Math.floor(t/60) + ":" + String(t%60).padStart(2, "0")); fb.style.opacity = S.feast > 0 ? 1 : 0.55; fb.title = S.feast > 0 ? "Gelage läuft: Träger +30 % Tempo" : "Abkühlzeit bis zum nächsten Gelage"; } }
   const m = Math.floor(S.t/60), s = Math.floor(S.t%60); f("rTime", m + ":" + String(s).padStart(2, "0"));
@@ -2828,7 +2833,7 @@ function renderInfo(force){
     if(b.def.cult === "thing") li.push("Wirkt in " + b.def.fxr + " Feldern: Träger +25 % Tempo, Bewohner essen langsamer.");
     if(b.def.cult === "thor") li.push("Wirkt in " + b.def.fxr + " Feldern auf Rohstoff-Betriebe.");
     if(b.def.cult === "odin") li.push("Wirkt auf der ganzen Karte: Schiffe und Werft +30 %.");
-    if(b.def.barracks && b.status === "done") li.push("🛡️ Krieger: " + (b.war||0) + " / " + warCap(b) + ".");
+    if(b.def.barracks && b.status === "done") li.push("🛡️ Krieger: " + (b.war||0) + " / " + warCap(b) + ((b.away||0) > 0 ? " (" + b.away + " im Einsatz)" : "") + ".");
     if(b.type === "tower") li.push("Sichtradius: " + b.def.view + " Felder.");
     if(b.type === "explorerhut") li.push("Hier ist der Entdecker einquartiert (🧭 oben in der Leiste).");
     if(b.type === "geologist"){ const G = S.geos.find(x => x.hut === b.id); li.push(G ? geoState(G) : "Der Geologe zieht gleich ein."); li.push("Werkzeug 🔍 Suchen in der Kategorie Bergbau: Tippe auf ein Landfeld, der Geologe prüft den Boden im ganzen zusammenhängenden Bergland."); }
@@ -2854,10 +2859,11 @@ function renderInfo(force){
   }
   const feastUi = (b.type === "hq" || (b.type === "hall" && b.status === "done")) ? `<button class="btn${S.feast > 0 ? " on" : ""}" id="infoFeast" title="Kostet ${Object.entries(FEAST.cost).map(([g,n]) => n + " " + GN[g]).join(" und ")} aus dem Langhaus. Danach laufen alle Träger ${Math.round(FEAST.dur/60)} Minuten lang ${Math.round((FEAST.mul-1)*100)} % schneller.">🍻 Gelage ausrufen ${Object.entries(FEAST.cost).map(([g,n]) => GI[g]+n).join(" ")}</button>` : "";
   if(feastUi){ const fw = feastWhy(); li.push(S.feast > 0 ? "🍻 Gelage läuft noch " + Math.ceil(S.feast) + " s: Träger +30 % Tempo." : fw ? "🍻 Gelage: " + fw : "🍻 Gelage möglich: Träger +30 % Tempo für " + Math.round(FEAST.dur/60) + " Minuten."); }
+  const repBtn = b.dmg && !(b.rep > 0) ? `<button class="btn primary" id="infoRepair">🔧 Reparieren ${Object.entries(REPAIR_COST).map(([g,n]) => GI[g]+n).join(" ")}</button>` : "";
   const upBtn = upgradable(b) && lvlOf(b) < maxLvl(b) && !(b.upT > 0) ? `<button class="btn" id="infoUp" title="Kosten aus dem Lager">⬆ Ausbauen ${Object.entries(upCost(b)).map(([g,n]) => GI[g]+n).join(" ")}</button>` : "";
   const html = `<h3>${b.def.icon} ${b.def.name}${b.name ? " – " + esc(b.name) : ""}</h3><input id="infoName" maxlength="24" placeholder="Name vergeben" value="${esc(b.name || "")}" style="width:100%;box-sizing:border-box;margin-bottom:6px">` + (conn ? "" : `<p style="color:#ffb4a8">Nicht an ein Lager angeschlossen. Lege eine Strasse zum gelben Eingangsfeld.</p>`) +
     (b.def.desc ? `<p>${b.def.desc}</p>` : "") + li.map(t => `<p>${t}</p>`).join("") +
-    `<div class="row">${routeUi}${feastUi}${b.status === "site" && !b.expedition ? `<button class="btn${b.prio ? " on" : ""}" id="infoPrio" title="Der nächste freie Träger liefert zuerst an diese Baustelle">⭐ ${b.prio ? "Priorität aus" : "Priorisieren"}</button>` : ""}${upBtn}${b === S.b[0] ? "" : '<button class="btn" id="infoDel">🔨 Abreissen</button>'}${movable(b) ? '<button class="btn" id="infoMove">🚚 Versetzen</button>' : ""}<button class="btn" id="infoX">✕</button></div>`;
+    `<div class="row">${repBtn}${routeUi}${feastUi}${b.status === "site" && !b.expedition ? `<button class="btn${b.prio ? " on" : ""}" id="infoPrio" title="Der nächste freie Träger liefert zuerst an diese Baustelle">⭐ ${b.prio ? "Priorität aus" : "Priorisieren"}</button>` : ""}${upBtn}${b === S.b[0] ? "" : '<button class="btn" id="infoDel">🔨 Abreissen</button>'}${movable(b) ? '<button class="btn" id="infoMove">🚚 Versetzen</button>' : ""}<button class="btn" id="infoX">✕</button></div>`;
   if(force || el.dataset.h !== html){
     el.dataset.h = html; el.innerHTML = html;
     const pr = document.getElementById("infoPrio"); if(pr) pr.onclick = () => { b.prio = !b.prio; S.dirty = true; renderInfo(true); toast(b.prio ? "Baustelle priorisiert." : "Priorität aufgehoben."); };
@@ -2870,6 +2876,7 @@ function renderInfo(force){
     rt("rtDel", () => routeDissolve(rrr)); rt("rtDirect", () => { rrr.direct = !rrr.direct; });
     el.querySelectorAll("[data-rt]").forEach(e => e.onclick = () => { const r = routeOf(+e.dataset.rt); if(r){ r.stops.push(b.id); syncRoutes(); S.dirty = true; saveGame(); toast("Zu «" + routeName(r) + "» hinzugefügt."); renderInfo(true); } });
     { const fe = document.getElementById("infoFeast"); if(fe) fe.onclick = () => { startFeast(); saveGame(); renderInfo(true); }; }
+    { const rp = document.getElementById("infoRepair"); if(rp) rp.onclick = () => { repairBuilding(b); renderInfo(true); }; }
     const up = document.getElementById("infoUp"); if(up) up.onclick = () => { upgradeBuilding(b); renderInfo(true); };
     const nm = document.getElementById("infoName"); if(nm) nm.onchange = () => { b.name = nm.value.trim().slice(0, 24); saveGame(); renderInfo(true); };
     const mv = document.getElementById("infoMove");
@@ -3160,6 +3167,184 @@ function updateTrader(dt){
   let da = T.tang-T.ang; while(da > Math.PI) da -= 2*Math.PI; while(da < -Math.PI) da += 2*Math.PI; T.ang += da*0.08;
   T.vis.rotation.y = T.ang; T.vis.position.set(T.x, 0.07+Math.sin(S.t*2+3)*0.03, T.z); T.vis.rotation.z = Math.sin(S.t*1.6+3)*0.03;
   T.vis.visible = !!S.seen[idx(Math.floor(T.x), Math.floor(T.z))];
+}
+/* ---------- Plünderer (Etappe 3) ---------- */
+const RAID = {leicht:{base:2, gap:[900,1200], cap:8}, mittel:{base:3, gap:[600,850], cap:14}, schwer:{base:5, gap:[420,600], cap:22}};
+const RAID_FIRST = 1650, REPAIR_COST = {holz:2, brett:2}, REPAIR_TIME = 8;
+const RU = {rSpeed:1.7, dSpeed:2.4, rHp:3, dHp:4, rDps:0.8, dDps:1.2, reach:0.8};
+function raidShipMesh(){
+  const g = makeShip(), tint = {};
+  g.traverse(o => { if(!o.isMesh) return; const h = o.material.color.getHex(); if(h === 0xd8cfb4 || h === 0xa5432b || h === 0xd8b878){ const k = h === 0xd8cfb4 ? 0x2d2a2a : h === 0xa5432b ? 0x6b1d1d : 0x4a3a2a; if(!tint[h]) tint[h] = new THREE.MeshPhongMaterial({color:k, flatShading:true}); o.material = tint[h]; } });
+  const flag = new THREE.Mesh(new THREE.BoxGeometry(0.32,0.2,0.02), mat(0x111111)); flag.position.set(0.16,1.75,0); flag.rotation.y = Math.PI/2; g.add(flag);
+  return g;
+}
+function raidMesh(kind){
+  if(kind === "d"){ const w = makePersonMesh(0x3b5d8c, 0x9aa3ab); w.scale.setScalar(1.15); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.03,10), mat(0xa5432b)); sh.rotation.x = Math.PI/2; sh.position.set(-0.13,0.25,0.06); w.add(sh); const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.75,5), mat(0x8a6a42)); sp.position.set(0.14,0.38,0); w.add(sp); return w; }
+  const w = makePersonMesh(0x2a2626, 0x111111); w.scale.setScalar(1.15);
+  const ax = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.09,0.03), mat(0x9aa3ab)); ax.position.set(0.15,0.5,0); w.add(ax);
+  const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.4,5), mat(0x5a3e24)); hd.position.set(0.15,0.36,0); w.add(hd);
+  return w;
+}
+function raidUnit(kind, x, z, extra){
+  const u = Object.assign({kind, x, z, hp: kind === "d" ? RU.dHp : RU.rHp, mesh:raidMesh(kind), st:"walk", t:0, loot:null}, extra || {});
+  shipsGroup.add(u.mesh); placeUnit(u); return u;
+}
+function placeUnit(u){ u.mesh.position.set(u.x, groundH(u.x, u.z)+0.02, u.z); u.mesh.visible = !!S.seen[idx(Math.max(0, Math.min(N-1, Math.floor(u.x))), Math.max(0, Math.min(N-1, Math.floor(u.z))))]; }
+function stepTo(u, tx, tz, sp, dt){
+  const dx = tx-u.x, dz = tz-u.z, d = Math.hypot(dx, dz);
+  if(d > 0.001){ const s = Math.min(d, sp*dt); u.x += dx/d*s; u.z += dz/d*s; u.mesh.rotation.y = Math.atan2(-dz, dx); }
+  return d;
+}
+function rectDist(b, x, z){ const px = Math.max(b.x, Math.min(b.x+b.w, x)), pz = Math.max(b.y, Math.min(b.y+b.h, z)); return Math.hypot(x-px, z-pz); }
+function raidActive(){ return !!(S.rd); }
+function spawnRaid(force){
+  const L = RAID[S.raid]; if(!L || S.rd) return false;
+  const cands = [];
+  for(const b of S.b){
+    if(!b || b.status !== "done" || b.isDepot || b.dmg) continue;
+    const cx = b.x+b.w/2, cy = b.y+b.h/2; let best = -1, bd = 1e9;
+    for(let sy=Math.floor(cy)-22; sy<=cy+22; sy++) for(let sx=Math.floor(cx)-22; sx<=cx+22; sx++){
+      if(!inb(sx,sy)) continue; const i = idx(sx,sy); if(!S.ocean[i] || S.ford[i] === 2) continue;
+      const d = Math.hypot(sx+0.5-cx, sy+0.5-cy); if(d < bd){ bd = d; best = i; }
+    }
+    if(best >= 0) cands.push({b, sea:best, d:bd});
+  }
+  cands.sort((a,c) => a.d-c.d);
+  for(const c of cands.slice(0,5).sort(() => Math.random()-0.5)){
+    const dist = new Int16Array(N*N).fill(-1), q = [c.sea]; dist[c.sea] = 0;
+    for(let h=0; h<q.length; h++){
+      const cc = q[h], x = cc%N, y = (cc/N)|0;
+      for(const [dx,dy] of D8){ const nx = x+dx, ny = y+dy; if(!inb(nx,ny)) continue; const m = ny*N+nx; if(dist[m] >= 0 || !S.ocean[m] || S.ford[m] === 2) continue; if(dx && dy && !(S.ocean[y*N+nx] && S.ocean[ny*N+x])) continue; dist[m] = dist[cc]+1; q.push(m); }
+    }
+    const far = q.filter(k => dist[k] >= 40); let from;
+    if(far.length) from = far[Math.floor(Math.random()*far.length)]; else { from = q[q.length-1]; if(dist[from] < 10) continue; }
+    const path = waterPath(from, c.sea); if(!path || !path.length) continue;
+    const n = Math.min(L.cap, L.base + (S.waves || 0));
+    const vis = raidShipMesh(); shipsGroup.add(vis);
+    S.rd = {state:"in", tb:c.b.id, sea:c.sea, from, n, units:[], defs:[], ship:{x:(from%N)+0.5, z:((from/N)|0)+0.5, cur:from, path, vis, ang:0, tang:0}, t:0, dmg:0, stolen:0, fallen:0, killed:0, escaped:0};
+    /* Krieger rücken schon bei der Warnung aus und halten das Ziel */
+    const tb = c.b, tx = tb.x+tb.w/2, tz = tb.y+tb.h/2; let k = 0;
+    const raks = S.b.filter(r => r && r.def.barracks && r.status === "done" && (r.war||0)-(r.away||0) > 0 && Math.hypot(r.x+r.w/2-tx, r.y+r.h/2-tz) <= 45).sort((a,e) => Math.hypot(a.x-tx,a.y-tz)-Math.hypot(e.x-tx,e.y-tz));
+    let need = Math.ceil(n*2);
+    for(const r of raks){ const avail = (r.war||0)-(r.away||0), go = Math.min(avail, need); for(let i=0; i<go; i++){ const u = raidUnit("d", r.x+r.w/2+(Math.random()-0.5), r.y+r.h+0.6, {home:r.id, gi:k++}); S.rd.defs.push(u); } r.away = (r.away||0)+go; need -= go; syncWarriors(r); if(need <= 0) break; }
+    S.waves = (S.waves || 0)+1;
+    toast("⛵ Segel am Horizont! Plünderer nähern sich" + (S.rd.defs.length ? " – deine Krieger rücken aus." : " – du hast keine Krieger!"));
+    return true;
+  }
+  return false;
+}
+function raidEnd(abort){
+  const R = S.rd; if(!R) return;
+  for(const u of R.units.concat(R.defs)){ shipsGroup.remove(u.mesh); if(u.home != null){ const r = S.b[u.home]; if(r){ r.away = Math.max(0, (r.away||0)-1); syncWarriors(r); } } }
+  shipsGroup.remove(R.ship.vis); S.rd = null;
+  if(abort) return;
+  const L = RAID[S.raid] || RAID.mittel;
+  S.raidNext = S.t + L.gap[0] + Math.random()*(L.gap[1]-L.gap[0]);
+}
+function nearestOf(u, list, maxd){ let best = null, bd = maxd; for(const e of list){ if(e.hp <= 0) continue; const d = Math.hypot(e.x-u.x, e.z-u.z); if(d < bd){ bd = d; best = e; } } return best; }
+function updateRaid(dt){
+  if(S.raidNext === undefined) S.raidNext = Math.max(RAID_FIRST, S.t+300);
+  const R = S.rd;
+  if(!R){
+    if(S.raid === "aus" || !RAID[S.raid] || S.t < S.raidNext) return;
+    if(S.b.filter(b => b && b.status === "done").length < 6){ S.raidNext = S.t+120; return; }
+    if(!spawnRaid()) S.raidNext = S.t+120;
+    return;
+  }
+  if(S.raid === "aus"){ raidEnd(true); return; }
+  R.t += dt;
+  const tb = S.b[R.tb], sh = R.ship;
+  /* Schiff */
+  if(sh.path.length){
+    let rem = SHIP_SPEED*0.9*dt;
+    while(rem > 0 && sh.path.length){
+      const t = sh.path[0], tx = (t%N)+0.5, tz = ((t/N)|0)+0.5, dx = tx-sh.x, dz = tz-sh.z, d = Math.hypot(dx, dz);
+      if(d > 0.001) sh.tang = Math.atan2(-dz, dx);
+      if(d <= rem){ sh.x = tx; sh.z = tz; rem -= d; sh.cur = sh.path.shift(); } else { sh.x += dx/d*rem; sh.z += dz/d*rem; rem = 0; }
+    }
+    if(!sh.path.length){
+      if(R.state === "in"){
+        R.state = "land";
+        if(!tb || tb.dmg){ raidEnd(); return; }
+        for(let i=0; i<R.n; i++) R.units.push(raidUnit("r", sh.x+(Math.random()-0.5)*0.8, sh.z+(Math.random()-0.5)*0.8, {home:null}));
+        toast("🏴 Plünderer gehen an Land – sie greifen " + tb.def.name + " an!");
+      } else { raidEnd(); return; }
+    }
+  }
+  let da = sh.tang-sh.ang; while(da > Math.PI) da -= 2*Math.PI; while(da < -Math.PI) da += 2*Math.PI; sh.ang += da*0.08;
+  sh.vis.rotation.y = sh.ang; sh.vis.position.set(sh.x, 0.07+Math.sin(S.t*2)*0.03, sh.z); sh.vis.rotation.z = Math.sin(S.t*1.6)*0.03;
+  sh.vis.visible = !!S.seen[idx(Math.floor(sh.x), Math.floor(sh.z))];
+  const rs = R.units, ds = R.defs;
+  /* Krieger */
+  for(const u of ds){
+    if(u.hp <= 0) continue;
+    const en = nearestOf(u, rs, 9);
+    if(en){ const d = stepTo(u, en.x, en.z, RU.dSpeed, dt); if(d <= RU.reach) en.hp -= RU.dDps*dt; }
+    else if(R.state === "land" && rs.every(e => e.hp <= 0 || e.st === "gone")){ const r = S.b[u.home]; if(!r){ u.hp = 0; } else { const d = stepTo(u, r.x+r.w/2, r.y+r.h+0.6, RU.dSpeed, dt); if(d < 0.3){ u.hp = -99; u.back = true; } } }
+    else if(tb){ const a = u.gi*2.4, tx = tb.x+tb.w/2+Math.cos(a)*(tb.w/2+1.2), tz = tb.y+tb.h/2+Math.sin(a)*(tb.h/2+1.2); stepTo(u, tx, tz, RU.dSpeed, dt); }
+    placeUnit(u);
+  }
+  /* Plünderer */
+  for(const u of rs){
+    if(u.hp <= 0 || u.st === "gone") continue;
+    const en = nearestOf(u, ds, 1.6);
+    if(en){ const d = stepTo(u, en.x, en.z, RU.rSpeed, dt); if(d <= RU.reach) en.hp -= RU.rDps*dt; placeUnit(u); continue; }
+    if(u.st === "walk"){
+      if(!tb){ u.st = "flee"; }
+      else { const d = rectDist(tb, u.x, u.z); if(d <= 0.55){ u.st = "loot"; u.t = 5; } else stepTo(u, tb.x+tb.w/2, tb.y+tb.h/2, RU.rSpeed, dt); }
+    } else if(u.st === "loot"){
+      u.t -= dt;
+      if(u.t <= 0){
+        const dp = S.b[tb.dep] && S.b[tb.dep].isDepot ? S.b[tb.dep] : S.b[0], loot = {}; let n = 0;
+        for(let k=0; k<4; k++){ const gs = GOODS.filter(g => dp.stock[g] > 0); if(!gs.length) break; const g = gs[Math.floor(Math.random()*gs.length)]; dp.stock[g]--; loot[g] = (loot[g]||0)+1; n++; }
+        u.loot = n ? loot : null; R.stolen += n;
+        if(!tb.dmg){ tb.dmg = true; tb.rep = 0; R.dmg++; syncDamage(tb); toast("🔥 " + tb.def.name + " wurde geplündert und ist ausser Betrieb!"); }
+        u.st = "flee";
+      }
+    } else if(u.st === "flee"){
+      const d = stepTo(u, (R.sea%N)+0.5, ((R.sea/N)|0)+0.5, RU.rSpeed*1.15, dt);
+      if(d < 0.6){ u.st = "gone"; R.escaped++; shipsGroup.remove(u.mesh); continue; }
+    }
+    placeUnit(u);
+  }
+  /* Gefallene */
+  for(const u of ds.slice()){
+    if(u.hp > 0) continue;
+    shipsGroup.remove(u.mesh); ds.splice(ds.indexOf(u), 1);
+    const r = S.b[u.home];
+    if(r){ r.away = Math.max(0, (r.away||0)-1); if(!u.back){ r.war = Math.max(0, (r.war||0)-1); R.fallen++; toast("⚰️ Ein Krieger ist gefallen."); } syncWarriors(r); }
+  }
+  for(const u of rs.slice()){
+    if(u.hp > 0 || u.st === "gone") continue;
+    shipsGroup.remove(u.mesh); rs.splice(rs.indexOf(u), 1); R.killed++;
+    if(u.loot){ const dp = S.b[tb && tb.dep] && S.b[tb.dep].isDepot ? S.b[tb.dep] : S.b[0]; for(const g in u.loot) dp.stock[g] += u.loot[g]; R.stolen -= Object.values(u.loot).reduce((a,c) => a+c, 0); }
+  }
+  /* Ende: alle Plünderer tot oder geflohen -> Schiff fährt ab */
+  if(R.state === "land" && !rs.some(u => u.st !== "gone")){
+    R.state = "out"; sh.path = waterPath(sh.cur, R.from) || [];
+    toast(R.stolen > 0 || R.dmg ? "🏴 Die Plünderer ziehen mit Beute ab" + (R.dmg ? ": ein Gebäude muss repariert werden." : ".") : "🛡️ Plünderer abgewehrt – ohne Verluste an Gütern!");
+    if(!sh.path.length){ raidEnd(); return; }
+  }
+  if(R.t > 900) raidEnd();
+}
+function syncDamage(b){
+  if(!b.vis) return;
+  if(b.dmgG){ b.vis.remove(b.dmgG); b.dmgG = null; }
+  if(!b.dmg) return;
+  const g = new THREE.Group();
+  for(const [x,z,s] of [[0.2,0.25,0.5],[b.w-0.3,b.h*0.5,0.4],[b.w*0.5,b.h-0.2,0.45]]){ const c = new THREE.Mesh(new THREE.BoxGeometry(0.25,s,0.25), mat(0x1c1612)); c.position.set(x, s/2, z); c.rotation.z = 0.25; g.add(c); }
+  const fl = new THREE.Mesh(new THREE.ConeGeometry(0.22,0.6,6), new THREE.MeshBasicMaterial({color:0xff7a22})); fl.position.set(b.w/2, 1.5, b.h/2); fl.userData.noShadow = true; g.add(fl); b.flameM = fl;
+  b.dmgG = g; b.vis.add(g);
+}
+function repairBuilding(b){
+  if(!b.dmg || b.rep > 0) return false;
+  const near = S.b[b.dep]; if(!near || !near.isDepot){ toast("Nicht an ein Lager angeschlossen."); return false; }
+  const root = S.b[b.root], c = REPAIR_COST;
+  const okAt = (d) => d && d.isDepot && Object.keys(c).every(g => d.stock[g] >= c[g]);
+  const dp = okAt(near) ? near : okAt(root) ? root : null;
+  if(!dp){ toast("Im Lager fehlt Material für die Reparatur: " + Object.keys(c).map(g => GI[g]+c[g]).join(" ")); return false; }
+  for(const g in c) dp.stock[g] -= c[g];
+  b.rep = REPAIR_TIME; toast(b.def.name + " wird repariert (" + REPAIR_TIME + " s)."); return true;
 }
 function showTrade(){
   const T = S.trader;
@@ -4104,7 +4289,7 @@ if(window.innerWidth < 640){ document.getElementById("goals").classList.add("min
 if(!loadGame()) genWorld(20260 + Math.floor(Math.random()*100));
 checkGoals(); setTool("select"); updateCam();
 try{ if(!localStorage.getItem(HELP_KEY)) showHelp(); }catch(e){}
-window.__siedlung = {saveGame, N, cam, setLoad, addCarrier, loadModel, get carriersGroup(){ return carriersGroup; }, GOODS, routeCreate, routeSetN, syncRoutes, runCheat, spawnTrader, showTrade, makeOffers, showExplorer, orderExplorer, explAuto, explRecall, planLanding, setTime:(v) => { timeOverride = v; }, fxCount:() => P.n, GFX, upgrade:(b) => upgradeBuilding(b), refreshFlow, select:(b) => selectBuilding(b), movePlace:(x,y) => { moveGhost({x:x+1,y:y+1}); placeAt(); }, saveGame, loadGame, setWall, setGate, wallWhy, refreshWalls, updateCult, cultNear, refreshBridges, refreshRoads, setBridge, bridgeWhy, removeBridge, rootDepots, showFleet, showStock, planExplore, routeQueue, statusOf, updateStatus, exploreCave, caveDepot, reveal, state:() => S, place:(t,x,y,rot) => placeBuilding(t,x,y,{rot:rot||0}), check:checkPlace, look:setBuildingLook, rotate:rotateGhost, rot:() => placeRot, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
+window.__siedlung = {spawnRaid, raidEnd, repairBuilding, saveGame, N, cam, setLoad, addCarrier, loadModel, get carriersGroup(){ return carriersGroup; }, GOODS, routeCreate, routeSetN, syncRoutes, runCheat, spawnTrader, showTrade, makeOffers, showExplorer, orderExplorer, explAuto, explRecall, planLanding, setTime:(v) => { timeOverride = v; }, fxCount:() => P.n, GFX, upgrade:(b) => upgradeBuilding(b), refreshFlow, select:(b) => selectBuilding(b), movePlace:(x,y) => { moveGhost({x:x+1,y:y+1}); placeAt(); }, saveGame, loadGame, setWall, setGate, wallWhy, refreshWalls, updateCult, cultNear, refreshBridges, refreshRoads, setBridge, bridgeWhy, removeBridge, rootDepots, showFleet, showStock, planExplore, routeQueue, statusOf, updateStatus, exploreCave, caveDepot, reveal, state:() => S, place:(t,x,y,rot) => placeBuilding(t,x,y,{rot:rot||0}), check:checkPlace, look:setBuildingLook, rotate:rotateGhost, rot:() => placeRot, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
   toScreen:(x,y) => { updateCam(); camera.updateMatrixWorld(); const v = new THREE.Vector3(x+0.5, groundH(x+0.5, y+0.5), y+0.5).project(camera); return [(v.x+1)/2*window.innerWidth, (1-v.y)/2*window.innerHeight]; }};
 requestAnimationFrame(frame);
 </script>
