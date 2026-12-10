@@ -137,10 +137,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 const N = 200;                      // Kartenbreite in Feldern
 const D4 = [[1,0],[-1,0],[0,1],[0,-1]];
 const D8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-const GOODS = ["holz","brett","stein","fisch","korn","mehl","brot","bier","erz","kohle","eisen","wolle","stoff","fleisch"];
-const GN = {holz:"Holz", brett:"Bretter", stein:"Steine", fisch:"Fisch", korn:"Korn", mehl:"Mehl", brot:"Brot", bier:"Bier", erz:"Erz", kohle:"Holzkohle", eisen:"Eisen", wolle:"Wolle", stoff:"Stoff", fleisch:"Fleisch"};
-const GI = {holz:"🪵", brett:"📏", stein:"🪨", fisch:"🐟", korn:"🌾", mehl:"🧂", brot:"🥖", bier:"🍺", erz:"🔶", kohle:"⚫", eisen:"⚙️", wolle:"🐑", stoff:"🧵", fleisch:"🥩"};
-const SAVE_KEY = "siedlung-save-v3", BEST_KEY = "siedlung-best-v1", HELP_KEY = "siedlung-help-v3";
+const GOODS = ["holz","brett","stein","fisch","korn","mehl","brot","bier","erz","kohle","eisen","wolle","stoff","fleisch","gold"];
+const GN = {holz:"Holz", brett:"Bretter", stein:"Steine", fisch:"Fisch", korn:"Korn", mehl:"Mehl", brot:"Brot", bier:"Bier", erz:"Erz", kohle:"Holzkohle", eisen:"Eisen", wolle:"Wolle", stoff:"Stoff", fleisch:"Fleisch", gold:"Gold"};
+const GI = {holz:"🪵", brett:"📏", stein:"🪨", fisch:"🐟", korn:"🌾", mehl:"🧂", brot:"🥖", bier:"🍺", erz:"🔶", kohle:"⚫", eisen:"⚙️", wolle:"🐑", stoff:"🧵", fleisch:"🥩", gold:"🟡"};
+const SAVE_KEY = "siedlung-save-v4", BEST_KEY = "siedlung-best-v1", HELP_KEY = "siedlung-help-v3";
 const TREECAP = 9000;
 const OUTCAP = 6, SHIPS_PER_YARD = 3, SHIP_CAP = 12, SHIP_SPEED = 3.4, BUILD_TIME = 9, CARRIER_SPEED = 2.3, SHIP_BUILD = 40;
 const maxShips = () => SHIPS_PER_YARD*Math.max(1, S.b.filter(b => b && b.type === "shipyard" && b.status === "done").length);   /* jede Werft erhöht die Flottengrösse um 3 */
@@ -168,14 +168,17 @@ const TYPES = {
   bakery:    {name:"Bäckerei",     icon:"🥖", w:2, h:2, cost:{holz:2, brett:3, stein:2}, cycle:10, out:"brot", outN:2, inn:{mehl:4}, use:{mehl:1}, desc:"Backt aus Mehl Brot."},
   brewery:   {name:"Brauerei",     icon:"🍺", w:2, h:2, cost:{holz:2, brett:4, stein:2}, cycle:14, out:"bier", outN:1, inn:{korn:4}, use:{korn:2}, desc:"Braut aus Korn Bier."},
   hall:      {name:"Halle",        icon:"🏛️", w:3, h:2, cost:{holz:3, brett:6, stein:4}, inn:{brot:2, bier:2, fleisch:2}, eats:60, desc:"Grosse Halle für 8 Siedler. Sie brauchen Bier und Brot oder Fleisch. Bringt 3 zusätzliche Träger."},
-  mine:      {name:"Erzmine",      icon:"🕳️", w:2, h:2, cost:{holz:3, brett:3, stein:1}, cycle:14, r:7, out:"erz", desc:"Fördert Erz aus Erzvorkommen (dunkelrote Felsen) in der Nähe."},
+  mine:      {name:"Erzmine",      icon:"🕳️", w:2, h:2, cost:{holz:3, brett:3, stein:1}, cycle:14, r:3.2, out:"erz", mine:"erz", inn:{fisch:2, brot:1, fleisch:1}, desc:"Fördert Erz aus einem Vorkommen, das der Geologe gefunden hat. Die Bergleute brauchen Nahrung (Fisch, Fleisch oder Brot). Vorkommen sind endlich."},
+  coalmine:  {name:"Kohlenmine",   icon:"🌑", w:2, h:2, cost:{holz:3, brett:3, stein:1}, cycle:14, r:3.2, out:"kohle", mine:"kohle", inn:{fisch:2, brot:1, fleisch:1}, desc:"Fördert Kohle aus einem Vorkommen, das der Geologe gefunden hat. Die Bergleute brauchen Nahrung. Vorkommen sind endlich."},
+  goldmine:  {name:"Goldmine",     icon:"🪙", w:2, h:2, cost:{holz:3, brett:4, stein:2}, cycle:18, r:3.2, out:"gold", mine:"gold", inn:{fisch:2, brot:1, fleisch:1}, desc:"Fördert Gold aus einem Vorkommen, das der Geologe gefunden hat. Gold brauchen die Heiligtümer. Die Bergleute brauchen Nahrung. Vorkommen sind endlich."},
+  geologist: {name:"Geologenhütte",icon:"🔍", w:2, h:2, cost:{holz:2, brett:2}, noRoad:true, desc:"Hier wohnt der Geologe. Mit dem Werkzeug «Suchen» schickst du ihn aufs Land: Er prüft den Boden und markiert Erz, Kohle und Gold. Eine Hütte pro Insel (auf Kolonien nach dem Hafen)."},
   charcoal:  {name:"Köhlerei",     icon:"🔥", w:2, h:2, cost:{holz:2, brett:2}, cycle:12, out:"kohle", outN:1, inn:{holz:4}, use:{holz:2}, desc:"Brennt aus Holz Holzkohle."},
   smithy:    {name:"Schmiede",     icon:"⚒️", w:3, h:2, cost:{holz:2, brett:4, stein:3}, cycle:14, out:"eisen", outN:1, inn:{erz:4, kohle:4}, use:{erz:1, kohle:1}, desc:"Schmilzt Erz mit Holzkohle zu Eisen."},
   shipyard:  {name:"Werft",        icon:"⛵", w:3, h:2, cost:{holz:3, brett:6, stein:2}, inn:{holz:3, brett:6, stoff:2}, coast:true, desc:"Baut Langschiffe (Holz 3, Bretter 6, Stoff 2 für das Segel). Braucht Zugang zum offenen Meer."},
   tower:     {name:"Wachturm",     icon:"🗼", w:2, h:2, cost:{holz:2, brett:4, stein:3}, view:20, noRoad:true, desc:"Von oben sieht man weit: deckt in einem Umkreis von 20 Feldern das Land auf (Ring)."},
   thing:     {name:"Thing-Platz",  icon:"🗿", w:3, h:3, cost:{holz:2, brett:4, stein:6}, cult:"thing", fxr:24, noRoad:true, desc:"Versammlungsplatz der Sippe. In 24 Feldern Umkreis laufen die Träger 25 % schneller und die Bewohner essen langsamer."},
-  thor:      {name:"Thor-Heiligtum", icon:"🔨", w:2, h:2, cost:{holz:2, brett:3, stein:8, eisen:2}, cult:"thor", fxr:20, noRoad:true, desc:"Thors Segen: Holzfäller, Steinbrüche, Minen, Höfe, Fischer und Förster in 20 Feldern Umkreis arbeiten 25 % schneller (mehr Ernte)."},
-  odin:      {name:"Odin-Heiligtum", icon:"🐦‍⬛", w:2, h:2, cost:{holz:3, brett:4, stein:6, bier:4, brot:2}, cult:"odin", noRoad:true, desc:"Odins Gunst: Alle Langschiffe fahren 30 % schneller und die Werft baut 30 % schneller (auf der ganzen Karte)."},
+  thor:      {name:"Thor-Heiligtum", icon:"🔨", w:2, h:2, cost:{holz:2, brett:3, stein:8, eisen:2, gold:2}, cult:"thor", fxr:20, noRoad:true, desc:"Thors Segen: Holzfäller, Steinbrüche, Minen, Höfe, Fischer und Förster in 20 Feldern Umkreis arbeiten 25 % schneller (mehr Ernte)."},
+  odin:      {name:"Odin-Heiligtum", icon:"🐦‍⬛", w:2, h:2, cost:{holz:3, brett:4, stein:6, bier:4, brot:2, gold:3}, cult:"odin", noRoad:true, desc:"Odins Gunst: Alle Langschiffe fahren 30 % schneller und die Werft baut 30 % schneller (auf der ganzen Karte)."},
   market:    {name:"Marktplatz",   icon:"⚖️", w:3, h:2, cost:{holz:3, brett:5, stein:3}, isMarket:true, desc:"Verteilerknoten: Gebäude in der Nähe werden von hier versorgt, eigene Träger sorgen für kurze Wege. Überschüsse gehen zum Hauptlager, fehlende Waren holt der Markt dort ab."},
   explorerhut:{name:"Entdeckerhütte", icon:"🧭", w:2, h:2, cost:{holz:2, brett:3}, noRoad:true, desc:"Hier wird der Entdecker einquartiert. Von hier zieht er los, um Land aufzudecken, und kehrt zurück, wenn er nichts zu tun hat. Nur eine Hütte pro Siedlung."},
   harbor:    {name:"Hafen",        icon:"⚓", w:3, h:2, cost:{holz:3, brett:5, stein:2}, coast:true, desc:"Anlegestelle für Schiffe. Auf einer fremden Insel gründet ein Schiff den Hafen."}
@@ -185,7 +188,7 @@ const CATS = [
   {id:"food",  icon:"🌾", name:"Nahrung",      list:["fisher","farm","sheepfarm","pigfarm","mill","bakery","brewery"]},
   {id:"craft", icon:"🧵", name:"Handwerk",     list:["weaver"]},
   {id:"home",  icon:"🏡", name:"Wohnen",       list:["hut","hall"]},
-  {id:"iron",  icon:"⚒️", name:"Eisen",        list:["mine","charcoal","smithy"]},
+  {id:"iron",  icon:"⚒️", name:"Bergbau",      list:["geologist","mine","coalmine","goldmine","charcoal","smithy"], tools:[["geo","🔍","Suchen","Geologe"]]},
   {id:"logi",  icon:"⚖️", name:"Logistik",     list:["market","explorerhut"]},
   {id:"def",   icon:"🛡️", name:"Verteidigung", list:["tower"], tools:[["wall","🪵","Palisade","🪵1"],["gate","🚪","Tor","🪵2 📏1"]]},
   {id:"cult",  icon:"🔱", name:"Kult",         list:["thing","thor","odin"]},
@@ -281,12 +284,15 @@ function islandsFor(seed){
   }
   return L;
 }
+const DEP_KIND = {erz:1, kohle:2, gold:3}, DEP_NAME = ["", "erz", "kohle", "gold"];
+const depAmt = (k, rich) => k === "gold" ? 8+4*rich : 14+6*rich;
 function newState(seed){
   const NN = N*N;
   return {
     seed, t:0, logT:0, treeT:0, speed:1, won:false, colN:0, shipId:0,
     hv:new Float32Array((N+1)*(N+1)), dirt:new Uint8Array((N+1)*(N+1)),
     wall:new Uint8Array(NN), water:new Uint8Array(NN), ocean:new Uint8Array(NN), river:new Uint8Array(NN), ford:new Uint8Array(NN), seen:new Uint8Array(NN), isl:new Int8Array(NN).fill(-1), islSize:[], homeIsl:0,
+    depK:new Uint8Array(NN), depA:new Uint16Array(NN), depR:new Uint8Array(NN), depKnown:new Uint8Array(NN), marks:[], geos:[],
     treeAt:new Int16Array(NN).fill(-1), rockAt:new Int16Array(NN).fill(-1), caveAt:new Int16Array(NN).fill(-1), bAt:new Int16Array(NN).fill(-1), road:new Uint8Array(NN),
     flow:new Float32Array(NN), trees:[], rocks:[], caves:[], expl:null, b:[], carriers:[], ships:[], nets:{}, hq:null, stock:Object.assign(emptyG(), {holz:30, brett:20, stein:12, fisch:8}), hqRes:emptyG(), made:emptyG(),
     dirty:true, treesDirty:true, fogDirty:true, terrainReady:false
@@ -429,7 +435,45 @@ function genWorld(seed){
       if(cluster(x, y, "stein", 3+Math.floor(rnd()*3), 2)) got++;
     }
   });
-  for(const o of ISLS) if(o.mt) for(const hl of o.hills){ cluster(Math.round(hl.x), Math.round(hl.y), "erz", hl.peak ? 8 : 5, 3); if(hl.peak) cluster(Math.round(hl.x+4), Math.round(hl.y-3), "erz", 5, 2); }
+  /* Verborgene Vorkommen (Erz, Kohle, Gold): nur der Geologe findet sie */
+  const depPatch = (x0, y0, k, n, spread, rich) => {
+    let placed = 0;
+    for(let t=0; t<n*8 && placed<n; t++){
+      const rx = x0+Math.floor(rnd()*(2*spread+1))-spread, ry = y0+Math.floor(rnd()*(2*spread+1))-spread;
+      if(!inb(rx,ry)) continue; const ri = idx(rx,ry);
+      if(S.water[ri] || S.caveAt[ri]>=0 || S.depK[ri] || cellH(rx,ry) < 0.45) continue;
+      S.depK[ri] = DEP_KIND[k]; S.depR[ri] = rich; S.depA[ri] = depAmt(k, rich); placed++;
+    }
+    return placed;
+  };
+  const richR = (lo, hi) => lo+Math.floor(rnd()*(hi-lo+1));
+  let goldN = 0;
+  for(const o of ISLS) if(o.mt) for(const hl of o.hills){
+    const hx = Math.round(hl.x), hy = Math.round(hl.y);
+    if(hl.peak){ depPatch(hx, hy, "erz", 12, 3, richR(2,3)); depPatch(hx+4, hy-3, "kohle", 9, 2, richR(1,3)); goldN += depPatch(hx-4, hy+3, "gold", 5, 2, richR(1,2)) > 0 ? 1 : 0; }
+    else { depPatch(hx, hy, rnd() < 0.5 ? "kohle" : "erz", 8, 3, richR(1,3)); }
+  }
+  S.islSize.forEach((sz, L) => {
+    if(sz < 40 || L === S.homeIsl || ISLS.some(o => o.mt && S.isl[idx(Math.round(o.x), Math.round(o.y))] === L)) return;
+    for(let k=0; k<2; k++){
+      for(let tr=0; tr<300; tr++){ const x = 2+Math.floor(rnd()*(N-4)), y = 2+Math.floor(rnd()*(N-4)); if(S.isl[idx(x,y)] !== L || cellH(x,y) < 0.45) continue;
+        if(depPatch(x, y, k ? "kohle" : "erz", 7, 2, richR(1,2)) > 0) break; }
+    }
+    if(rnd() < 0.45) for(let tr=0; tr<300; tr++){ const x = 2+Math.floor(rnd()*(N-4)), y = 2+Math.floor(rnd()*(N-4)); if(S.isl[idx(x,y)] === L && cellH(x,y) >= 0.45 && depPatch(x, y, "gold", 4, 2, 1) > 0){ goldN++; break; } }
+  });
+  /* Die Heimatinsel hat garantiert Erz und Kohle in Reichweite */
+  for(const k of ["erz","kohle"]){
+    let done = false;
+    for(let pass=0; pass<2 && !done; pass++) for(let tr=0; tr<600 && !done; tr++){
+      const x = 2+Math.floor(rnd()*(N-4)), y = 2+Math.floor(rnd()*(N-4)), d = Math.hypot(x-cx, y-cy);
+      if(S.isl[idx(x,y)] !== S.homeIsl || d < (pass ? 8 : 11) || d > (pass ? 34 : 26) || cellH(x,y) < (pass ? 0.45 : 0.6) || S.treeAt[idx(x,y)] >= 0 && pass === 0) continue;
+      if(depPatch(x, y, k, 9, 2, richR(1,2)) >= 4) done = true;
+    }
+  }
+  if(!goldN){
+    let best = -1, bs = 0; S.islSize.forEach((sz, L) => { if(L !== S.homeIsl && sz > bs){ bs = sz; best = L; } });
+    for(let tr=0; tr<800 && best >= 0; tr++){ const x = 2+Math.floor(rnd()*(N-4)), y = 2+Math.floor(rnd()*(N-4)); if(S.isl[idx(x,y)] === best && cellH(x,y) >= 0.45 && depPatch(x, y, "gold", 5, 2, 1) > 0) break; }
+  }
   /* Langhaus */
   placeBuilding("hq", cx-2, cy-2, {free:true});
   const hq = S.b[0]; hq.status = "done"; makeDepot(hq);
@@ -956,11 +1000,20 @@ function makeModel(type){
     bx(g, 0.07,0.9,0.07, C.dark, 1.95,0,0.5); for(const [y,ry,len] of [[0.7,0.3,0.4],[0.5,-0.4,0.35]]){ const a = bx(g, len,0.1,0.03, C.plank, 2.1,y,0.5); a.rotation.y = ry; }
     bx(g, 0.2,0.2,0.2, 0x333333, 0.25,0.1,0.35).material = new THREE.MeshBasicMaterial({color:0xffcf6a});
     bx(g, 0.05,0.4,0.05, C.dark, 0.25,0,0.35);
-  } else if(type === "mine"){
-    const mound = new THREE.Mesh(new THREE.SphereGeometry(0.95,10,6,0,Math.PI*2,0,Math.PI/2), mat(0x6b5a45)); mound.scale.y = 0.65; mound.position.set(1,0,0.85); g.add(mound);
+  } else if(type === "geologist"){
+    foundation(g, 1.1,0.95, 0.7,0.6, 0.1);
+    bx(g, 1.0,0.5,0.85, 0x9a8a6a, 0.7,0.1,0.6); gable(g, 1.0,0.85,0.5, 0x6a5a48, 0.7,0.6,0.6); shingles(g, 1.0,0.85,0.5, 0.6, 0.7,0.6, 4, 0x57493a);
+    cornerPosts(g, 1.0,0.85, 0.6, 0.7,0.6); bx(g, 0.26,0.44,0.05, C.dark, 0.7,0.1,1.04); win(g, 0.34,0.38,1.04); bx(g, 0.2,0.4,0.2, C.stone, 1.0,0.9,0.4);
+    bx(g, 0.55,0.22,0.4, C.plank, 1.6,0,1.45); for(const [x,c] of [[1.43,0xb5502f],[1.6,0x2a2a2a],[1.77,0xe0b53a]]) bx(g, 0.14,0.12,0.14, c, x,0.22,1.45);
+    bx(g, 0.06,0.7,0.06, C.dark, 0.2,0,1.5); bx(g, 0.34,0.07,0.07, C.iron, 0.28,0.66,1.5); bx(g, 0.06,0.55,0.06, C.wood, 0.4,0,1.7).rotation.z = 0.3; bx(g, 0.14,0.06,0.06, C.iron, 0.5,0.52,1.7);
+    for(const [x,z,sz,c] of [[1.55,0.2,0.22,0x8d8d86],[1.82,0.3,0.16,0x8c3d2b],[1.7,0.5,0.14,0x2a2a2a]]) bx(g, sz,sz*0.8,sz, c, x,0,z);
+    bx(g, 0.04,0.9,0.04, C.dark, 1.95,0,1.0); bx(g, 0.28,0.2,0.03, 0xe8e0c8, 2.05,0.65,1.0); bx(g, 0.1,0.1,0.04, 0xb5502f, 2.0,0.7,1.01);
+  } else if(type === "mine" || type === "coalmine" || type === "goldmine"){
+    const kc = type === "coalmine" ? {m:0x4a4640, l:0x222222} : type === "goldmine" ? {m:0x7a6a4a, l:0xe0b53a} : {m:0x6b5a45, l:0x8c3d2b};
+    const mound = new THREE.Mesh(new THREE.SphereGeometry(0.95,10,6,0,Math.PI*2,0,Math.PI/2), mat(kc.m)); mound.scale.y = 0.65; mound.position.set(1,0,0.85); g.add(mound);
     bx(g, 0.5,0.46,0.14, 0x15110d, 1,0,1.55);
     bx(g, 0.08,0.58,0.08, C.dark, 0.7,0,1.58); bx(g, 0.08,0.58,0.08, C.dark, 1.3,0,1.58); bx(g, 0.7,0.08,0.1, C.dark, 1,0.58,1.58);
-    bx(g, 0.4,0.2,0.3, C.iron, 1.7,0.06,1.65); for(const x of [1.6,1.75]) bx(g, 0.14,0.1,0.14, 0x8c3d2b, x,0.26,1.65); worker(g, 1.25,1.4, "pick", 0x5a8f86);
+    bx(g, 0.4,0.2,0.3, C.iron, 1.7,0.06,1.65); for(const x of [1.6,1.75]) bx(g, 0.14,0.1,0.14, kc.l, x,0.26,1.65); worker(g, 1.25,1.4, "pick", 0x5a8f86);
   } else if(type === "charcoal"){
     const mound = new THREE.Mesh(new THREE.SphereGeometry(0.72,10,6,0,Math.PI*2,0,Math.PI/2), mat(0x2b2a28)); mound.scale.y = 0.85; mound.position.set(0.85,0,0.85); g.add(mound);
     const smoke = new THREE.Mesh(new THREE.SphereGeometry(0.16,6,5), mat(0x8e8e8e)); smoke.position.set(0.85,0.95,0.85); g.add(smoke);
@@ -1088,6 +1141,15 @@ function checkPlace(type, x, y, rot){
 function checkPlaceRaw(type, x, y, rot){
   rot = rot || 0;
   const T = TYPES[type], [bw, bh] = dimsOf(T, rot), [dx, dy] = doorXY(x, y, bw, bh, rot);
+  if(T.mine){
+    const dd = depNear(x+bw/2, y+bh/2, 2.6, T.mine, true);
+    if(!dd.n) return {ok:false, why:"Hier wurde noch kein " + GN[T.mine] + "-Vorkommen gefunden. Schicke den Geologen (🔍 Suchen) und baue dort, wo ein Schild steht."};
+  }
+  if(type === "geologist" && inb(x,y)){
+    const L = islandAt(x,y);
+    if(S.b.some(b => b && b.type === type && b !== moving && islandAt(b.x,b.y) === L)) return {ok:false, why:"Auf dieser Insel gibt es schon eine Geologenhütte."};
+    if(L !== S.homeIsl && !colonyDepotOn(L)) return {ok:false, why:"Auf einer fremden Insel braucht es zuerst einen fertigen Hafen."};
+  }
   if(type === "explorerhut"){
     if(S.b.some(b => b && b.type === type && b !== moving)) return {ok:false, why:"Es gibt schon eine Entdeckerhütte."};
     if(inb(x,y) && islandAt(x,y) !== S.homeIsl) return {ok:false, why:"Die Entdeckerhütte steht auf der Heimatinsel."};
@@ -1126,7 +1188,7 @@ function checkPlaceRaw(type, x, y, rot){
   let hint = "";
   const mx2 = x+bw/2, my2 = y+bh/2;
   if(type === "quarry" && !nearRock(mx2, my2, T.r, "stein")) hint = "Achtung: Kein Fels in der Nähe.";
-  if(type === "mine" && !nearRock(mx2, my2, T.r, "erz")) hint = "Achtung: Kein Erzvorkommen in der Nähe.";
+  if(T.mine){ const dd = depNear(mx2, my2, T.r, T.mine, false); hint = "Vorkommen in Reichweite: ca. " + dd.sum + " " + GN[T.mine] + "."; }
   if(type === "woodcutter" && !nearTree(mx2, my2, T.r, false)) hint = "Achtung: Kein Baum in der Nähe.";
   if(T.farm && freeLand(mx2, my2, T.r) < 6) hint = "Achtung: Zu wenig freies Land" + (type === "farm" ? " für Felder." : " für Weiden.");
   if(terr && type !== "harbor") hint = "Terrasse am Hang: zusätzlich " + terr + " 🪨 Steine für die Stützmauer." + (hint ? " " + hint : "");
@@ -1135,6 +1197,15 @@ function checkPlaceRaw(type, x, y, rot){
 function nearWater(x,y,w,h,r){
   for(let cy=y-r; cy<y+h+r; cy++) for(let cx=x-r; cx<x+w+r; cx++){ if(inb(cx,cy) && S.water[idx(cx,cy)]) return true; }
   return false;
+}
+/* Vorkommen: Zellen mit depK/depA; depKnown 2 = vom Geologen gefunden */
+function depNear(px, py, r, kind, knownOnly){
+  const k = DEP_KIND[kind]; let n = 0, sum = 0, best = -1, bd = 1e9;
+  for(let y=Math.max(0, Math.floor(py-r)); y<=Math.min(N-1, Math.ceil(py+r)); y++) for(let x=Math.max(0, Math.floor(px-r)); x<=Math.min(N-1, Math.ceil(px+r)); x++){
+    const i = idx(x,y); if(S.depK[i] !== k || S.depA[i] <= 0 || (knownOnly && S.depKnown[i] !== 2)) continue;
+    const d = Math.hypot(x+0.5-px, y+0.5-py); if(d > r) continue; n++; sum += S.depA[i]; if(d < bd){ bd = d; best = i; }
+  }
+  return {n, sum, best};
 }
 function nearRock(px,py,r,kind){ for(const k of S.rocks) if(k && k.amt>0 && (!kind || k.k === kind) && Math.hypot(k.x+0.5-px, k.y+0.5-py) <= r) return true; return false; }
 function nearTree(px,py,r,grownOnly){ for(const t of S.trees) if(t && (!grownOnly || t.g>=1) && Math.hypot(t.x+0.5-px, t.y+0.5-py) <= r) return true; return false; }
@@ -1361,7 +1432,7 @@ function updateCult(){
   for(const b of S.b) if(b && b.status === "done" && b.def.cult) S.cultL[b.def.cult].push(b);
 }
 const cultNear = (type, x, y, r) => !!S.cultL && S.cultL[type].some(b => Math.hypot(b.x+b.w/2-x, b.y+b.h/2-y) <= (r || (b.def.fxr || 1e9)));
-const RAW_TYPES = new Set(["woodcutter","quarry","mine","farm","sheepfarm","pigfarm","fisher","forester"]);
+const RAW_TYPES = new Set(["woodcutter","quarry","mine","coalmine","goldmine","farm","sheepfarm","pigfarm","fisher","forester"]);
 const odinOn = () => !!S.cultL && S.cultL.odin.length > 0;
 /* ---------- Brücken ---------- */
 const BRIDGE_MAX = 5;
@@ -1447,7 +1518,7 @@ function recalcNets(){
 }
 
 /* ---------- Träger ---------- */
-const LOADCOL = {holz:0x8a5e34, brett:0xd8b878, stein:0x9a9a92, fisch:0x6fa7c4, korn:0xd9b84a, mehl:0xf0ead8, brot:0xc98a3c, bier:0xb87333, erz:0x8c3d2b, kohle:0x2a2a2a, eisen:0x7b8a96, wolle:0xf0ebdd, stoff:0x4a6fa5, fleisch:0xc9635a};
+const LOADCOL = {holz:0x8a5e34, brett:0xd8b878, stein:0x9a9a92, fisch:0x6fa7c4, korn:0xd9b84a, mehl:0xf0ead8, brot:0xc98a3c, bier:0xb87333, erz:0x8c3d2b, kohle:0x2a2a2a, eisen:0x7b8a96, wolle:0xf0ebdd, stoff:0x4a6fa5, fleisch:0xc9635a, gold:0xe0b53a};
 function addCarrier(dp){
   const d = doorOf(dp), g = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.13,0.34,6), mat(0x3b5d8c)); body.position.y = 0.2; g.add(body);
@@ -1628,7 +1699,10 @@ function statusOf(b){
   if(D.out && b.outb[D.out] >= OUTLIM(b)) return {ic:"📦", t:"Lager voll: " + GN[D.out] + " wird nicht abgeholt (Strasse prüfen, Ziel voll?)."};
   if(b.type === "woodcutter" && !nearTree(cx, cy, D.r, true)) return {ic:"🚫", t:"Kein ausgewachsener Baum in Reichweite."};
   if(b.type === "quarry" && !nearRock(cx, cy, D.r, "stein")) return {ic:"🚫", t:"Kein Fels mehr in Reichweite."};
-  if(b.type === "mine" && !nearRock(cx, cy, D.r, "erz")) return {ic:"🚫", t:"Kein Erz mehr in Reichweite."};
+  if(D.mine){
+    if(!depNear(cx, cy, D.r, D.mine, false).n) return {ic:"🚫", t:"Das Vorkommen ist erschöpft. Reisse die Mine ab und suche mit dem Geologen ein neues."};
+    if(!(b.inb.fisch > 0 || b.inb.fleisch > 0 || b.inb.brot > 0)) return {ic:"🍞", t:"Die Bergleute warten auf Nahrung (Fisch, Fleisch oder Brot)."};
+  }
   if(D.farm && freeLand(cx, cy, D.r) < 6) return {ic:"🚫", t:b.type === "farm" ? "Zu wenig freies Land für Felder." : "Zu wenig freies Land für Weiden."};
   if(b.type === "fisher" && !nearWater(b.x, b.y, b.w, b.h, D.r)) return {ic:"🚫", t:"Kein Wasser in Reichweite."};
   if(D.out && D.inn){
@@ -1917,8 +1991,17 @@ function produce(b, dt){
       if(near) continue;
       S.treeAt[i] = S.trees.length; S.trees.push({x, y, g:0, jx:(Math.random()-0.5)*0.5, jz:(Math.random()-0.5)*0.5, s:0.75+Math.random()*0.5, c:Math.random(), yaw:Math.random()*6.28}); S.treesDirty = true; ok = true;
     }
-  } else if(b.type === "quarry" || b.type === "mine"){
-    const out = D.out, kind = b.type === "mine" ? "erz" : "stein";
+  } else if(D.mine){
+    const out = D.out;
+    if(b.outb[out] < OUTCAP){
+      const food = ["fisch","fleisch","brot"].find(g => b.inb[g] > 0), dd = food ? depNear(cx, cy, D.r, D.mine, false) : null;
+      if(dd && dd.best >= 0){
+        b.inb[food]--; noteUse(food); S.depA[dd.best]--; b.outb[out]++; ok = true;
+        if(S.depA[dd.best] <= 0){ S.depK[dd.best] = 0; if(S.depKnown[dd.best] === 2) S.depKnown[dd.best] = 1; refreshMarks(); toast("Eine Ader ist erschöpft."); }
+      }
+    }
+  } else if(b.type === "quarry"){
+    const out = D.out, kind = "stein";
     if(b.outb[out] < OUTCAP){
       let best = null, bd = 1e9;
       for(const r of S.rocks){ if(!r || r.amt <= 0 || r.k !== kind) continue; const d = Math.hypot(r.x+0.5-cx, r.y+0.5-cy); if(d <= D.r && d < bd){ bd = d; best = r; } }
@@ -1991,6 +2074,8 @@ const GOALS = [
   {t:"Lass ein Langschiff vom Stapel",        f:() => S.ships.length >= 1},
   {t:"Gründe auf einer anderen Insel einen Hafen", f:() => coloniesDone() >= 1},
   {t:"Errichte ein Gebäude auf der Kolonie",  f:() => hasOn(b => b.root > 0 && !b.isDepot)},
+  {t:"Baue eine Geologenhütte (Bergbau)",   f:() => cntDone("geologist") >= 1},
+  {t:"Finde mit dem Geologen ein Erzvorkommen", f:() => { for(let i=0; i<S.depK.length; i++) if(S.depKnown[i] === 2 && S.depK[i] === 1) return true; return S.made.erz > 0; }},
   {t:"Baue eine Erzmine",                     f:() => cntDone("mine") >= 1},
   {t:"Fördere 5 Erz",                         f:() => made("erz", 5)},
   {t:"Baue eine Köhlerei",                    f:() => cntDone("charcoal") >= 1},
@@ -2016,11 +2101,12 @@ function checkGoals(){
 /* ---------- Speichern ---------- */
 function saveGame(){
   try{
-    const d = {v:3, seed:S.seed, t:S.t, stock:S.stock, made:S.made, used:S.used || emptyG(), won:S.won, colN:S.colN, shipId:S.shipId,
+    const d = {v:4, seed:S.seed, t:S.t, stock:S.stock, made:S.made, used:S.used || emptyG(), won:S.won, colN:S.colN, shipId:S.shipId,
       hv:Array.from(S.hv, v => Math.round(v*1000)), seen:Array.from(S.seen).join(""), river:Array.from(S.river.keys()).filter(i => S.river[i]), ford:Array.from(S.ford.keys()).filter(i => S.ford[i] === 1), bridge:Array.from(S.ford.keys()).filter(i => S.ford[i] === 2),
       expl:S.expl ? {state:S.expl.state, cell:S.expl.cell, x:S.expl.x, z:S.expl.z, tgt:S.expl.tgt, isl:S.expl.isl, landing:S.expl.landing, landLand:S.expl.landLand, t:S.expl.t} : null, caves:S.caves.map(c => [c.x, c.y, c.done ? 1 : 0, c.msg || "", c.order ? (c.order.stage === "run" ? Math.max(1, Math.round(c.order.t)) : 0) : -1]), wall:Array.from(S.wall.keys()).filter(i => S.wall[i]).map(i => i*3+S.wall[i]), dirt:Array.from(S.dirt.keys()).filter(i => S.dirt[i]),
       trees:S.trees.map(t => t ? [t.x, t.y, +t.g.toFixed(2), +t.jx.toFixed(2), +t.jz.toFixed(2), +t.s.toFixed(2), +t.c.toFixed(2), +t.yaw.toFixed(2)] : 0),
       rocks:S.rocks.map(r => r ? [r.x, r.y, r.amt, r.s, r.yaw, r.k, r.m] : 0),
+      dep:Array.from(S.depK.keys()).filter(i => S.depK[i] || S.depKnown[i]).map(i => [i, S.depK[i], S.depA[i], S.depR[i], S.depKnown[i]]), marks:S.marks,
       roads:Array.from(S.road.keys()).filter(i => S.road[i]),
       b:S.b.map(b => b ? {type:b.type, x:b.x, y:b.y, status:b.status, got:b.got, prog:b.prog, inb:b.inb, outb:b.outb, timer:b.timer, fed:b.fed, eat:b.eat, meals:b.meals, build:b.build, y0:b.y0, rot:b.rot || 0, terr:b.terr || 0, lvl:b.lvl || 1, upT:b.upT || 0,
         exp:b.expedition ? 1 : 0, col:b.colony ? 1 : 0, name:b.name, stock:b.isDepot && b !== S.b[0] ? b.stock : null, cfg:b.isDepot ? b.cfg : null} : 0),
@@ -2030,7 +2116,7 @@ function saveGame(){
 }
 function loadGame(){
   let d; try{ d = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); }catch(e){ d = null; }
-  if(!d || d.v !== 3) return false;
+  if(!d || d.v !== 4) return false;
   try{
     S = newState(d.seed); S.t = d.t; S.won = !!d.won; S.colN = d.colN || 0; S.shipId = d.shipId || 0;
     S.hv = Float32Array.from(d.hv, v => v/1000); S.stock = Object.assign(emptyG(), d.stock); S.made = Object.assign(emptyG(), d.made || {}); S.used = Object.assign(emptyG(), d.used || {}); S.hist = [];
@@ -2045,6 +2131,7 @@ function loadGame(){
     (d.caves || []).forEach((c,i) => { S.caves.push({x:c[0], y:c[1], done:!!c[2], msg:c[3] || "", order:(c[4] == null || c[4] < 0) ? null : c[4] === 0 ? {stage:"wait"} : {stage:"run", t:c[4]}}); S.caveAt[idx(c[0], c[1])] = i; });
     d.trees.forEach((t,i) => { if(!t){ S.trees.push(null); return; } S.trees.push({x:t[0], y:t[1], g:t[2], jx:t[3], jz:t[4], s:t[5], c:t[6], yaw:t[7]}); S.treeAt[idx(t[0], t[1])] = i; });
     d.rocks.forEach((r,i) => { if(!r){ S.rocks.push(null); return; } S.rocks.push({x:r[0], y:r[1], amt:r[2], s:r[3], yaw:r[4], k:r[5] || "stein", m:r[6] || 6}); if(r[2] > 0) S.rockAt[idx(r[0], r[1])] = i; });
+    for(const r of d.dep || []){ S.depK[r[0]] = r[1]; S.depA[r[0]] = r[2]; S.depR[r[0]] = r[3]; S.depKnown[r[0]] = r[4]; } S.marks = d.marks || [];
     for(const i of d.roads) S.road[i] = 1;
     d.b.forEach((b,i) => {
       if(!b){ S.b.push(null); return; }
@@ -2079,7 +2166,7 @@ function update(dt){
   S.treeT += dt;
   if(S.treeT > 2 || S.treesDirty){ S.treeT = 0; refreshTrees(); }
   for(const b of S.b){ if(!b || b === S.b[0]) continue; if(b.status === "site") siteUpdate(b, dt); else produce(b, dt); }
-  updateShips(dt); updateCaves(dt); updateExplorer(dt); updateVillagers(dt); updateCritters(dt); updateTrader(dt);
+  updateShips(dt); updateCaves(dt); updateExplorer(dt); updateGeologists(dt); updateVillagers(dt); updateCritters(dt); updateTrader(dt);
   S.logT += dt;
   if(S.logT >= 0.4){
     S.logT = 0; updateCult(); for(let i=0; i<S.flow.length; i++) if(S.flow[i]) S.flow[i] = S.flow[i] < 0.05 ? 0 : S.flow[i]*0.985; dispatch(); checkGoals(); ensureCarriers();
@@ -2170,11 +2257,11 @@ function moveGhost(cell){
 function setTool(t){
   if(moving && moving.type !== t) moving = null;
   tool = t; hideConfirm(); setHint("");
-  const cat = catOf(t) || (t === "wall" || t === "gate" ? CATS.find(c => c.id === "def") : null); if(cat && cat.id !== curCat) showCat(cat.id);
+  const cat = catOf(t) || (t === "wall" || t === "gate" ? CATS.find(c => c.id === "def") : t === "geo" ? CATS.find(c => c.id === "iron") : null); if(cat && cat.id !== curCat) showCat(cat.id);
   document.querySelectorAll("#items [data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === t));
   setGhostTool();
   if(t !== "select") selectBuilding(null);
-  const hints = {demolish:"Tippe ein Gebäude an, um es abzureissen. Strassen, Palisaden und Brücken kannst du ziehend entfernen.", wall:"Ziehe über freies Land, um eine Palisade zu errichten (1 Holz je Feld aus dem Langhaus). Strassen kreuzt du mit einem Tor.", gate:"Tippe ein Strassenstück an, um ein Tor zu setzen.", bridge:"Ziehe über schmales Wasser (bis 5 Felder) auf derselben Insel. Jedes Feld kostet 1 Holz und 1 Brett aus dem Langhaus.", road:"Ziehe mit Finger oder Maus über die Karte, um Strassen zu legen."};
+  const hints = {geo:"Tippe auf ein Landfeld: Der Geologe geht hin und prüft den Boden im Umkreis von etwa 3 Feldern. Schilder zeigen Erz (rot), Kohle (schwarz) und Gold (gelb), graue Scheiben bedeuten leer. Er braucht eine Geologenhütte auf der Insel.", demolish:"Tippe ein Gebäude an, um es abzureissen. Strassen, Palisaden und Brücken kannst du ziehend entfernen.", wall:"Ziehe über freies Land, um eine Palisade zu errichten (1 Holz je Feld aus dem Langhaus). Strassen kreuzt du mit einem Tor.", gate:"Tippe ein Strassenstück an, um ein Tor zu setzen.", bridge:"Ziehe über schmales Wasser (bis 5 Felder) auf derselben Insel. Jedes Feld kostet 1 Holz und 1 Brett aus dem Langhaus.", road:"Ziehe mit Finger oder Maus über die Karte, um Strassen zu legen."};
   if(hints[t]) setHint(hints[t]);
 }
 function placeAt(){
@@ -2280,6 +2367,8 @@ function renderInfo(force){
     if(b.def.cult === "odin") li.push("Wirkt auf der ganzen Karte: Schiffe und Werft +30 %.");
     if(b.type === "tower") li.push("Sichtradius: " + b.def.view + " Felder.");
     if(b.type === "explorerhut") li.push("Hier ist der Entdecker einquartiert (🧭 oben in der Leiste).");
+    if(b.type === "geologist"){ const G = S.geos.find(x => x.hut === b.id); li.push(G ? geoState(G) : "Der Geologe zieht gleich ein."); li.push("Werkzeug 🔍 Suchen in der Kategorie Bergbau: Tippe auf ein Landfeld, der Geologe prüft den Boden im Umkreis."); }
+    if(b.def.mine){ const dd = depNear(b.x+b.w/2, b.y+b.h/2, b.def.r, b.def.mine, false); li.push("Vorkommen in Reichweite: ca. " + dd.sum + " " + GN[b.def.mine] + (dd.n ? " (" + dd.n + " Adern)" : " (erschöpft)")); }
     if(b.type === "harbor") li.push(b.root === 0 ? "Heimathafen: Schiffe laden hier ihre Fracht. Schiffe: " + S.ships.length : "Dieser Hafen ist nicht an das Langhaus angeschlossen.");
   }
   if(b.st) li.unshift("<b>" + b.st.ic + " " + b.st.t + "</b>");
@@ -2453,10 +2542,10 @@ function statsData(){
   const h = S.hist || [], now = S.used || emptyG(); let old = null;
   for(const e of h) if(S.t-e.t <= 130){ old = e; break; }
   const span = old ? S.t-old.t : 0, rate = (cur, was, g) => span >= 20 ? Math.round(((cur[g]||0)-(was[g]||0))/span*600)/10 : null;
-  const waiting = emptyG(), eaters = S.b.filter(b => b && b.status === "done" && b.def.eats && !b.fed);
+  const waiting = emptyG(), eaters = S.b.filter(b => b && b.status === "done" && ((b.def.eats && !b.fed) || (b.def.mine && !(b.inb.fisch > 0 || b.inb.fleisch > 0 || b.inb.brot > 0))));
   for(const b of S.b){ if(!b) continue;
     if(b.status === "site" && !b.expedition){ for(const g of GOODS) if((b.need[g]||0) > b.got[g]) waiting[g]++; }
-    else if(b.status === "done" && b.def.inn && !b.def.eats && !b.isDepot){ for(const g in b.def.inn) if(b.inb[g] < ((b.def.use && b.def.use[g]) || 1)) waiting[g]++; } }
+    else if(b.status === "done" && b.def.inn && !b.def.eats && !b.def.mine && !b.isDepot){ for(const g in b.def.inn) if(b.inb[g] < ((b.def.use && b.def.use[g]) || 1)) waiting[g]++; } }
   for(const b of eaters){ const foods = Object.keys(b.def.inn); if(foods.every(g => stockOf(g) <= 0)) for(const g of foods) waiting[g]++; }
   const rows = GOODS.map(g => {
     const st = stockOf(g), pr = old ? rate(S.made, old.made, g) : null, us = old ? rate(now, old.used, g) : null, w = waiting[g], mx = outMax(S.b[0], g);
@@ -2489,7 +2578,7 @@ setInterval(() => {
   document.getElementById("modalBox").innerHTML = statsHtml(); document.getElementById("mBack").onclick = closeModal;
 }, 1500);
 /* ---------- Handelspartner: fremde Händlerschiffe ---------- */
-const TRADE_VALUE = {holz:1, stein:1.5, brett:2, fisch:1, korn:1, mehl:1.5, brot:2, bier:2.5, erz:2.5, kohle:2, eisen:4, wolle:1.5, stoff:3, fleisch:2};
+const TRADE_VALUE = {holz:1, stein:1.5, brett:2, fisch:1, korn:1, mehl:1.5, brot:2, bier:2.5, erz:2.5, kohle:2, eisen:4, wolle:1.5, stoff:3, fleisch:2, gold:5};
 const TRADE_STAY = 150;
 function traderShip(){
   const g = makeShip(), tint = {};
@@ -2716,6 +2805,99 @@ function showExplorer(){
   q("exAuto", () => { closeModal(); explAuto(); });
   q("exBack", () => { closeModal(); explRecall(); });
 }
+/* ---------- Geologe: Vorkommen suchen und markieren ---------- */
+const GEO_SPEED = 2.0, GEO_R = 3.5, GEO_STEP = 1.6, MARK_MAX = 90, MARK_COL = [0x888888, 0xb5502f, 0x2a2a2a, 0xe0b53a];
+const geoGroup = new THREE.Group(); scene.add(geoGroup);
+const markGroup = new THREE.Group(); scene.add(markGroup);
+function refreshMarks(){
+  markGroup.traverse(o => { if(o.geometry) o.geometry.dispose(); }); markGroup.clear();
+  for(const i of S.marks){
+    if(!S.seen[i]) continue;
+    const px = (i%N)+0.5, pz = ((i/N)|0)+0.5, h = groundH(px, pz);
+    if(S.depK[i] && S.depKnown[i] === 2){
+      const g = new THREE.Group(); g.position.set(px, h, pz); g.rotation.y = ((i*37)%7)*0.35;
+      bx(g, 0.05,0.6,0.05, C.dark, 0,0,0); bx(g, 0.34,0.22,0.04, MARK_COL[S.depK[i]], 0.12,0.4,0);
+      for(let r=0; r<S.depR[i]; r++) bx(g, 0.05,0.05,0.03, 0xf2ecd8, 0.0+r*0.09,0.44,0.03);
+      markGroup.add(g);
+    } else { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.02,6), mat(0x8a8a82)); m.position.set(px, h+0.01, pz); markGroup.add(m); }
+  }
+}
+function geoFigure(){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.ConeGeometry(0.17,0.5,7), mat(0x6b5a45)); body.position.y = 0.27; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.1,8,6), mat(0xe2b98f)); head.position.y = 0.6; g.add(head);
+  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.13,0.1,7), mat(0xd8b040)); hat.position.y = 0.7; g.add(hat);
+  const pv = new THREE.Group(); pv.position.set(0.17,0.42,0.05); g.add(pv);
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.4,5), mat(0x5a3e24)); st.position.y = 0.16; pv.add(st);
+  const hd = new THREE.Mesh(new THREE.BoxGeometry(0.2,0.05,0.04), mat(C.iron)); hd.position.y = 0.36; pv.add(hd);
+  g.userData.pv = pv; g.scale.setScalar(0.85); return g;
+}
+const geoHuts = () => S.b.filter(b => b && b.type === "geologist" && b.status === "done");
+function geoSync(){
+  if(!S.geoInit){ geoGroup.clear(); S.geoInit = true; }
+  const huts = geoHuts();
+  for(let k=S.geos.length-1; k>=0; k--) if(!huts.some(b => b.id === S.geos[k].hut)){ geoGroup.remove(S.geos[k].vis); S.geos.splice(k, 1); }
+  for(const b of huts) if(!S.geos.some(G => G.hut === b.id)){
+    const d = doorOf(b), G = {hut:b.id, state:"home", cell:d, x:(d%N)+0.5, z:((d/N)|0)+0.5, path:[], queue:[], t:0, tgt:-1, found:{erz:0, kohle:0, gold:0}, ph:Math.random()*6};
+    G.vis = geoFigure(); geoGroup.add(G.vis); S.geos.push(G);
+  }
+}
+function geoState(G){ return {home:"Der Geologe ruht in seiner Hütte.", walk:"Unterwegs zum Suchgebiet.", search:"Prüft den Boden (noch " + G.queue.length + " Stellen).", back:"Kehrt zur Hütte zurück."}[G.state] || ""; }
+function geoQueue(tgt){
+  const tx = (tgt%N)+0.5, ty = ((tgt/N)|0)+0.5, L = S.isl[tgt], out = [];
+  for(let y=Math.max(0, Math.floor(ty-GEO_R)); y<=Math.min(N-1, Math.ceil(ty+GEO_R)); y++) for(let x=Math.max(0, Math.floor(tx-GEO_R)); x<=Math.min(N-1, Math.ceil(tx+GEO_R)); x++){
+    const i = idx(x,y), d = Math.hypot(x+0.5-tx, y+0.5-ty); if(d > GEO_R || S.water[i] || S.ocean[i] || S.isl[i] !== L || S.depKnown[i] || !S.seen[i]) continue; out.push([d, i]);
+  }
+  return out.sort((a, b) => a[0]-b[0]).map(o => o[1]);
+}
+function geoCheck(G, i){
+  const has = S.depK[i] > 0 && S.depA[i] > 0; S.depKnown[i] = has ? 2 : 1; if(has) G.found[DEP_NAME[S.depK[i]]]++;
+  if(!S.marks.includes(i)) S.marks.push(i);
+  while(S.marks.length > MARK_MAX){ const k = S.marks.findIndex(m => S.depKnown[m] !== 2); S.marks.splice(k >= 0 ? k : 0, 1); }
+  refreshMarks();
+}
+function geoBack(G){
+  const f = G.found, n = f.erz+f.kohle+f.gold;
+  toast(n ? "Der Geologe hat " + n + " Fundstellen markiert (Erz " + f.erz + ", Kohle " + f.kohle + ", Gold " + f.gold + ")." : "Der Geologe hat hier nichts Brauchbares gefunden.");
+  G.state = "back"; G.queue = []; const hut = S.b[G.hut], base = hut ? doorOf(hut) : G.cell, p = walkBFS(G.cell, c => c === base); G.path = p || []; if(!p) G.cell = base;
+}
+function orderGeologist(c){
+  geoSync(); const i = idx(c.x, c.y);
+  if(!S.seen[i]){ toast("Dieses Gebiet ist noch unerforscht."); return; }
+  if(!walkable(i) || S.water[i]){ toast("Dorthin kann der Geologe nicht gehen (Wasser)."); return; }
+  const L = S.isl[i], cand = S.geos.filter(G => S.b[G.hut] && islandAt(S.b[G.hut].x, S.b[G.hut].y) === L);
+  if(!cand.length){ toast("Auf dieser Insel gibt es keine Geologenhütte (Kategorie Bergbau)."); return; }
+  const G = cand.find(g => g.state === "home"); if(!G){ toast("Der Geologe ist noch unterwegs."); return; }
+  const p = walkBFS(G.cell, k => k === i); if(!p){ toast("Dorthin führt kein Weg."); return; }
+  G.state = "walk"; G.path = p; G.tgt = i; G.found = {erz:0, kohle:0, gold:0}; toast("Der Geologe macht sich auf den Weg.");
+}
+function updateGeologists(dt){
+  if(!S._mk){ S._mk = true; refreshMarks(); }
+  geoSync();
+  for(const G of S.geos){
+    if(G.state === "walk" || G.state === "back"){
+      let rem = GEO_SPEED*dt;
+      while(rem > 0 && G.path.length){
+        const t = G.path[0], tx = (t%N)+0.5, tz = ((t/N)|0)+0.5, dx = tx-G.x, dz = tz-G.z, d = Math.hypot(dx, dz);
+        if(d > 0.001) G.yaw = Math.atan2(dx, dz);
+        if(d <= rem){ G.x = tx; G.z = tz; rem -= d; G.cell = G.path.shift(); } else { G.x += dx/d*rem; G.z += dz/d*rem; rem = 0; }
+      }
+      reveal(G.x, G.z, 4);
+      if(!G.path.length){
+        if(G.state === "walk"){ G.state = "search"; G.t = 0.8; G.queue = geoQueue(G.tgt); if(!G.queue.length){ toast("Hier wurde schon alles untersucht."); geoBack(G); } }
+        else { const b = S.b[G.hut]; if(b){ const d = doorOf(b); G.cell = d; G.x = (d%N)+0.5; G.z = ((d/N)|0)+0.5; } G.state = "home"; }
+      }
+    } else if(G.state === "search"){
+      G.t -= dt;
+      if(G.t <= 0){ const i = G.queue.shift(); if(i !== undefined) geoCheck(G, i); G.t = GEO_STEP; if(!G.queue.length) geoBack(G); }
+    }
+    const h = groundH(G.x, G.z), moving = G.path.length > 0;
+    G.vis.visible = G.state !== "home";
+    G.vis.position.set(G.x, h+0.02+(moving ? Math.abs(Math.sin(S.t*8))*0.04 : 0), G.z);
+    if(G.yaw !== undefined) G.vis.rotation.y = G.yaw;
+    G.vis.userData.pv.rotation.x = G.state === "search" ? -0.2+Math.sin(S.t*6+G.ph)*0.9 : 0.2;
+  }
+}
 /* ---------- Höhlen ---------- */
 const CAVE_COST = {brot:2, bier:1};
 const CAVE_LOOT = [
@@ -2799,6 +2981,7 @@ function showHelp(){
    <li><b>Entdecker 🧭</b> (Symbol oben): Zuerst baust du die Entdeckerhütte (Logistik), dort ist er einquartiert. Er läuft über Land und deckt Nebel auf, auf der eigenen Insel allein, auf anderen Inseln mit einem Schiff, das ihn absetzt und nach der Erkundung wieder abholt. Strassen decken den Nebel nur noch direkt daneben auf.</li>
    <li><b>Bauernhöfe</b>: Wähle beim Bauen die Zucht: Getreidehof (Korn für Mehl, Brot und Bier), Schafzucht (Wolle, in der Webstube zu Stoff) oder Schweinezucht (Fleisch als Nahrung). Die Werft braucht pro Schiff 2 Stoff für das Segel.</li>
    <li><b>Statistik 📊</b> (oben rechts): Zeigt pro Ware Lager, Produktion und Verbrauch pro Minute und die Lage (🔴 Engpass, 🟠 knapp, 💤 Lager voll). Darunter stehen die aktuellen Störungen der Gebäude.</li>
+   <li><b>Bergbau &amp; Geologe 🔍</b>: Erz, Kohle und Gold liegen verborgen im Berg. Baue eine Geologenhütte (Kategorie Bergbau) und schicke den Geologen mit dem Werkzeug «Suchen» los. Er markiert Fundstellen mit Schildern. Minen kannst du nur dort bauen, wo ein passendes Schild steht. Vorkommen sind endlich, und Bergleute essen Fisch, Fleisch oder Brot. Auf jeder Kolonie-Insel braucht es eine eigene Geologenhütte. Gold brauchen die Heiligtümer von Thor und Odin.</li>
    <li><b>Händler</b>: Mit einem Hafen am Langhaus legen alle paar Minuten fremde Händlerschiffe an. Tippe oben auf 🏴, um Waren aus dem Langhaus-Lager zu tauschen. Der Händler bleibt nur kurz.</li>
    <li><b>Leben im Dorf</b>: Träger ohne Auftrag rasten, schlendern über die Strassen oder treffen sich am Thing-Platz bzw. Marktplatz. Satte Bewohner gehen vor ihrem Haus spazieren, und an Holzfäller, Steinbruch, Mine, Fischer, Hof, Förster und Schmiede arbeitet eine Figur, solange das Gebäude arbeitet.</li>
    <li><b>Grafik &amp; Tageszeit</b>: Im Menü (☰) schaltest du Schatten (hoch/niedrig) und optional den Tag-Nacht-Wechsel ein (standardmässig immer Tag). Nachts leuchten Fenster und Feuer; Schornsteine rauchen, Mühlen drehen sich, Möwen kreisen. Auf dem Handy ist die Grafik standardmässig niedrig.</li>
@@ -2960,6 +3143,7 @@ function endPointer(e){
     }
     else if(tool === "demolish") demolishAt(c);
     else if(tool === "gate") setGate(c.x, c.y);
+    else if(tool === "geo") orderGeologist(c);
     else if(ghost){ moveGhost(c); placeAt(); }
   }
 }
