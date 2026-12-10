@@ -2022,7 +2022,7 @@ canvas.addEventListener("pointerdown", e => {
     return;
   }
   const touch = e.pointerType === "touch";
-  if(e.button === 2 || e.button === 1) gesture = {mode:"rotate", moved:true};
+  if(e.button === 2 || e.button === 1) gesture = {mode:"rotate", moved:false, rc:e.button === 2, mv:0};
   else if(tool === "road" || tool === "bridge" || tool === "wall"){ const c = cellAt(e.clientX, e.clientY); gesture = {mode:"paint", last:c}; if(c){ const ok = tool === "bridge" ? setBridge(c.x, c.y) : tool === "wall" ? setWall(c.x, c.y) : setRoad(c.x, c.y, true); if(ok){ refreshRoads(); refreshBridges(); refreshWalls(); } } }
   else if(touch && ghost){ gesture = {mode:"ghost"}; moveGhost(cellAt(e.clientX, e.clientY)); }
   else gesture = {mode:"pan", moved:false};
@@ -2039,7 +2039,7 @@ canvas.addEventListener("pointermove", e => {
     cam.yaw -= da; pan(mx-gesture.mx, my-gesture.my);
     gesture.d = d; gesture.ang = ang; gesture.mx = mx; gesture.my = my; return;
   }
-  if(gesture.mode === "rotate"){ cam.yaw -= dx*0.006; cam.pitch = Math.max(0.35, Math.min(1.35, cam.pitch + dy*0.004)); return; }
+  if(gesture.mode === "rotate"){ gesture.mv += Math.abs(dx)+Math.abs(dy); if(gesture.mv > 5) gesture.moved = true; cam.yaw -= dx*0.006; cam.pitch = Math.max(0.35, Math.min(1.35, cam.pitch + dy*0.004)); return; }
   if(gesture.mode === "paint"){
     const c = cellAt(e.clientX, e.clientY);
     if(c && gesture.last && (c.x !== gesture.last.x || c.y !== gesture.last.y)){ laneRoad(gesture.last.x, gesture.last.y, c.x, c.y, tool === "bridge" ? setBridge : tool === "wall" ? setWall : null); gesture.last = c; }
@@ -2057,6 +2057,7 @@ function endPointer(e){
   if(!p || !gesture){ return; }
   if(gesture.mode === "pinch"){ if(ptrs.size < 2) gesture = null; return; }
   const g = gesture; gesture = null;
+  if(g.mode === "rotate" && g.rc && !g.moved && e.type === "pointerup"){ pickShip = null; setTool("select"); selectBuilding(null); return; }
   if(g.mode === "paint"){ saveGame(); return; }
   if(g.mode === "ghost"){ if(ghostCell && ghost) showConfirm(); return; }
   if(g.mode === "pan" && !g.moved && e.type === "pointerup"){
