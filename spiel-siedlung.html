@@ -32,6 +32,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 #goals ul{list-style:none;margin:0;padding:0}
 #goals li{padding:2px 0 2px 22px;position:relative;color:#d9cfb6}
 #goals li::before{content:"○";position:absolute;left:2px;color:#a89a80}
+#goals li.next{opacity:.62}
+#goals li.more{opacity:.5;font-size:12px}
+#goals li.more::before{content:""}
 #goals li.ok{color:#9fd18a;text-decoration:line-through;text-decoration-color:rgba(159,209,138,.5)}
 #goals li.ok::before{content:"✓";color:#9fd18a}
 #goals.min ul{display:none}
@@ -39,24 +42,28 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 #info h3{margin:0 0 4px;font:600 17px Georgia,serif}
 #info p{margin:4px 0;color:#d9cfb6;font-size:14px}
 #info .row{display:flex;gap:6px;margin-top:8px}
-#palette{position:fixed;left:8px;right:8px;bottom:8px;display:flex;gap:6px;overflow-x:auto;padding:6px;scrollbar-width:thin}
+#palette{position:fixed;left:8px;right:8px;bottom:8px;display:flex;flex-direction:column;gap:4px;padding:5px 6px 6px}
+#tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+#tabs .tab{flex:0 0 auto;height:32px;min-width:0;padding:0 11px;font-size:13px;border-radius:16px;background:rgba(40,32,22,.7)}
+#tabs .tab.on{background:#4d7a3a;border-color:#7fb069;color:#fff}
+#items{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
 #palette .btn{flex:0 0 auto;flex-direction:column;height:auto;min-height:56px;padding:6px 10px;gap:2px;font-size:13px}
 #palette .btn small{font-size:11px;color:#c9bd9e;white-space:nowrap}
 #palette .btn.on small{color:#e7f5df}
 #palette .btn .ic{font-size:20px;line-height:1}
 #palette .sep{flex:0 0 1px;background:rgba(255,235,190,.2);margin:4px 2px}
-#toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);max-width:min(560px,92vw);padding:9px 16px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:5}
+#toast{position:fixed;left:50%;bottom:226px;transform:translateX(-50%);max-width:min(560px,92vw);padding:9px 16px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:5}
 #toast.on{opacity:1}
-#hint{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);padding:6px 14px;font-size:13px;color:#d9cfb6;pointer-events:none;max-width:92vw;text-align:center}
-#confirm{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);display:flex;gap:8px;padding:8px}
+#hint{position:fixed;left:50%;bottom:164px;transform:translateX(-50%);padding:6px 14px;font-size:13px;color:#d9cfb6;pointer-events:none;max-width:92vw;text-align:center}
+#confirm{position:fixed;left:50%;bottom:164px;transform:translateX(-50%);display:flex;gap:8px;padding:8px}
 #modal{position:fixed;inset:0;background:rgba(10,8,5,.66);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 #modal .box{max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:20px 22px;background:#231d14;border:1px solid #5f8f4e;border-radius:12px}
 #modal h2{margin:0 0 8px;font:400 28px Georgia,serif}
 #modal p,#modal li{color:#d9cfb6}
 #modal ul{padding-left:18px;margin:6px 0}
 #modal .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-#confirm:not([hidden]) ~ #hint{bottom:150px}
-#mini{position:fixed;right:8px;bottom:92px;padding:4px;line-height:0}
+#confirm:not([hidden]) ~ #hint{bottom:222px}
+#mini{position:fixed;right:8px;bottom:164px;padding:4px;line-height:0}
 #mini canvas{position:static;inset:auto;width:132px;height:132px;display:block;border-radius:6px;cursor:pointer;image-rendering:pixelated}
 #stockTbl{width:100%;border-collapse:collapse;font-size:14px}
 #stockTbl th,#stockTbl td{padding:3px 6px;text-align:right;border-bottom:1px solid rgba(255,235,190,.12)}
@@ -100,10 +107,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
   </div>
 </div>
 
-<div id="goals" class="panel"><h3><span>Aufträge</span><span id="goalsTog">▾</span></h3><ul id="goalList"></ul></div>
+<div id="goals" class="panel"><h3><span>Aufträge <small id="goalCnt" style="color:#a89a80;font-weight:400"></small></span><span id="goalsTog">▾</span></h3><ul id="goalList"></ul></div>
 <div id="info" class="panel" hidden></div>
 <div id="toast" class="panel"></div>
-<div id="confirm" class="panel" hidden><button class="btn primary" id="okBtn">✓ Hier bauen</button><button class="btn" id="noBtn">✕</button></div>
+<div id="confirm" class="panel" hidden><button class="btn primary" id="okBtn">✓ Hier bauen</button><button class="btn" id="rotBtn" title="Drehen (R)">⟳</button><button class="btn" id="noBtn">✕</button></div>
 <div id="hint" class="panel" hidden></div>
 <div id="mini" class="panel"><canvas id="miniC" width="132" height="132"></canvas></div>
 <div id="palette" class="panel"></div>
@@ -145,7 +152,15 @@ const TYPES = {
   shipyard:  {name:"Werft",        icon:"⛵", w:3, h:2, cost:{holz:3, brett:6, stein:2}, inn:{holz:3, brett:6}, coast:true, desc:"Baut Langschiffe (Holz 3, Bretter 6). Braucht Zugang zum offenen Meer."},
   harbor:    {name:"Hafen",        icon:"⚓", w:3, h:2, cost:{holz:3, brett:5, stein:2}, coast:true, desc:"Anlegestelle für Schiffe. Auf einer fremden Insel gründet ein Schiff den Hafen."}
 };
-const BUILD_ORDER = ["woodcutter","forester","sawmill","quarry","fisher","hut","|","farm","mill","bakery","brewery","hall","|","mine","charcoal","smithy","|","shipyard","harbor"];
+const CATS = [
+  {id:"holz",  icon:"🪵", name:"Holz & Stein", list:["woodcutter","forester","sawmill","quarry"]},
+  {id:"food",  icon:"🌾", name:"Nahrung",      list:["fisher","farm","mill","bakery","brewery"]},
+  {id:"home",  icon:"🏡", name:"Wohnen",       list:["hut","hall"]},
+  {id:"iron",  icon:"⚒️", name:"Eisen",        list:["mine","charcoal","smithy"]},
+  {id:"sea",   icon:"⚓", name:"Seefahrt",     list:["shipyard","harbor"]}
+];
+const BUILD_ORDER = CATS.flatMap(c => c.list);
+const catOf = (t) => CATS.find(c => c.list.includes(t));
 /* ---------- Zufall und Rauschen ---------- */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hash2(ix,iy,s){let h=Math.imul(ix,374761393)+Math.imul(iy,668265263)+Math.imul(s,1274126177)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return(h>>>0)/4294967296}
@@ -170,7 +185,22 @@ sea.rotation.x = -Math.PI/2; sea.position.set(N/2, 0, N/2); scene.add(sea);
 let S = null;
 const idx = (x,y) => y*N + x;
 const inb = (x,y) => x>=0 && y>=0 && x<N && y<N;
-const doorOf = (b) => idx(b.x + Math.floor(b.w/2), b.y + b.h);
+/* Ausrichtung: 0 = Eingang nach Süden, 1 = Westen, 2 = Norden, 3 = Osten */
+const dimsOf = (T, rot) => rot & 1 ? [T.h, T.w] : [T.w, T.h];
+function doorXY(x, y, w, h, rot){
+  if(rot === 1) return [x-1, y+Math.floor(h/2)];
+  if(rot === 2) return [x+Math.floor(w/2), y-1];
+  if(rot === 3) return [x+w, y+Math.floor(h/2)];
+  return [x+Math.floor(w/2), y+h];
+}
+const doorOf = (b) => { const d = doorXY(b.x, b.y, b.w, b.h, b.rot || 0); return idx(d[0], d[1]); };
+/* Modell um die Mitte des Grundrisses drehen */
+function orient(m, T, rot){
+  if(!rot) return m;
+  const w = new THREE.Group(); const d = dimsOf(T, rot);
+  w.position.set(d[0]/2, 0, d[1]/2); w.rotation.y = -rot*Math.PI/2;
+  m.position.set(-T.w/2, 0, -T.h/2); w.add(m); return w;
+}
 let terrainMesh = null, roadMesh = null, treeTrunks = null, treeLeaves = null, rockMesh = null;
 let buildingsGroup = new THREE.Group(), carriersGroup = new THREE.Group(), overlayGroup = new THREE.Group(), shipsGroup = new THREE.Group();
 scene.add(buildingsGroup, carriersGroup, overlayGroup, shipsGroup);
@@ -203,7 +233,7 @@ function newState(seed){
     hv:new Float32Array((N+1)*(N+1)), dirt:new Uint8Array((N+1)*(N+1)),
     water:new Uint8Array(N*N), ocean:new Uint8Array(N*N), isl:new Int8Array(N*N).fill(-1), islSize:[], homeIsl:0,
     treeAt:new Int16Array(N*N).fill(-1), rockAt:new Int16Array(N*N).fill(-1), bAt:new Int16Array(N*N).fill(-1), road:new Uint8Array(N*N),
-    trees:[], rocks:[], b:[], carriers:[], ships:[], nets:{}, hq:null, stock:Object.assign(emptyG(), {holz:30, brett:20, stein:12, fisch:8}), hqRes:emptyG(),
+    trees:[], rocks:[], b:[], carriers:[], ships:[], nets:{}, hq:null, stock:Object.assign(emptyG(), {holz:30, brett:20, stein:12, fisch:8}), hqRes:emptyG(), made:emptyG(),
     dirty:true, treesDirty:true, terrainReady:false
   };
 }
@@ -379,7 +409,7 @@ function refreshRoads(){
     for(const [dx,dy] of D4){
       const nx = x+dx, ny = y+dy; if(!inb(nx,ny)) continue;
       let link = !!S.road[idx(nx,ny)];
-      if(!link){ const bi = S.bAt[idx(nx,ny)]; if(bi >= 0 && dy === -1 && S.b[bi] && doorOf(S.b[bi]) === i) link = true; }
+      if(!link){ const bi = S.bAt[idx(nx,ny)]; if(bi >= 0 && S.b[bi] && doorOf(S.b[bi]) === i) link = true; }
       if(link) nb.push([dx,dy]);
     }
     disc(cx, cz, RW, 0.045, rim);
@@ -591,23 +621,24 @@ function waterPath(a, b){
   const out = []; for(let c=b; c!==a; c=prev[c]) out.push(c);
   return out.reverse();
 }
-function checkPlace(type, x, y){
-  const T = TYPES[type];
-  if(x < 0 || y < 0 || x+T.w > N || y+T.h+1 > N) return {ok:false, why:"Ausserhalb der Karte."};
+function checkPlace(type, x, y, rot){
+  rot = rot || 0;
+  const T = TYPES[type], [bw, bh] = dimsOf(T, rot), [dx, dy] = doorXY(x, y, bw, bh, rot);
+  if(x < 0 || y < 0 || x+bw > N || y+bh > N || !inb(dx, dy)) return {ok:false, why:"Ausserhalb der Karte."};
   let mn = 1e9, mx = -1e9;
-  for(let vy=y; vy<=y+T.h; vy++) for(let vx=x; vx<=x+T.w; vx++){ const h = vH(vx,vy); mn = Math.min(mn,h); mx = Math.max(mx,h); }
-  for(let cy=y; cy<y+T.h; cy++) for(let cx=x; cx<x+T.w; cx++){
+  for(let vy=y; vy<=y+bh; vy++) for(let vx=x; vx<=x+bw; vx++){ const h = vH(vx,vy); mn = Math.min(mn,h); mx = Math.max(mx,h); }
+  for(let cy=y; cy<y+bh; cy++) for(let cx=x; cx<x+bw; cx++){
     const i = idx(cx,cy);
     if(S.water[i]) return {ok:false, why:"Hier ist es zu nass."};
     if(S.treeAt[i]>=0 || S.rockAt[i]>=0 || S.bAt[i]>=0 || S.road[i]) return {ok:false, why:"Hier steht etwas im Weg."};
   }
   if(mx-mn > 1.1) return {ok:false, why:"Hier ist es zu steil."};
-  const dx = x+Math.floor(T.w/2), dy = y+T.h, di = idx(dx,dy);
+  const di = idx(dx,dy);
   if(S.water[di] || S.treeAt[di]>=0 || S.rockAt[di]>=0 || S.bAt[di]>=0) return {ok:false, why:"Vor dem Eingang ist kein Platz für eine Strasse."};
-  if(type === "fisher" && !nearWater(x, y, T.w, T.h, T.r)) return {ok:false, why:"Die Fischerhütte braucht Wasser in der Nähe."};
+  if(type === "fisher" && !nearWater(x, y, bw, bh, T.r)) return {ok:false, why:"Die Fischerhütte braucht Wasser in der Nähe."};
   const L = islandAt(x,y);
   let sea = -1;
-  if(T.coast){ sea = findSea(x, y, T.w, T.h); if(sea < 0) return {ok:false, why:"Hier gibt es keinen Zugang zum offenen Meer."}; }
+  if(T.coast){ sea = findSea(x, y, bw, bh); if(sea < 0) return {ok:false, why:"Hier gibt es keinen Zugang zum offenen Meer."}; }
   if(L !== S.homeIsl){
     if(type === "harbor"){
       if(S.islSize[L] < 25) return {ok:false, why:"Diese Insel ist zu klein."};
@@ -623,10 +654,11 @@ function checkPlace(type, x, y){
     if(!colonyDepotOn(L)) return {ok:false, why:"Gründe zuerst einen Hafen auf dieser Insel (Werft und Schiff nötig)."};
   }
   let hint = "";
-  if(type === "quarry" && !nearRock(x+T.w/2, y+T.h/2, T.r, "stein")) hint = "Achtung: Kein Fels in der Nähe.";
-  if(type === "mine" && !nearRock(x+T.w/2, y+T.h/2, T.r, "erz")) hint = "Achtung: Kein Erzvorkommen in der Nähe.";
-  if(type === "woodcutter" && !nearTree(x+T.w/2, y+T.h/2, T.r, false)) hint = "Achtung: Kein Baum in der Nähe.";
-  if(type === "farm" && freeLand(x+T.w/2, y+T.h/2, T.r) < 6) hint = "Achtung: Zu wenig freies Land für Felder.";
+  const mx2 = x+bw/2, my2 = y+bh/2;
+  if(type === "quarry" && !nearRock(mx2, my2, T.r, "stein")) hint = "Achtung: Kein Fels in der Nähe.";
+  if(type === "mine" && !nearRock(mx2, my2, T.r, "erz")) hint = "Achtung: Kein Erzvorkommen in der Nähe.";
+  if(type === "woodcutter" && !nearTree(mx2, my2, T.r, false)) hint = "Achtung: Kein Baum in der Nähe.";
+  if(type === "farm" && freeLand(mx2, my2, T.r) < 6) hint = "Achtung: Zu wenig freies Land für Felder.";
   return {ok:true, why:hint};
 }
 function nearWater(x,y,w,h,r){
@@ -646,13 +678,13 @@ function freeLand(px,py,r){
 
 function placeBuilding(type, x, y, opt){
   opt = opt || {};
-  const T = TYPES[type], id = S.b.length;
-  const b = {id, type, def:T, x, y, w:T.w, h:T.h, status: opt.free ? "done" : "site", need:Object.assign(emptyG(), T.cost), got:emptyG(), transit:emptyG(),
+  const T = TYPES[type], id = S.b.length, rot = opt.rot || 0, [bw, bh] = dimsOf(T, rot);
+  const b = {id, type, def:T, x, y, w:bw, h:bh, rot, status: opt.free ? "done" : "site", need:Object.assign(emptyG(), T.cost), got:emptyG(), transit:emptyG(),
     prog:0, inb:emptyG(), outb:emptyG(), resOut:emptyG(), timer:0, fed:true, eat:0, meals:0, build:0, y0:0, vis:null, warn:null, dep:-1, isDepot:false, expedition:false, colony:false, sea:-1, name:""};
-  if(T.coast) b.sea = findSea(x, y, T.w, T.h);
-  b.y0 = flatten(x, y, T.w, T.h);
+  if(T.coast) b.sea = findSea(x, y, bw, bh);
+  b.y0 = flatten(x, y, bw, bh);
   S.b.push(b);
-  for(let cy=y; cy<y+T.h; cy++) for(let cx=x; cx<x+T.w; cx++) S.bAt[idx(cx,cy)] = id;
+  for(let cy=y; cy<y+bh; cy++) for(let cx=x; cx<x+bw; cx++) S.bAt[idx(cx,cy)] = id;
   const di = doorOf(b); if(!S.road[di]) S.road[di] = 1;
   if(!opt.free && type === "harbor" && islandAt(x,y) !== S.homeIsl) startExpedition(b);
   S.dirty = true;
@@ -695,8 +727,8 @@ function setBuildingLook(b){
     const p = new THREE.Group();
     for(const [x,z] of [[0.15,0.15],[b.w-0.15,0.15],[0.15,b.h-0.15],[b.w-0.15,b.h-0.15]]) bx(p, 0.08,0.7,0.08, C.dark, x,0,z);
     b.posts = p; b.vis.add(p);
-    if(b.prog > 0){ b.model = makeModel(b.type); b.model.scale.y = 0.15+0.85*b.prog; b.vis.add(b.model); }
-  } else { b.model = makeModel(b.type); b.vis.add(b.model); if(TYPES[b.type].coast) addJetty(b); }
+    if(b.prog > 0){ b.model = orient(makeModel(b.type), b.def, b.rot); b.model.scale.y = 0.15+0.85*b.prog; b.vis.add(b.model); }
+  } else { b.model = orient(makeModel(b.type), b.def, b.rot); b.vis.add(b.model); if(TYPES[b.type].coast) addJetty(b); }
 }
 function removeBuilding(b, refund){
   cancelJobsFor(b);
@@ -1061,6 +1093,7 @@ function produce(b, dt){
       b.outb[out] += D.outN; ok = true;
     }
   }
+  if(ok && D.out) S.made[D.out] += D.outN || 1;
   b.timer = ok ? 0 : D.cycle - 1;
 }
 function siteUpdate(b, dt){
@@ -1084,41 +1117,67 @@ function siteUpdate(b, dt){
 const cntDone = (t) => S.b.filter(b => b && b.type === t && b.status === "done").length;
 const population = () => S.b.reduce((n, b) => n + (b && b.status === "done" && b.fed ? (b.type === "hut" ? 4 : b.type === "hall" ? 8 : 0) : 0), 0);
 const coloniesDone = () => S.b.filter(b => b && b.type === "harbor" && b.isDepot && b !== S.b[0]).length;
+const made = (g, n) => S.made[g] >= n;
+const hasOn = (pred) => S.b.some(b => b && b.status === "done" && pred(b));
 const GOALS = [
   {t:"Baue einen Holzfäller",                 f:() => cntDone("woodcutter") >= 1},
   {t:"Baue ein Sägewerk",                     f:() => cntDone("sawmill") >= 1},
+  {t:"Säge 10 Bretter",                       f:() => made("brett", 10)},
   {t:"Baue einen Steinbruch",                 f:() => cntDone("quarry") >= 1},
-  {t:"Baue eine Fischerhütte",                f:() => cntDone("fisher") >= 1},
   {t:"Baue einen Förster",                    f:() => cntDone("forester") >= 1},
+  {t:"Baue eine Fischerhütte",                f:() => cntDone("fisher") >= 1},
+  {t:"Fange 10 Fische",                       f:() => made("fisch", 10)},
+  {t:"Baue ein Wohnhaus",                     f:() => cntDone("hut") >= 1},
   {t:"Baue 3 Wohnhäuser",                     f:() => cntDone("hut") >= 3},
-  {t:"12 Einwohner (Häuser versorgen)",       f:() => population() >= 12},
-  {t:"Bauernhof, Mühle und Bäckerei bauen",   f:() => cntDone("farm") >= 1 && cntDone("mill") >= 1 && cntDone("bakery") >= 1},
+  {t:"8 Einwohner (Häuser versorgen)",        f:() => population() >= 8},
+  {t:"12 Einwohner",                          f:() => population() >= 12},
+  {t:"Baue einen Bauernhof",                  f:() => cntDone("farm") >= 1},
+  {t:"Ernte 10 Korn",                         f:() => made("korn", 10)},
+  {t:"Baue eine Mühle",                       f:() => cntDone("mill") >= 1},
+  {t:"Mahle 5 Mehl",                          f:() => made("mehl", 5)},
+  {t:"Baue eine Bäckerei",                    f:() => cntDone("bakery") >= 1},
+  {t:"Backe 10 Brot",                         f:() => made("brot", 10)},
   {t:"10 Brot im Langhaus",                   f:() => S.stock.brot >= 10},
-  {t:"Brauerei bauen und eine Halle mit Brot und Bier versorgen", f:() => cntDone("brewery") >= 1 && S.b.some(b => b && b.type === "hall" && b.status === "done" && b.meals >= 1)},
-  {t:"Werft und einen Hafen an der Heimatinsel bauen", f:() => cntDone("shipyard") >= 1 && S.b.some(b => b && b.type === "harbor" && b.status === "done" && b.dep === 0)},
-  {t:"Ein Langschiff vom Stapel lassen",      f:() => S.ships.length >= 1},
+  {t:"Baue eine Brauerei",                    f:() => cntDone("brewery") >= 1},
+  {t:"Braue 5 Bier",                          f:() => made("bier", 5)},
+  {t:"Baue eine Halle",                       f:() => cntDone("hall") >= 1},
+  {t:"Versorge die Halle mit Brot und Bier",  f:() => hasOn(b => b.type === "hall" && b.meals >= 1)},
+  {t:"Baue eine Werft",                       f:() => cntDone("shipyard") >= 1},
+  {t:"Baue einen Hafen an der Heimatinsel (mit Strasse zum Langhaus)", f:() => hasOn(b => b.type === "harbor" && b.dep === 0)},
+  {t:"Lass ein Langschiff vom Stapel",        f:() => S.ships.length >= 1},
   {t:"Gründe auf einer anderen Insel einen Hafen", f:() => coloniesDone() >= 1},
-  {t:"5 Eisen im Langhaus (Erzmine, Köhlerei, Schmiede)", f:() => S.stock.eisen >= 5},
+  {t:"Errichte ein Gebäude auf der Kolonie",  f:() => hasOn(b => b.dep > 0 && !b.isDepot)},
+  {t:"Baue eine Erzmine",                     f:() => cntDone("mine") >= 1},
+  {t:"Fördere 5 Erz",                         f:() => made("erz", 5)},
+  {t:"Baue eine Köhlerei",                    f:() => cntDone("charcoal") >= 1},
+  {t:"Baue eine Schmiede",                    f:() => cntDone("smithy") >= 1},
+  {t:"Schmiede 5 Eisen",                      f:() => made("eisen", 5)},
+  {t:"5 Eisen im Langhaus",                   f:() => S.stock.eisen >= 5},
   {t:"Winterlager im Langhaus: 30 Bretter, 15 Steine, 20 Fisch, 10 Brot, 5 Eisen", f:() => S.stock.brett >= 30 && S.stock.stein >= 15 && S.stock.fisch >= 20 && S.stock.brot >= 10 && S.stock.eisen >= 5}
 ];
-let goalState = [];
+let goalState = [], goalHtml = "";
 function checkGoals(){
   goalState = GOALS.map(g => g.f());
-  const ul = document.getElementById("goalList");
-  if(ul.childElementCount !== GOALS.length) ul.innerHTML = GOALS.map(g => "<li></li>").join("");
-  GOALS.forEach((g,i) => { const li = ul.children[i]; if(li.textContent !== g.t) li.textContent = g.t; li.className = goalState[i] ? "ok" : ""; });
+  const open = []; GOALS.forEach((g,i) => { if(!goalState[i]) open.push(g.t); });
+  const done = GOALS.length-open.length;
+  const html = open.slice(0, 4).join("|") + "#" + done;
+  if(html !== goalHtml){
+    goalHtml = html;
+    document.getElementById("goalList").innerHTML = open.slice(0, 4).map((t,i) => "<li" + (i ? ' class="next"' : "") + ">" + t + "</li>").join("") + (open.length > 4 ? '<li class="more">… und ' + (open.length-4) + ' weitere</li>' : "");
+    document.getElementById("goalCnt").textContent = done + " / " + GOALS.length;
+  }
   if(!S.won && goalState.every(Boolean)){ S.won = true; saveGame(); showWin(); }
 }
 
 /* ---------- Speichern ---------- */
 function saveGame(){
   try{
-    const d = {v:2, seed:S.seed, t:S.t, stock:S.stock, won:S.won, colN:S.colN, shipId:S.shipId,
+    const d = {v:2, seed:S.seed, t:S.t, stock:S.stock, made:S.made, won:S.won, colN:S.colN, shipId:S.shipId,
       hv:Array.from(S.hv, v => Math.round(v*1000)), dirt:Array.from(S.dirt.keys()).filter(i => S.dirt[i]),
       trees:S.trees.map(t => t ? [t.x, t.y, +t.g.toFixed(2), +t.jx.toFixed(2), +t.jz.toFixed(2), +t.s.toFixed(2), +t.c.toFixed(2), +t.yaw.toFixed(2)] : 0),
       rocks:S.rocks.map(r => r ? [r.x, r.y, r.amt, r.s, r.yaw, r.k, r.m] : 0),
       roads:Array.from(S.road.keys()).filter(i => S.road[i]),
-      b:S.b.map(b => b ? {type:b.type, x:b.x, y:b.y, status:b.status, got:b.got, prog:b.prog, inb:b.inb, outb:b.outb, timer:b.timer, fed:b.fed, eat:b.eat, meals:b.meals, build:b.build, y0:b.y0,
+      b:S.b.map(b => b ? {type:b.type, x:b.x, y:b.y, status:b.status, got:b.got, prog:b.prog, inb:b.inb, outb:b.outb, timer:b.timer, fed:b.fed, eat:b.eat, meals:b.meals, build:b.build, y0:b.y0, rot:b.rot || 0,
         exp:b.expedition ? 1 : 0, col:b.colony ? 1 : 0, name:b.name, stock:b.isDepot && b !== S.b[0] ? b.stock : null} : 0),
       ships:S.ships.map(s => ({cur:s.cur, x:s.x, z:s.z, tang:s.tang, cargo:s.cargo, q:(s.path.length ? [{t:"go", to:s.path[s.path.length-1]}] : []).concat(s.q)}))};
     localStorage.setItem(SAVE_KEY, JSON.stringify(d));
@@ -1129,7 +1188,7 @@ function loadGame(){
   if(!d || d.v !== 2) return false;
   try{
     S = newState(d.seed); S.t = d.t; S.won = !!d.won; S.colN = d.colN || 0; S.shipId = d.shipId || 0;
-    S.hv = Float32Array.from(d.hv, v => v/1000); S.stock = Object.assign(emptyG(), d.stock);
+    S.hv = Float32Array.from(d.hv, v => v/1000); S.stock = Object.assign(emptyG(), d.stock); S.made = Object.assign(emptyG(), d.made || {});
     for(const i of d.dirt) S.dirt[i] = 1;
     deriveMaps();
     d.trees.forEach((t,i) => { if(!t){ S.trees.push(null); return; } S.trees.push({x:t[0], y:t[1], g:t[2], jx:t[3], jz:t[4], s:t[5], c:t[6], yaw:t[7]}); S.treeAt[idx(t[0], t[1])] = i; });
@@ -1137,8 +1196,8 @@ function loadGame(){
     for(const i of d.roads) S.road[i] = 1;
     d.b.forEach((b,i) => {
       if(!b){ S.b.push(null); return; }
-      const T = TYPES[b.type];
-      const o = {id:i, type:b.type, def:T, x:b.x, y:b.y, w:T.w, h:T.h, status:b.status, need:Object.assign(emptyG(), T.cost), got:Object.assign(emptyG(), b.got), transit:emptyG(),
+      const T = TYPES[b.type], rot = b.rot || 0, [bw, bh] = dimsOf(T, rot);
+      const o = {id:i, type:b.type, def:T, x:b.x, y:b.y, w:bw, h:bh, rot, status:b.status, need:Object.assign(emptyG(), T.cost), got:Object.assign(emptyG(), b.got), transit:emptyG(),
         prog:b.prog, inb:Object.assign(emptyG(), b.inb), outb:Object.assign(emptyG(), b.outb), resOut:emptyG(), timer:b.timer, fed:b.fed, eat:b.eat, meals:b.meals || 0, build:b.build || 0,
         y0:b.y0, vis:null, warn:null, dep:-1, isDepot:false, expedition:!!b.exp, colony:!!b.col, sea:-1, name:b.name || ""};
       if(T.coast) o.sea = findSea(o.x, o.y, o.w, o.h);
@@ -1201,34 +1260,41 @@ function makeCursor(){
   const g = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.4, depthWrite:false}));
   g.rotation.x = -Math.PI/2; g.renderOrder = 5; return g;
 }
+let placeRot = 0, lastCell = null;
 function setGhostTool(){
   if(ghost){ overlayGroup.remove(ghost); ghost = null; }
   if(!cursor){ cursor = makeCursor(); overlayGroup.add(cursor); }
   cursor.visible = false;
   if(TYPES[tool] && tool !== "hq"){
-    const T = TYPES[tool], g = new THREE.Group();
-    const m = makeModel(tool);
+    const T = TYPES[tool], g = new THREE.Group(), [w, h] = dimsOf(T, placeRot), [dx, dy] = doorXY(0, 0, w, h, placeRot);
+    const m = orient(makeModel(tool), T, placeRot);
     m.traverse(o => { if(o.isMesh){ o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.62; } });
     g.add(m);
-    const fp = new THREE.Mesh(new THREE.PlaneGeometry(T.w, T.h), new THREE.MeshBasicMaterial({color:0x66ff66, transparent:true, opacity:0.4, depthWrite:false}));
-    fp.rotation.x = -Math.PI/2; fp.position.set(T.w/2, 0.06, T.h/2); fp.renderOrder = 5; g.add(fp);
+    const fp = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color:0x66ff66, transparent:true, opacity:0.4, depthWrite:false}));
+    fp.rotation.x = -Math.PI/2; fp.position.set(w/2, 0.06, h/2); fp.renderOrder = 5; g.add(fp);
     const door = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({color:0xffd34a, transparent:true, opacity:0.75, depthWrite:false}));
-    door.rotation.x = -Math.PI/2; door.position.set(Math.floor(T.w/2)+0.5, 0.07, T.h+0.5); door.renderOrder = 6; g.add(door);
+    door.rotation.x = -Math.PI/2; door.position.set(dx+0.5, 0.07, dy+0.5); door.renderOrder = 6; g.add(door);
     g.userData = {fp, door}; g.visible = false;
     ghost = g; overlayGroup.add(g);
   }
 }
+function rotateGhost(){
+  if(!ghost) return;
+  placeRot = (placeRot+1) % 4;
+  const keepConfirm = !document.getElementById("confirm").hidden;
+  setGhostTool(); if(lastCell) moveGhost(lastCell); if(keepConfirm) showConfirm();
+}
 function moveGhost(cell){
-  ghostCell = cell;
+  ghostCell = cell; if(cell) lastCell = cell;
   if(!cell){ if(ghost) ghost.visible = false; if(cursor) cursor.visible = false; return; }
   if(ghost){
-    const T = TYPES[tool], x = Math.max(0, Math.min(N-T.w, cell.x-Math.floor(T.w/2))), y = Math.max(0, Math.min(N-T.h-1, cell.y-Math.floor(T.h/2)));
+    const T = TYPES[tool], [w, h] = dimsOf(T, placeRot), x = Math.max(0, Math.min(N-w, cell.x-Math.floor(w/2))), y = Math.max(0, Math.min(N-h, cell.y-Math.floor(h/2)));
     ghostCell = {x, y};
-    const r = checkPlace(tool, x, y), h = (() => { let s = 0; for(let vy=y; vy<=y+T.h; vy++) for(let vx=x; vx<=x+T.w; vx++) s += vH(vx,vy); return s/((T.w+1)*(T.h+1)); })();
-    ghost.position.set(x, h, y); ghost.visible = true;
+    const r = checkPlace(tool, x, y, placeRot), hh = (() => { let s = 0; for(let vy=y; vy<=y+h; vy++) for(let vx=x; vx<=x+w; vx++) s += vH(vx,vy); return s/((w+1)*(h+1)); })();
+    ghost.position.set(x, hh, y); ghost.visible = true;
     ghost.userData.fp.material.color.setHex(r.ok ? 0x66ff66 : 0xff5a4a);
     ghostCell.ok = r.ok; ghostCell.why = r.why;
-    setHint(r.ok ? (r.why || (TYPES[tool].desc||"")) : r.why, !r.ok);
+    setHint(r.ok ? (r.why || (TYPES[tool].desc||"")) + " (R: drehen)" : r.why + " (R: drehen)", !r.ok);
   } else if(cursor){
     cursor.visible = true; cursor.position.set(cell.x+0.5, cellH(cell.x, cell.y)+0.08, cell.y+0.5);
     cursor.material.color.setHex(tool === "demolish" ? 0xff5a4a : tool === "road" ? (canRoad(idx(cell.x,cell.y)) ? 0xffd34a : 0xff5a4a) : 0xffffff);
@@ -1236,7 +1302,8 @@ function moveGhost(cell){
 }
 function setTool(t){
   tool = t; hideConfirm(); setHint("");
-  document.querySelectorAll("#palette .btn").forEach(b => b.classList.toggle("on", b.dataset.tool === t));
+  const cat = catOf(t); if(cat && cat.id !== curCat) showCat(cat.id);
+  document.querySelectorAll("#items [data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === t));
   setGhostTool();
   if(t !== "select") selectBuilding(null);
   const hints = {road:"Ziehe mit Finger oder Maus über die Karte, um Strassen zu legen.", demolish:"Tippe ein Gebäude oder ein Strassenstück an, um es abzureissen."};
@@ -1245,9 +1312,9 @@ function setTool(t){
 function placeAt(){
   if(!ghostCell || !ghost) return;
   if(!ghostCell.ok){ toast(ghostCell.why); return; }
-  const b = placeBuilding(tool, ghostCell.x, ghostCell.y);
+  const b = placeBuilding(tool, ghostCell.x, ghostCell.y, {rot:placeRot});
   toast(b.expedition ? "Ein Schiff bricht auf, um den Hafen zu gründen." : TYPES[tool].name + " wird gebaut. Die Träger brauchen eine Strasse zum Lager.");
-  moveGhost({x:ghostCell.x+Math.floor(TYPES[tool].w/2), y:ghostCell.y+Math.floor(TYPES[tool].h/2)});
+  { const [w, h] = dimsOf(TYPES[tool], placeRot); moveGhost({x:ghostCell.x+Math.floor(w/2), y:ghostCell.y+Math.floor(h/2)}); }
   hideConfirm(); saveGame();
 }
 function demolishAt(cell){
@@ -1264,14 +1331,25 @@ function setHint(msg, bad){ const h = document.getElementById("hint"); h.hidden 
 function showConfirm(){ document.getElementById("confirm").hidden = false; }
 function hideConfirm(){ document.getElementById("confirm").hidden = true; }
 
+let curCat = CATS[0].id;
 function buildPalette(){
   const p = document.getElementById("palette");
-  const mk = (id, ic, name, sub) => `<button class="btn" data-tool="${id}" title="${name}"><span class="ic">${ic}</span><span>${name}</span><small>${sub}</small></button>`;
+  p.innerHTML = '<div id="tabs"></div><div id="items"></div>';
+  document.getElementById("tabs").innerHTML = CATS.map(c => `<button class="btn tab" data-cat="${c.id}" title="${c.name}">${c.icon} ${c.name}</button>`).join("");
+  document.querySelectorAll("#tabs .tab").forEach(b => b.onclick = () => showCat(b.dataset.cat));
+  showCat(curCat);
+}
+function showCat(id){
+  curCat = id;
+  const cat = CATS.find(c => c.id === id) || CATS[0];
+  const mk = (t, ic, name, sub) => `<button class="btn" data-tool="${t}" title="${name}"><span class="ic">${ic}</span><span>${name}</span><small>${sub}</small></button>`;
   const cost = (c) => Object.keys(c).map(g => GI[g]+c[g]).join(" ");
-  p.innerHTML = mk("select","✋","Auswahl","") + mk("road","🛣️","Strasse","gratis") + mk("demolish","🔨","Abriss","") + '<span class="sep"></span>' +
-    BUILD_ORDER.map(t => t === "|" ? '<span class="sep"></span>' : mk(t, TYPES[t].icon, TYPES[t].name, cost(TYPES[t].cost))).join("");
-  p.querySelectorAll(".btn").forEach(b => b.onclick = () => setTool(b.dataset.tool));
-  p.querySelector('[data-tool="select"]').classList.add("on");
+  const items = document.getElementById("items");
+  items.innerHTML = mk("select","✋","Auswahl","") + mk("road","🛣️","Strasse","gratis") + mk("demolish","🔨","Abriss","") + '<span class="sep"></span>' +
+    cat.list.map(t => mk(t, TYPES[t].icon, TYPES[t].name, cost(TYPES[t].cost))).join("");
+  items.querySelectorAll(".btn").forEach(b => b.onclick = () => setTool(b.dataset.tool));
+  document.querySelectorAll("#tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.cat === cat.id));
+  items.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === tool));
 }
 function updateHud(){
   const f = (id, v) => { const e = document.getElementById(id); if(e.textContent !== String(v)) e.textContent = v; };
@@ -1426,12 +1504,14 @@ window.addEventListener("keydown", e => {
   if(!document.getElementById("modal").hidden) return;
   keys.add(e.key.toLowerCase());
   if(e.key === "Escape"){ setTool("select"); selectBuilding(null); }
-  const n = parseInt(e.key, 10); if(n >= 1 && n <= 9){ const ids = ["select","road","demolish"].concat(BUILD_ORDER.filter(t => t !== "|")); if(ids[n-1]) setTool(ids[n-1]); }
+  if(e.key === "r" || e.key === "R") rotateGhost();
+  const n = parseInt(e.key, 10); if(n >= 1 && n <= 9){ const ids = ["select","road","demolish"].concat(BUILD_ORDER); if(ids[n-1]) setTool(ids[n-1]); }
   if(e.key === "+" || e.key === "=") cam.dist = Math.max(8, cam.dist*0.9);
   if(e.key === "-") cam.dist = Math.min(95, cam.dist*1.1);
 });
 window.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
 document.getElementById("okBtn").onclick = placeAt;
+document.getElementById("rotBtn").onclick = rotateGhost;
 document.getElementById("noBtn").onclick = () => { hideConfirm(); moveGhost(null); };
 document.getElementById("menuBtn").onclick = showMenu;
 document.getElementById("stockBtn").onclick = showStock;
@@ -1494,7 +1574,7 @@ if(window.innerWidth < 640){ document.getElementById("goals").classList.add("min
 if(!loadGame()) genWorld(20260 + Math.floor(Math.random()*100));
 checkGoals(); setTool("select"); updateCam();
 try{ if(!localStorage.getItem(HELP_KEY)) showHelp(); }catch(e){}
-window.__siedlung = {state:() => S, place:(t,x,y) => placeBuilding(t,x,y), check:checkPlace, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
+window.__siedlung = {state:() => S, place:(t,x,y,rot) => placeBuilding(t,x,y,{rot:rot||0}), check:checkPlace, look:setBuildingLook, rotate:rotateGhost, rot:() => placeRot, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
   toScreen:(x,y) => { updateCam(); camera.updateMatrixWorld(); const v = new THREE.Vector3(x+0.5, groundH(x+0.5, y+0.5), y+0.5).project(camera); return [(v.x+1)/2*window.innerWidth, (1-v.y)/2*window.innerHeight]; }};
 requestAnimationFrame(frame);
 </script>
