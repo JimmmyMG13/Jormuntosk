@@ -78,7 +78,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 #stockDock h3{font-size:14px;margin:10px 0 6px}
 #stockDock #stockTbl,#stockDock #cfgTbl{font-size:12px}
 #stockDock #stockTbl th,#stockDock #stockTbl td,#stockDock #cfgTbl th,#stockDock #cfgTbl td{padding:2px 4px}
-#stockDock input[type=number]{width:3.6em}
+#stockDock input[type=number]{width:5em}
 body.statdock #stockDock{right:406px}
 body.statdock #info{right:406px}
 body.stockdock #info{right:456px}
@@ -3438,8 +3438,8 @@ function renderStock(force){
   const sel = deps.map(d => `<button class="btn${d.id === stockSel ? " on" : ""}" data-dp="${d.id}">${nm(d)}</button>`).join(" ");
   const cf = GOODS.map(g => { const c = cfgOf(dp, g), pr = prioOf(dp, g);
     return `<tr><td>${GI[g]} ${GN[g]}</td><td>${dp.stock[g]}</td>
-      <td><input type="number" min="0" max="99" data-g="${g}" data-f="min" value="${c.min != null ? c.min : ""}" placeholder="${keepOf(dp, g) || "–"}"></td>
-      <td><input type="number" min="0" max="99" data-g="${g}" data-f="max" value="${c.max != null ? c.max : ""}" placeholder="${outMax(dp, g) != null ? outMax(dp, g) : "–"}"></td>
+      <td><input type="number" min="0" max="99999" data-g="${g}" data-f="min" value="${c.min != null ? c.min : ""}" placeholder="${keepOf(dp, g) || "–"}"></td>
+      <td><input type="number" min="0" max="99999" data-g="${g}" data-f="max" value="${c.max != null ? c.max : ""}" placeholder="${outMax(dp, g) != null ? outMax(dp, g) : "–"}"></td>
       <td><select data-g="${g}" data-f="prio"><option value="2"${pr === 2 ? " selected" : ""}>hoch</option><option value="1"${pr === 1 ? " selected" : ""}>normal</option><option value="0"${pr === 0 ? " selected" : ""}>niedrig</option></select></td></tr>`; }).join("");
   box.innerHTML = `<h2><span>📦 Lager</span><button class="btn" id="stockClose" title="Lager ausblenden" style="min-width:30px;height:28px;padding:0 8px">✕</button></h2><table id="stockTbl"><tr><th></th>${head}</tr>${rows}</table>
     <h3 style="margin:14px 0 6px">Einstellungen</h3><div class="row" style="flex-wrap:wrap;margin-bottom:8px">${sel}</div>
@@ -3450,7 +3450,7 @@ function renderStock(force){
   document.querySelectorAll("#stockDock [data-dp]").forEach(el => el.onclick = () => { stockSel = +el.dataset.dp; renderStock(true); });
   document.querySelectorAll("#cfgTbl [data-g]").forEach(el => el.onchange = () => {
     const g = el.dataset.g, f = el.dataset.f; dp.cfg = dp.cfg || {}; const c = dp.cfg[g] = dp.cfg[g] || {};
-    if(f === "prio") c.prio = +el.value; else if(el.value === "") delete c[f]; else c[f] = Math.max(0, Math.min(99, Math.round(+el.value)));
+    if(f === "prio") c.prio = +el.value; else if(el.value === "") delete c[f]; else c[f] = Math.max(0, Math.min(99999, Math.round(+el.value)));
     if(c.prio === 1) delete c.prio; if(!Object.keys(c).length) delete dp.cfg[g];
     saveGame();
   });
