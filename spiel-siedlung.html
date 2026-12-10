@@ -1012,10 +1012,12 @@ function makeModel(type){
     bx(g, 0.04,0.9,0.04, C.dark, 1.95,0,1.0); bx(g, 0.28,0.2,0.03, 0xe8e0c8, 2.05,0.65,1.0); bx(g, 0.1,0.1,0.04, 0xb5502f, 2.0,0.7,1.01);
   } else if(type === "mine" || type === "coalmine" || type === "goldmine"){
     const kc = type === "coalmine" ? {m:0x4a4640, l:0x222222} : type === "goldmine" ? {m:0x7a6a4a, l:0xe0b53a} : {m:0x6b5a45, l:0x8c3d2b};
-    const mound = new THREE.Mesh(new THREE.SphereGeometry(0.95,10,6,0,Math.PI*2,0,Math.PI/2), mat(kc.m)); mound.scale.y = 0.65; mound.position.set(1,0,0.85); g.add(mound);
-    bx(g, 0.5,0.46,0.14, 0x15110d, 1,0,1.55);
-    bx(g, 0.08,0.58,0.08, C.dark, 0.7,0,1.58); bx(g, 0.08,0.58,0.08, C.dark, 1.3,0,1.58); bx(g, 0.7,0.08,0.1, C.dark, 1,0.58,1.58);
-    bx(g, 0.4,0.2,0.3, C.iron, 1.7,0.06,1.65); for(const x of [1.6,1.75]) bx(g, 0.14,0.1,0.14, kc.l, x,0.26,1.65); worker(g, 1.25,1.4, "pick", 0x5a8f86);
+    const mound = new THREE.Mesh(new THREE.SphereGeometry(0.85,10,6,0,Math.PI*2,0,Math.PI/2), mat(kc.m)); mound.scale.y = 0.75; mound.position.set(1,0,0.6); g.add(mound);
+    for(const [x,z,sz] of [[0.75,0.5,0.16],[1.25,0.55,0.15],[1.0,0.25,0.14]]) bx(g, sz,sz*0.8,sz, kc.l, x,0.4,z);
+    bx(g, 0.5,0.46,0.14, 0x15110d, 1,0,1.4);
+    bx(g, 0.08,0.58,0.08, C.dark, 0.7,0,1.46); bx(g, 0.08,0.58,0.08, C.dark, 1.3,0,1.46); bx(g, 0.7,0.08,0.1, C.dark, 1,0.58,1.46);
+    for(const x of [0.9,1.1]) bx(g, 0.04,0.02,0.5, C.dark, x,0.0,1.75);
+    bx(g, 0.4,0.2,0.3, C.iron, 1.65,0.06,1.65); for(const x of [1.55,1.7]) bx(g, 0.14,0.1,0.14, kc.l, x,0.26,1.65); worker(g, 0.45,1.65, "pick", 0x5a8f86);
   } else if(type === "charcoal"){
     const mound = new THREE.Mesh(new THREE.SphereGeometry(0.72,10,6,0,Math.PI*2,0,Math.PI/2), mat(0x2b2a28)); mound.scale.y = 0.85; mound.position.set(0.85,0,0.85); g.add(mound);
     const smoke = new THREE.Mesh(new THREE.SphereGeometry(0.16,6,5), mat(0x8e8e8e)); smoke.position.set(0.85,0.95,0.85); g.add(smoke);
