@@ -132,6 +132,7 @@ const GI = {holz:"🪵", brett:"📏", stein:"🪨", fisch:"🐟", korn:"🌾", 
 const SAVE_KEY = "siedlung-save-v2", BEST_KEY = "siedlung-best-v1", HELP_KEY = "siedlung-help-v2";
 const OUTCAP = 6, MAXSHIPS = 3, SHIP_CAP = 12, SHIP_SPEED = 3.4, BUILD_TIME = 9, CARRIER_SPEED = 2.3, SHIP_BUILD = 40;
 const SHIP_RESERVE = {holz:8, brett:4, stein:2};
+const KEEP = {holz:12, brett:6};      /* Mindestvorrat im Lager, bevor Werkstätten Holz/Bretter bekommen */
 const emptyG = () => { const o = {}; for(const g of GOODS) o[g] = 0; return o; };
 const TYPES = {
   hq:        {name:"Langhaus",     icon:"🏠", w:4, h:3, cost:{}},
@@ -878,6 +879,10 @@ function dispatchDepot(dp){
       for(const g in b.def.inn){ const n = b.def.inn[g]-b.inb[g]-b.transit[g]; for(let k=0; k<n; k++) dem.push({b, g}); }
     }
   }
+  /* Baustellen zuerst; Werkstätten dürfen Holz und Bretter nur nehmen, solange genug für Baustellen bleibt */
+  const siteNeed = emptyG();
+  for(const d of dem) if(d.b.status === "site") siteNeed[d.g]++;
+  dem.sort((a, b) => (a.b.status === "site" ? 0 : 1) - (b.b.status === "site" ? 0 : 1));
   let made = 0;
   for(const d of dem){
     if(made >= 5) break;
@@ -885,7 +890,10 @@ function dispatchDepot(dp){
     const dd = doorOf(d.b), dx = dd%N, dy = (dd/N)|0;
     for(const p of prods){
       if(p === d.b || sup(p, d.g) <= 0) continue;
-      if(p.isDepot && d.b.status === "done" && d.g === "holz" && sup(p, "holz") <= 10) continue;   /* Reserve fürs Bauen */
+      if(d.b.status === "done" && KEEP[d.g] !== undefined){
+        const have = dp.stock[d.g]-dp.res[d.g];
+        if(p.isDepot ? have <= KEEP[d.g]+siteNeed[d.g] : have < KEEP[d.g]+siteNeed[d.g]) continue;   /* Reserve fürs Bauen: Ware geht erst ins Lager */
+      }
       const pd = doorOf(p), cost = Math.abs((pd%N)-dx) + Math.abs(((pd/N)|0)-dy) + (p.isDepot ? 5 : 0);
       if(cost < bc){ bc = cost; best = p; }
     }
