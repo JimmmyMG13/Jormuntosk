@@ -184,9 +184,9 @@ body.statdock.stockdock #info{right:854px}
 const N = 200;                      // Kartenbreite in Feldern
 const D4 = [[1,0],[-1,0],[0,1],[0,-1]];
 const D8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-const GOODS = ["holz","brett","stein","fisch","korn","mehl","brot","bier","erz","kohle","eisen","wolle","stoff","fleisch","gold","honig","met"];
-const GN = {holz:"Holz", brett:"Bretter", stein:"Steine", fisch:"Fisch", korn:"Korn", mehl:"Mehl", brot:"Brot", bier:"Bier", erz:"Erz", kohle:"Holzkohle", eisen:"Eisen", wolle:"Wolle", stoff:"Stoff", fleisch:"Fleisch", gold:"Gold", honig:"Honig", met:"Met"};
-const GI = {holz:"🪵", brett:"📏", stein:"🪨", fisch:"🐟", korn:"🌾", mehl:"🧂", brot:"🥖", bier:"🍺", erz:"🔶", kohle:"⚫", eisen:"⚙️", wolle:"🐑", stoff:"🧵", fleisch:"🥩", gold:"🟡", honig:"🍯", met:"🏺"};
+const GOODS = ["holz","brett","stein","fisch","korn","mehl","brot","bier","erz","kohle","eisen","wolle","stoff","fleisch","gold","honig","met","waffen"];
+const GN = {holz:"Holz", brett:"Bretter", stein:"Steine", fisch:"Fisch", korn:"Korn", mehl:"Mehl", brot:"Brot", bier:"Bier", erz:"Erz", kohle:"Holzkohle", eisen:"Eisen", wolle:"Wolle", stoff:"Stoff", fleisch:"Fleisch", gold:"Gold", honig:"Honig", met:"Met", waffen:"Waffen"};
+const GI = {holz:"🪵", brett:"📏", stein:"🪨", fisch:"🐟", korn:"🌾", mehl:"🧂", brot:"🥖", bier:"🍺", erz:"🔶", kohle:"⚫", eisen:"⚙️", wolle:"🐑", stoff:"🧵", fleisch:"🥩", gold:"🟡", honig:"🍯", met:"🏺", waffen:"⚔️"};
 const SAVE_KEY = "siedlung-save-v4", BEST_KEY = "siedlung-best-v1", HELP_KEY = "siedlung-help-v3";
 const TREECAP = 9000;
 const OUTCAP = 6, SHIPS_PER_YARD = 3, SHIP_CAP = 12, SHIP_SPEED = 3.4, BUILD_TIME = 9, CARRIER_SPEED = 2.3, SHIP_BUILD = 40;
@@ -222,6 +222,7 @@ const TYPES = {
   goldmine:  {name:"Goldmine",     icon:"🪙", w:2, h:2, cost:{holz:3, brett:4, stein:2}, cycle:18, r:3.2, out:"gold", mine:"gold", inn:{fisch:2, brot:1, fleisch:1}, desc:"Fördert Gold aus einem Vorkommen, das der Geologe gefunden hat. Gold brauchen die Heiligtümer. Die Bergleute brauchen Nahrung. Vorkommen sind endlich."},
   geologist: {name:"Geologenhütte",icon:"🔍", w:2, h:2, cost:{holz:2, brett:2}, noRoad:true, desc:"Hier wohnt der Geologe. Mit dem Werkzeug «Suchen» schickst du ihn aufs Land: Er prüft den Boden und markiert Erz, Kohle und Gold. Nur eine Hütte auf der Heimatinsel: Für andere Inseln setzt ihn ein Schiff ab und holt ihn wieder ab (Hafen am Langhaus und ein Schiff nötig)."},
   charcoal:  {name:"Köhlerei",     icon:"🔥", w:2, h:2, cost:{holz:2, brett:2}, cycle:12, out:"kohle", outN:1, inn:{holz:4}, use:{holz:2}, desc:"Brennt aus Holz Holzkohle."},
+  armory:    {name:"Waffenschmiede", icon:"⚔️", w:3, h:2, cost:{holz:2, brett:4, stein:3}, cycle:16, out:"waffen", outN:1, inn:{eisen:4, kohle:2}, use:{eisen:2, kohle:1}, desc:"Schmiedet aus Eisen und Holzkohle Waffen. Aus Waffen bildet später die Kaserne Krieger aus."},
   smithy:    {name:"Schmiede",     icon:"⚒️", w:3, h:2, cost:{holz:2, brett:4, stein:3}, cycle:14, out:"eisen", outN:1, inn:{erz:4, kohle:4}, use:{erz:1, kohle:1}, desc:"Schmilzt Erz mit Holzkohle zu Eisen."},
   shipyard:  {name:"Werft",        icon:"⛵", w:3, h:2, cost:{holz:3, brett:6, stein:2}, inn:{holz:3, brett:6, stoff:2}, coast:true, desc:"Baut Langschiffe (Holz 3, Bretter 6, Stoff 2 für das Segel). Braucht Zugang zum offenen Meer."},
   tower:     {name:"Wachturm",     icon:"🗼", w:2, h:2, cost:{holz:2, brett:4, stein:3}, view:20, noRoad:true, desc:"Von oben sieht man weit: deckt in einem Umkreis von 20 Feldern das Land auf (Ring)."},
@@ -237,7 +238,7 @@ const CATS = [
   {id:"food",  icon:"🌾", name:"Nahrung",      list:["fisher","farm","sheepfarm","pigfarm","beehive","mill","bakery","brewery","meadery"]},
   {id:"craft", icon:"🧵", name:"Handwerk",     list:["weaver"]},
   {id:"home",  icon:"🏡", name:"Wohnen",       list:["hut","hall"]},
-  {id:"iron",  icon:"⚒️", name:"Bergbau",      list:["geologist","mine","coalmine","goldmine","charcoal","smithy"], tools:[["geo","🔍","Suchen","Geologe"]]},
+  {id:"iron",  icon:"⚒️", name:"Bergbau",      list:["geologist","mine","coalmine","goldmine","charcoal","smithy","armory"], tools:[["geo","🔍","Suchen","Geologe"]]},
   {id:"logi",  icon:"⚖️", name:"Logistik",     list:["market","explorerhut"]},
   {id:"def",   icon:"🛡️", name:"Verteidigung", list:["tower"], tools:[["wall","🪵","Palisade","🪵1"],["gate","🚪","Tor","🪵2 📏1"]]},
   {id:"cult",  icon:"🔱", name:"Kult",         list:["thing","thor","odin"]},
@@ -349,7 +350,7 @@ const depAmt = (k, rich) => k === "gold" ? 8+4*rich : 14+6*rich;
 function newState(seed){
   const NN = N*N;
   return {
-    seed, routes:[], routeId:0, feast:0, feastCd:0, t:0, logT:0, treeT:0, speed:1, won:false, colN:0, shipId:0,
+    seed, raid:"mittel", routes:[], routeId:0, feast:0, feastCd:0, t:0, logT:0, treeT:0, speed:1, won:false, colN:0, shipId:0,
     hv:new Float32Array((N+1)*(N+1)), dirt:new Uint8Array((N+1)*(N+1)),
     wall:new Uint8Array(NN), water:new Uint8Array(NN), ocean:new Uint8Array(NN), river:new Uint8Array(NN), ford:new Uint8Array(NN), seen:new Uint8Array(NN), isl:new Int8Array(NN).fill(-1), islSize:[], homeIsl:0,
     depK:new Uint8Array(NN), depA:new Uint16Array(NN), depR:new Uint8Array(NN), depKnown:new Uint8Array(NN), marks:[], geos:[],
@@ -1124,6 +1125,21 @@ function makeModel(type){
     const mound = new THREE.Mesh(new THREE.SphereGeometry(0.72,10,6,0,Math.PI*2,0,Math.PI/2), mat(0x2b2a28)); mound.scale.y = 0.85; mound.position.set(0.85,0,0.85); g.add(mound);
     const smoke = new THREE.Mesh(new THREE.SphereGeometry(0.16,6,5), mat(0x8e8e8e)); smoke.position.set(0.85,0.95,0.85); g.add(smoke);
     bx(g, 0.6,0.4,0.55, C.plank, 1.6,0,1.45); gable(g, 0.6,0.55,0.3, C.roof, 1.6,0.4,1.45); logs(g, 0.3,0,1.55, 4);
+  } else if(type === "armory"){
+    foundation(g, 1.8,1.3, 0.95,0.85, 0.12);
+    bx(g, 1.7,0.45,1.2, C.stone, 0.95,0.12,0.85); bx(g, 1.7,0.3,1.2, 0x7a5a3a, 0.95,0.57,0.85);
+    for(const x of [0.3,0.95,1.6]) bx(g, 0.08,0.75,0.08, C.dark, x,0.12,1.46);
+    gable(g, 1.7,1.2,0.6, 0x7a2f2a, 0.95,0.87,0.85); shingles(g, 1.7,1.2,0.6, 0.87, 0.95,0.85, 5, 0x5a2420);
+    bx(g, 0.36,1.5,0.36, C.stoneL, 0.4,0.12,0.45); bx(g, 0.44,0.1,0.44, C.stone, 0.4,1.55,0.45); bx(g, 0.3,0.08,0.3, C.dark, 0.4,1.66,0.45);
+    const forge = bx(g, 0.5,0.28,0.05, 0xff6a22, 1.0,0.22,1.48); forge.material = new THREE.MeshBasicMaterial({color:0xff7733}); forge.userData.noShadow = true;
+    bx(g, 0.62,0.05,0.12, C.iron, 1.0,0.5,1.5);
+    cyl(g, 0.17,0.17,0.3, 0x3a3631, 1.7,0,0.5); cyl(g, 0.12,0.12,0.04, 0x1b1712, 1.7,0.3,0.5);
+    cyl(g, 0.2,0.24,0.3, 0x5a4026, 1.95,0,1.55); bx(g, 0.32,0.1,0.2, C.iron, 1.95,0.3,1.55); bx(g, 0.12,0.08,0.3, C.iron, 2.2,0.3,1.55);
+    bx(g, 0.05,0.8,0.05, C.dark, 2.35,0,0.35); bx(g, 0.05,0.8,0.05, C.dark, 2.85,0,0.35); bx(g, 0.6,0.05,0.06, C.wood, 2.6,0.75,0.35); bx(g, 0.6,0.05,0.06, C.wood, 2.6,0.3,0.35);
+    for(const x of [2.45,2.6,2.75]){ bx(g, 0.035,0.62,0.02, 0xc7d0d9, x,0.3,0.34); bx(g, 0.12,0.03,0.03, 0x8a6a2a, x,0.3,0.34); }
+    for(const [x,c] of [[2.4,0xa5432b],[2.8,0x3b5d8c]]){ const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.04,10), mat(c)); sh.rotation.x = Math.PI/2; sh.position.set(x,0.18,0.82); g.add(sh); }
+    for(let i=0;i<3;i++) bx(g, 0.04,0.9,0.04, 0x8a6a42, 2.35+i*0.06,0,1.65).rotation.z = 0.08*(i-1);
+    cyl(g, 0.17,0.17,0.34, 0x7d5a35, 2.2,0,1.2);
   } else if(type === "smithy"){
     foundation(g, 1.8,1.3, 0.95,0.85, 0.12);
     bx(g, 1.7,0.45,1.2, C.stone, 0.95,0.12,0.85); bx(g, 1.7,0.3,1.2, 0x8a6a42, 0.95,0.57,0.85);
@@ -1624,7 +1640,7 @@ function recalcNets(){
 }
 
 /* ---------- Träger ---------- */
-const LOADCOL = {holz:0x8a5e34, brett:0xd8b878, stein:0x9a9a92, fisch:0x6fa7c4, korn:0xd9b84a, mehl:0xf0ead8, brot:0xc98a3c, bier:0xb87333, erz:0x8c3d2b, kohle:0x2a2a2a, eisen:0x7b8a96, wolle:0xf0ebdd, stoff:0x4a6fa5, fleisch:0xc9635a, gold:0xe0b53a, honig:0xe0a21b, met:0xd9a63a};
+const LOADCOL = {holz:0x8a5e34, brett:0xd8b878, stein:0x9a9a92, fisch:0x6fa7c4, korn:0xd9b84a, mehl:0xf0ead8, brot:0xc98a3c, bier:0xb87333, erz:0x8c3d2b, kohle:0x2a2a2a, eisen:0x7b8a96, wolle:0xf0ebdd, stoff:0x4a6fa5, fleisch:0xc9635a, gold:0xe0b53a, honig:0xe0a21b, met:0xd9a63a, waffen:0xb9c4cf};
 /* Kleine 3D-Modelle der getragenen Waren (über dem Kopf des Trägers), je Ware eine eindeutige Form */
 const LOADGEO = {};
 const LG = (k, f) => LOADGEO[k] || (LOADGEO[k] = f());
@@ -1656,6 +1672,7 @@ function loadModel(g){
     case "wolle": add(sph(0.1), 0xf6f2e6, -0.07, 0.1, 0); add(sph(0.11), 0xfffaf0, 0.06, 0.12, 0.02); add(sph(0.09), 0xf0ebdd, 0, 0.2, -0.03); break;
     case "stoff": add(cyl(0.09, 0.3, 10), 0x4a6fa5, 0, 0.1, 0, 0, 0, Z); add(cyl(0.06, 0.305, 10), 0x6f93c9, 0, 0.1, 0, 0, 0, Z); add(box(0.3, 0.012, 0.1), 0x5b80b8, 0, 0.0, 0.1, 0.3, 0, 0); break;
     case "fleisch": add(sph(0.13), 0xd9736a, 0, 0.12, 0, 0, 0, 0, 1.2, 0.95, 1); add(cyl(0.025, 0.2, 6), 0xf1ead6, 0.2, 0.17, 0, 0, 0, 0.6); add(sph(0.04), 0xf1ead6, 0.27, 0.24, 0); add(sph(0.05), 0xf0a29a, -0.03, 0.2, 0.08); break;
+    case "waffen": add(box(0.04, 0.36, 0.015), 0xdfe6ee, -0.04, 0.2, 0.0, 0, 0, 0.5, 1, 1, 1, {specular:0x889999}); add(box(0.1, 0.025, 0.03), 0x8a6a2a, -0.13, 0.04, 0, 0, 0, 0.5); add(cyl(0.15, 0.025, 12), 0xa5432b, 0.08, 0.14, 0.04, Z, 0, 0); add(cyl(0.04, 0.03, 8), 0xc0c8d0, 0.08, 0.14, 0.06, Z, 0, 0); break;
     case "honig": add(cyl(0.11, 0.2, 10), 0xc9742a, 0, 0.1, 0); add(sph(0.1), 0xc9742a, 0, 0.2, 0, 0, 0, 0, 1.1, 0.5, 1.1); add(cyl(0.09, 0.03, 10), 0xe0a21b, 0, 0.26, 0, 0, 0, 0, 1, 1, 1, {emissive:0x6a4200}); add(cyl(0.115, 0.03, 10), 0x6a4a26, 0, 0.17, 0); add(box(0.04, 0.06, 0.03), 0xe0a21b, 0.09, 0.06, 0.1); break;
     case "met": add(cyl(0.1, 0.22, 10), 0xd9a63a, 0, 0.11, 0, 0, 0, 0, 1, 1, 1, {emissive:0x3a2800}); add(tor(0.07, 0.022), 0xb07a22, 0.14, 0.12, 0, 0, 0, 0); add(cyl(0.105, 0.04, 10), 0xfff2c0, 0, 0.24, 0); add(cyl(0.107, 0.02, 10), 0x6a4a26, 0, 0.03, 0); add(cyl(0.107, 0.02, 10), 0x6a4a26, 0, 0.19, 0); break;
     default: add(box(0.22, 0.18, 0.22), LOADCOL[g] || 0x8a5e34, 0, 0.09, 0);
@@ -2406,6 +2423,7 @@ const GOALS = [
   {t:"Fördere 5 Erz",                         f:() => made("erz", 5)},
   {t:"Baue eine Köhlerei",                    f:() => cntDone("charcoal") >= 1},
   {t:"Baue eine Schmiede",                    f:() => cntDone("smithy") >= 1},
+  {t:"Schmiede Waffen",                       f:() => S.made.waffen >= 1},
   {t:"Schmiede 5 Eisen",                      f:() => made("eisen", 5)},
   {t:"5 Eisen im Langhaus",                   f:() => S.stock.eisen >= 5},
   {t:"Winterlager im Langhaus: 30 Bretter, 15 Steine, 20 Fisch, 10 Brot, 5 Eisen", f:() => S.stock.brett >= 30 && S.stock.stein >= 15 && S.stock.fisch >= 20 && S.stock.brot >= 10 && S.stock.eisen >= 5}
@@ -2427,7 +2445,7 @@ function checkGoals(){
 /* ---------- Speichern ---------- */
 function saveGame(){
   try{
-    const d = {v:4, feast:S.feast, feastCd:S.feastCd, routes:S.routes, routeId:S.routeId, seed:S.seed, t:S.t, stock:S.stock, made:S.made, used:S.used || emptyG(), won:S.won, colN:S.colN, shipId:S.shipId,
+    const d = {v:4, raid:S.raid, feast:S.feast, feastCd:S.feastCd, routes:S.routes, routeId:S.routeId, seed:S.seed, t:S.t, stock:S.stock, made:S.made, used:S.used || emptyG(), won:S.won, colN:S.colN, shipId:S.shipId,
       hv:Array.from(S.hv, v => Math.round(v*1000)), seen:Array.from(S.seen).join(""), river:Array.from(S.river.keys()).filter(i => S.river[i]), ford:Array.from(S.ford.keys()).filter(i => S.ford[i] === 1), bridge:Array.from(S.ford.keys()).filter(i => S.ford[i] === 2),
       expl:S.expl ? {state:S.expl.state, cell:S.expl.cell, x:S.expl.x, z:S.expl.z, tgt:S.expl.tgt, isl:S.expl.isl, landing:S.expl.landing, landLand:S.expl.landLand, t:S.expl.t} : null, caves:S.caves.map(c => [c.x, c.y, c.done ? 1 : 0, c.msg || "", c.order ? (c.order.stage === "run" ? Math.max(1, Math.round(c.order.t)) : 0) : -1]), wall:Array.from(S.wall.keys()).filter(i => S.wall[i]).map(i => i*3+S.wall[i]), dirt:Array.from(S.dirt.keys()).filter(i => S.dirt[i]),
       trees:S.trees.map(t => t ? [t.x, t.y, +t.g.toFixed(2), +t.jx.toFixed(2), +t.jz.toFixed(2), +t.s.toFixed(2), +t.c.toFixed(2), +t.yaw.toFixed(2)] : 0),
@@ -2444,7 +2462,7 @@ function loadGame(){
   let d; try{ d = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); }catch(e){ d = null; }
   if(!d || d.v !== 4) return false;
   try{
-    S = newState(d.seed); S.feast = d.feast || 0; S.feastCd = d.feastCd || 0; S.routes = d.routes || []; S.routeId = d.routeId || 0; S.t = d.t; S.won = !!d.won; S.colN = d.colN || 0; S.shipId = d.shipId || 0;
+    S = newState(d.seed); S.raid = d.raid || "mittel"; S.feast = d.feast || 0; S.feastCd = d.feastCd || 0; S.routes = d.routes || []; S.routeId = d.routeId || 0; S.t = d.t; S.won = !!d.won; S.colN = d.colN || 0; S.shipId = d.shipId || 0;
     S.hv = Float32Array.from(d.hv, v => v/1000); S.stock = Object.assign(emptyG(), d.stock); S.made = Object.assign(emptyG(), d.made || {}); S.used = Object.assign(emptyG(), d.used || {}); S.hist = [];
     for(const i of d.dirt) S.dirt[i] = 1;
     for(const i of d.river || []) S.river[i] = 1;
@@ -2655,8 +2673,8 @@ function showCat(id){
   items.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === tool));
 }
 /* Rohstoffleiste: Nahrung (Fisch, Brot, Fleisch) zusammengefasst; weitere Waren erscheinen, sobald es sie gibt */
-const FOOD = ["fisch","brot","fleisch"], BAR_ALWAYS = new Set(["holz","brett","stein","nahrung"]), BAR_ORDER = ["holz","brett","stein","nahrung","bier","korn","mehl","erz","kohle","eisen","wolle","stoff","gold","honig","met"];
-const BAR_ROWS = [["Baustoffe",["holz","brett","stein"]],["Nahrung",["nahrung","bier","korn","mehl","honig","met"]],["Erze",["erz","kohle","eisen","gold"]],["Güter",["wolle","stoff"]]];
+const FOOD = ["fisch","brot","fleisch"], BAR_ALWAYS = new Set(["holz","brett","stein","nahrung"]), BAR_ORDER = ["holz","brett","stein","nahrung","bier","korn","mehl","erz","kohle","eisen","wolle","stoff","gold","honig","met","waffen"];
+const BAR_ROWS = [["Baustoffe",["holz","brett","stein"]],["Nahrung",["nahrung","bier","korn","mehl","honig","met"]],["Erze",["erz","kohle","eisen","waffen","gold"]],["Güter",["wolle","stoff"]]];
 let barSeen = {}, barKey = "";
 function updateGoodsBar(){
   const val = (g) => g === "nahrung" ? FOOD.reduce((a, k) => a + S.stock[k], 0) : S.stock[g];
@@ -3026,7 +3044,7 @@ function showStats(){
 }
 setInterval(() => { if(statsOpen) renderStats(); }, 2000);
 /* ---------- Handelspartner: fremde Händlerschiffe ---------- */
-const TRADE_VALUE = {holz:1, stein:1.5, brett:2, fisch:1, korn:1, mehl:1.5, brot:2, bier:2.5, erz:2.5, kohle:2, eisen:4, wolle:1.5, stoff:3, fleisch:2, gold:5, honig:2, met:3.5};
+const TRADE_VALUE = {holz:1, stein:1.5, brett:2, fisch:1, korn:1, mehl:1.5, brot:2, bier:2.5, erz:2.5, kohle:2, eisen:4, wolle:1.5, stoff:3, fleisch:2, gold:5, honig:2, met:3.5, waffen:7};
 const TRADE_STAY = 150;
 function traderShip(){
   const g = makeShip(), tint = {};
@@ -3681,12 +3699,14 @@ function syncTop(){ const t = document.getElementById("top"); if(t) document.doc
 window.addEventListener("resize", syncTop); setInterval(syncTop, 700);
 function setUiScale(v){ UI_SCALE = v; document.documentElement.style.setProperty("--ui", v); try{ localStorage.setItem("siedlung-ui", v); }catch(e){} if(typeof syncMapW === "function") syncMapW(); syncTop(); }
 document.documentElement.style.setProperty("--ui", UI_SCALE);
+const RAIDN = {aus:"aus", leicht:"leicht", mittel:"mittel", schwer:"schwer"};
 function showMenu(){
   const best = (() => { try{ return +localStorage.getItem(BEST_KEY) || 0; }catch(e){ return 0; } })();
   openModal(`<h2>Menü</h2><p>${best ? "Bestzeit: " + Math.floor(best/60) + ":" + String(Math.floor(best%60)).padStart(2,"0") : "Noch keine Bestzeit."} Der Spielstand wird automatisch gespeichert.</p>
-  <div class="row"><button class="btn primary" id="mBack">Weiterspielen</button><button class="btn" id="mHelp">Hilfe</button><button class="btn" id="mUi" title="Bedienoberfläche grösser oder kleiner">Oberfläche: ${Math.round(UI_SCALE*100)} %</button><button class="btn" id="mGfx" title="Schatten an oder aus">Grafik: ${GFX === "high" ? "hoch" : "niedrig"}</button><button class="btn" id="mDay">Tageszeit: ${DAYCYCLE ? "wechselt" : "immer Tag"}</button><button class="btn" id="mCode">🔑 Code</button><button class="btn" id="mNew">Neue Insel</button></div>`);
+  <div class="row"><button class="btn primary" id="mBack">Weiterspielen</button><button class="btn" id="mHelp">Hilfe</button><button class="btn" id="mRaid" title="Wie stark Plünderer die Siedlung bedrohen (kommt mit der Kaserne): aus, leicht, mittel, schwer">Plünderer: ${RAIDN[S.raid] || "mittel"}</button><button class="btn" id="mUi" title="Bedienoberfläche grösser oder kleiner">Oberfläche: ${Math.round(UI_SCALE*100)} %</button><button class="btn" id="mGfx" title="Schatten an oder aus">Grafik: ${GFX === "high" ? "hoch" : "niedrig"}</button><button class="btn" id="mDay">Tageszeit: ${DAYCYCLE ? "wechselt" : "immer Tag"}</button><button class="btn" id="mCode">🔑 Code</button><button class="btn" id="mNew">Neue Insel</button></div>`);
   document.getElementById("mBack").onclick = closeModal;
   document.getElementById("mHelp").onclick = showHelp;
+  document.getElementById("mRaid").onclick = () => { const o = ["aus","leicht","mittel","schwer"]; S.raid = o[(o.indexOf(S.raid)+1) % o.length]; saveGame(); showMenu(); };
   document.getElementById("mUi").onclick = () => { const k = UI_STEPS.indexOf(UI_SCALE); setUiScale(UI_STEPS[(k+1) % UI_STEPS.length]); showMenu(); };
   document.getElementById("mCode").onclick = showCheat;
   document.getElementById("mGfx").onclick = () => { try{ localStorage.setItem("siedlung-gfx", GFX === "high" ? "low" : "high"); }catch(e){} saveGame(); location.reload(); };
@@ -3945,7 +3965,7 @@ function stepParticles(dt){
   pGeo.setDrawRange(0, P.n);
   for(const a of ["position","aSize","aAlpha","aColor"]) pGeo.attributes[a].needsUpdate = true;
 }
-const SMOKE = {hut:[0.6,1.5,0.5], hall:[1.2,1.7,0.5], hq:[1.5,2.1,1.5], bakery:[1.5,1.5,0.7], smithy:[2.0,1.8,0.8], charcoal:[1.0,1.0,1.0], brewery:[1.5,1.4,0.7], meadery:[1.3,1.4,0.7]};
+const SMOKE = {hut:[0.6,1.5,0.5], hall:[1.2,1.7,0.5], hq:[1.5,2.1,1.5], bakery:[1.5,1.5,0.7], smithy:[2.0,1.8,0.8], charcoal:[1.0,1.0,1.0], brewery:[1.5,1.4,0.7], meadery:[1.3,1.4,0.7], armory:[2.0,1.8,0.8]};
 function emitFx(dt){
   const near = (x, z) => Math.hypot(x-cam.tx, z-cam.tz) < cam.dist*1.3+14;
   const wind = 0.35;
@@ -3954,8 +3974,8 @@ function emitFx(dt){
     const cx = b.x+b.w/2, cz = b.y+b.h/2; if(!near(cx, cz)) continue;
     const sm = SMOKE[b.type];
     if(sm && (b.type === "hq" || !b.st) && (!b.def.eats || b.fed)){
-      b.fxT = (b.fxT||0)+dt; const every = b.type === "charcoal" ? 0.22 : b.type === "smithy" ? 0.3 : 0.5;
-      if(b.fxT > every){ b.fxT = 0; const dark = b.type === "charcoal" || b.type === "smithy" ? 0.3 : 0.8; emit(b.x+sm[0]+(Math.random()-0.5)*0.1, b.y0+sm[1], b.y+sm[2]+(Math.random()-0.5)*0.1, wind+Math.random()*0.15, 0.5+Math.random()*0.2, 0.1, 3.2, 0.22, 0.85, dark, dark, dark+0.02, 0.5); }
+      b.fxT = (b.fxT||0)+dt; const every = b.type === "charcoal" ? 0.22 : b.type === "smithy" || b.type === "armory" ? 0.3 : 0.5;
+      if(b.fxT > every){ b.fxT = 0; const dark = b.type === "charcoal" || b.type === "smithy" || b.type === "armory" ? 0.3 : 0.8; emit(b.x+sm[0]+(Math.random()-0.5)*0.1, b.y0+sm[1], b.y+sm[2]+(Math.random()-0.5)*0.1, wind+Math.random()*0.15, 0.5+Math.random()*0.2, 0.1, 3.2, 0.22, 0.85, dark, dark, dark+0.02, 0.5); }
       if(b.type === "smithy" && Math.random() < dt*2.2) emit(b.x+1.2, b.y0+0.7, b.y+0.9, (Math.random()-0.5)*0.8, 0.8+Math.random(), (Math.random()-0.5)*0.8, 0.6, 0.12, 0.03, 1, 0.55, 0.15, 0.95);
     }
     if(b.sails && !b.st) b.sails.rotation.z += dt*0.9;
@@ -3987,7 +4007,7 @@ function stepGulls(dt, tt){
   }
 }
 /* Nachtlichter an Gebäuden */
-const GLOWSET = new Set(["hut","hall","hq","smithy","brewery","meadery","bakery","harbor","tower","thing","odin"]);
+const GLOWSET = new Set(["hut","hall","hq","smithy","armory","brewery","meadery","bakery","harbor","tower","thing","odin"]);
 let glowTex = null;
 function glowSprite(){
   if(!glowTex){ const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), gr = x.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,"rgba(255,200,110,1)"); gr.addColorStop(0.35,"rgba(255,150,60,0.45)"); gr.addColorStop(1,"rgba(255,120,40,0)"); x.fillStyle = gr; x.fillRect(0,0,64,64); glowTex = new THREE.CanvasTexture(c); }
