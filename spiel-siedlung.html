@@ -49,6 +49,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 #info h3{margin:0 0 4px;font:600 17px Georgia,serif}
 #info p{margin:4px 0;color:#d9cfb6;font-size:14px}
 #info .row{display:flex;gap:6px;margin-top:8px}
+#statDock{position:fixed;right:8px;top:66px;width:390px;max-width:calc(100vw - 16px);max-height:calc(100vh - 250px);overflow:auto;padding:10px 12px;font-size:13px;z-index:3}
+#statDock[hidden]{display:none}
+#statDock h2{margin:0 0 4px;font:600 17px Georgia,serif;display:flex;justify-content:space-between;align-items:center}
+#statDock h3{font-size:14px}
+#statDock #statTbl{font-size:12px}
+#statDock #statTbl th,#statDock #statTbl td{padding:2px 4px}
+body.statdock #info{right:406px}
 #palette{position:fixed;left:calc(50% - var(--mapw, 0px)/2);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 16px - var(--mapw, 0px));box-sizing:border-box;bottom:8px;display:flex;flex-direction:column;gap:4px;padding:5px 6px 6px}
 #tabs{display:flex;justify-content:safe center;gap:4px;overflow-x:auto;scrollbar-width:none}
 #tabs .tab{flex:0 0 auto;height:32px;min-width:0;padding:0 11px;font-size:13px;border-radius:16px;background:rgba(40,32,22,.7)}
@@ -83,6 +90,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
   #speed{margin-left:auto}
   #goals{top:128px;width:230px;font-size:13px}
   #info{top:128px}
+  #statDock{top:128px;left:8px;width:auto;max-height:calc(100vh - 330px)}
+  body.statdock #info{right:8px}
   #mini{display:none;bottom:auto;top:136px}
   #palette{left:50%;max-width:calc(100vw - 16px)}
   #mini.show{display:block}
@@ -122,6 +131,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 
 <div id="goals" class="panel"><h3><span>Aufträge <small id="goalCnt" style="color:#a89a80;font-weight:400"></small></span><span id="goalsTog">▾</span></h3><ul id="goalList"></ul></div>
 <div id="info" class="panel" hidden></div>
+<div id="statDock" class="panel" hidden></div>
 <div id="toast" class="panel"></div>
 <div id="confirm" class="panel" hidden><button class="btn primary" id="okBtn">✓ Hier bauen</button><button class="btn" id="rotBtn" title="Drehen (R)">⟳</button><button class="btn" id="noBtn">✕</button></div>
 <div id="hint" class="panel" hidden></div>
@@ -2637,23 +2647,25 @@ function statsHtml(){
   const D = statsData(), f = v => v == null ? "–" : v;
   const rows = D.rows.map(r => `<tr data-g="${r.g}" style="cursor:pointer${r.g === statSel ? ";background:rgba(127,176,105,.18)" : ""}"><td>${GI[r.g]} ${GN[r.g]}</td><td>${r.st}</td><td>${f(r.pr)}</td><td>${f(r.us)}</td><td>${statSpark(r.g)}</td><td style="text-align:left">${r.v.ic} ${r.v.t}</td></tr>`).join("");
   const pr = D.probs.length ? "<ul style='margin:6px 0 0 16px;padding:0'>" + D.probs.slice(0, 10).map(p => `<li>${p.ic} ${p.t} <small>(${p.n}× – ${p.names.join(", ")}${p.n > 3 ? ", …" : ""})</small></li>`).join("") + "</ul>" : "<p>Keine Störungen.</p>";
-  return `<h2>📊 Statistik</h2><p style="font-size:13px;color:#c9bd9e">Produktion und Verbrauch pro Minute (letzte ca. 2 Minuten${D.span < 20 ? " – noch zu wenig Daten" : ""}). Lager = alle Lager zusammen. Tippe auf eine Zeile für den Verlauf.</p>
+  return `<h2><span>📊 Statistik</span><button class="btn" id="statClose" title="Statistik ausblenden" style="min-width:30px;height:28px;padding:0 8px">✕</button></h2><p style="font-size:13px;color:#c9bd9e">Produktion und Verbrauch pro Minute (letzte ca. 2 Minuten${D.span < 20 ? " – noch zu wenig Daten" : ""}). Lager = alle Lager zusammen. Tippe auf eine Zeile für den Verlauf.</p>
     <table id="statTbl"><tr><th></th><th>Lager</th><th>Prod./min</th><th>Verbr./min</th><th>Verlauf</th><th style="text-align:left">Lage</th></tr>${rows}</table>
     ${statChart(statSel)}
     <h3 style="margin:12px 0 4px">Gefundene Vorkommen (Restmenge)</h3>${statDeposits()}
-    <h3 style="margin:12px 0 0">Störungen</h3>${pr}<div class="row"><button class="btn primary" id="mBack">Schliessen</button></div>`;
+    <h3 style="margin:12px 0 0">Störungen</h3>${pr}`;
 }
-function bindStats(){
-  document.getElementById("mBack").onclick = closeModal;
-  document.querySelectorAll("#statTbl tr[data-g]").forEach(tr => tr.onclick = () => { statSel = tr.dataset.g; const box = document.getElementById("modalBox"), y = box.scrollTop; box.innerHTML = statsHtml(); bindStats(); box.scrollTop = y; });
+function renderStats(){
+  const box = document.getElementById("statDock"), y = box.scrollTop; box.innerHTML = statsHtml();
+  document.getElementById("statClose").onclick = showStats;
+  box.querySelectorAll("#statTbl tr[data-g]").forEach(tr => tr.onclick = () => { statSel = tr.dataset.g; renderStats(); });
+  box.scrollTop = y;
 }
 function showStats(){
-  openModal(statsHtml()); statsOpen = true; bindStats();
+  statsOpen = !statsOpen;
+  const box = document.getElementById("statDock"); box.hidden = !statsOpen; document.body.classList.toggle("statdock", statsOpen);
+  document.getElementById("statBtn").classList.toggle("on", statsOpen);
+  if(statsOpen) renderStats();
 }
-setInterval(() => {
-  if(!statsOpen || document.getElementById("modal").hidden || !document.getElementById("statTbl")){ if(statsOpen && document.getElementById("modal").hidden) statsOpen = false; return; }
-  const box = document.getElementById("modalBox"), y = box.scrollTop; box.innerHTML = statsHtml(); bindStats(); box.scrollTop = y;
-}, 2000);
+setInterval(() => { if(statsOpen) renderStats(); }, 2000);
 /* ---------- Handelspartner: fremde Händlerschiffe ---------- */
 const TRADE_VALUE = {holz:1, stein:1.5, brett:2, fisch:1, korn:1, mehl:1.5, brot:2, bier:2.5, erz:2.5, kohle:2, eisen:4, wolle:1.5, stoff:3, fleisch:2, gold:5};
 const TRADE_STAY = 150;
@@ -3138,8 +3150,8 @@ function finishCave(c, dp){
   c.done = true; c.msg = loot.t + (Object.keys(loot.g).length ? " Fund: " + Object.entries(loot.g).map(([g,n]) => n + "× " + GI[g]).join(", ") + "." : "");
   toast("Höhle: " + loot.t); refreshCaves(); saveGame();
 }
-function openModal(html){ statsOpen = false; const m = document.getElementById("modal"); document.getElementById("modalBox").innerHTML = html; m.hidden = false; }
-function closeModal(){ document.getElementById("modal").hidden = true; statsOpen = false; }
+function openModal(html){ const m = document.getElementById("modal"); document.getElementById("modalBox").innerHTML = html; m.hidden = false; }
+function closeModal(){ document.getElementById("modal").hidden = true; }
 function showHelp(){
   openModal(`<h2>Siedlung</h2>
   <p>Baue aus dem Langhaus ein Dorf, das den Winter übersteht, und besiedle die Nachbarinseln. Wie in «Die Siedler» sorgen Träger auf deinen Strassen dafür, dass alles dort ankommt, wo es gebraucht wird.</p>
