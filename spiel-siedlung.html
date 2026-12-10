@@ -1366,6 +1366,12 @@ function dispatchDepot(dp){
     return (sa ? 0 : a.lv) - (sb ? 0 : b.lv);
   });
   let made = 0;
+  /* Fast volle Produzentenlager zuerst leeren, sonst steht die Produktion still, weil alle Träger mit Lieferungen belegt sind */
+  for(const p of prods){
+    if(p === dp) continue;
+    const g = p.def.out;
+    while(p.outb[g]-p.resOut[g] > 0 && p.outb[g] >= Math.min(3, OUTLIM(p)-1)){ if(!createJob(p, dp, g, dp)) break; made++; }
+  }
   for(const d of dem){
     if(made >= 5) break;
     let best = null, bc = 1e9;
@@ -1380,7 +1386,7 @@ function dispatchDepot(dp){
       if(cost < bc){ bc = cost; best = p; }
     }
     if(best && createJob(best, d.b, d.g, dp)) made++;
-    else if(!S.carriers.some(c => c.home === dp.id && !c.job)) return;
+    else if(!S.carriers.some(c => c.home === dp.id && !c.job)) break;
   }
   for(const p of prods){
     if(p === dp) continue;
