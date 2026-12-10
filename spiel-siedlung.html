@@ -1597,11 +1597,53 @@ function recalcNets(){
 
 /* ---------- Träger ---------- */
 const LOADCOL = {holz:0x8a5e34, brett:0xd8b878, stein:0x9a9a92, fisch:0x6fa7c4, korn:0xd9b84a, mehl:0xf0ead8, brot:0xc98a3c, bier:0xb87333, erz:0x8c3d2b, kohle:0x2a2a2a, eisen:0x7b8a96, wolle:0xf0ebdd, stoff:0x4a6fa5, fleisch:0xc9635a, gold:0xe0b53a};
+/* Kleine 3D-Modelle der getragenen Waren (über dem Kopf des Trägers), je Ware eine eindeutige Form */
+const LOADGEO = {};
+const LG = (k, f) => LOADGEO[k] || (LOADGEO[k] = f());
+const LOADMODELS = {};
+function loadModel(g){
+  if(LOADMODELS[g]) return LOADMODELS[g];
+  const grp = new THREE.Group(), add = (geo, col, x, y, z, rx, ry, rz, sx, sy, sz, extra) => {
+    const m = new THREE.Mesh(geo, extra ? new THREE.MeshPhongMaterial(Object.assign({color:col, flatShading:true, shininess:60}, extra)) : mat(col)); m.position.set(x||0, y||0, z||0); m.rotation.set(rx||0, ry||0, rz||0); if(sx) m.scale.set(sx, sy, sz); grp.add(m); return m; };
+  const cyl = (r, h, n) => LG("cyl"+r+"_"+h+"_"+n, () => new THREE.CylinderGeometry(r, r, h, n || 8));
+  const box = (w, h, d) => LG("box"+w+"_"+h+"_"+d, () => new THREE.BoxGeometry(w, h, d));
+  const ico = (r, d) => LG("ico"+r+"_"+d, () => new THREE.IcosahedronGeometry(r, d || 0));
+  const sph = (r) => LG("sph"+r, () => new THREE.SphereGeometry(r, 10, 8));
+  const cone = (r, h) => LG("cone"+r+"_"+h, () => new THREE.ConeGeometry(r, h, 6));
+  const tor = (r, t) => LG("tor"+r+"_"+t, () => new THREE.TorusGeometry(r, t, 5, 12));
+  const Z = Math.PI/2;
+  switch(g){
+    case "holz": add(cyl(0.05, 0.34, 8), 0x7a5230, -0.06, 0.04, 0, 0, 0, Z); add(cyl(0.05, 0.34, 8), 0x6b4626, 0.06, 0.04, 0, 0, 0, Z); add(cyl(0.05, 0.34, 8), 0x8a5e34, 0, 0.13, 0, 0, 0, Z); add(cyl(0.035, 0.005, 8), 0xd9b27a, 0.17, 0.13, 0, 0, 0, Z); break;
+    case "brett": for(let i=0; i<4; i++) add(box(0.36, 0.035, 0.17), i%2 ? 0xe2c485 : 0xd2b070, 0, i*0.045, 0, 0, i*0.08-0.1, 0); break;
+    case "stein": add(ico(0.15, 0), 0x9a9a92, 0, 0.12, 0, 0.3, 0.4, 0); add(ico(0.08, 0), 0xb5b5ac, 0.13, 0.05, 0.05); break;
+    case "fisch": add(sph(0.1), 0x7fb0cc, 0, 0.1, 0, 0, 0, 0, 1.9, 0.8, 0.7); add(cone(0.08, 0.14), 0x5f94b3, 0.24, 0.1, 0, 0, 0, -Z); add(sph(0.018), 0x111111, -0.12, 0.13, 0.06); break;
+    case "korn": add(sph(0.14), 0xd9b84a, 0, 0.11, 0, 0, 0, 0, 1, 1.15, 1); add(cyl(0.05, 0.05, 6), 0x9b7e2a, 0, 0.27, 0); add(sph(0.045), 0xd9b84a, 0, 0.3, 0); break;
+    case "mehl": add(sph(0.14), 0xf3efe2, 0, 0.11, 0, 0, 0, 0, 1, 1.15, 1); add(cyl(0.05, 0.05, 6), 0xc9c2ac, 0, 0.27, 0); add(box(0.12, 0.03, 0.02), 0x8a7a5a, 0, 0.11, 0.135); break;
+    case "brot": add(sph(0.12), 0xc98a3c, 0, 0.08, 0, 0, 0, 0, 1.6, 0.8, 1); add(box(0.04, 0.012, 0.1), 0xe9b86b, -0.05, 0.16, 0, 0, 0.5, 0); add(box(0.04, 0.012, 0.1), 0xe9b86b, 0.05, 0.16, 0, 0, 0.5, 0); break;
+    case "bier": add(cyl(0.1, 0.24, 10), 0xb87333, 0, 0.12, 0); add(tor(0.1, 0.014), 0x4a4a4a, 0, 0.06, 0, Z); add(tor(0.1, 0.014), 0x4a4a4a, 0, 0.18, 0, Z); add(cyl(0.085, 0.02, 10), 0xf1e3a8, 0, 0.245, 0); break;
+    case "erz": add(ico(0.15, 0), 0x6e3a2e, 0, 0.12, 0, 0.2, 0.5, 0); add(ico(0.05, 0), 0xd0793a, 0.08, 0.2, 0.09, 0, 0, 0, 1, 1, 1, {emissive:0x5a2a10}); add(ico(0.04, 0), 0xd0793a, -0.09, 0.1, 0.1, 0, 0, 0, 1, 1, 1, {emissive:0x5a2a10}); break;
+    case "kohle": add(ico(0.1, 0), 0x2a2a2a, -0.06, 0.09, 0, 0.2, 0.3, 0); add(ico(0.09, 0), 0x363636, 0.08, 0.08, 0.03, 0.5, 0.1, 0); add(ico(0.075, 0), 0x1d1d1d, 0.0, 0.2, 0, 0.3, 0.9, 0); break;
+    case "eisen": add(box(0.3, 0.1, 0.14), 0x8d9aa6, 0, 0.05, 0, 0, 0, 0, 1, 1, 1, {specular:0x667788}); add(box(0.26, 0.08, 0.11), 0xa4b2be, 0, 0.14, 0, 0, 0.12, 0, 1, 1, 1, {specular:0x667788}); break;
+    case "gold": add(box(0.3, 0.1, 0.14), 0xe0b53a, 0, 0.05, 0, 0, 0, 0, 1, 1, 1, {emissive:0x6a4c00, specular:0xffe9a0}); add(box(0.26, 0.08, 0.11), 0xf2c94c, 0, 0.14, 0, 0, 0.12, 0, 1, 1, 1, {emissive:0x6a4c00, specular:0xffe9a0}); break;
+    case "wolle": add(sph(0.1), 0xf6f2e6, -0.07, 0.1, 0); add(sph(0.11), 0xfffaf0, 0.06, 0.12, 0.02); add(sph(0.09), 0xf0ebdd, 0, 0.2, -0.03); break;
+    case "stoff": add(cyl(0.09, 0.3, 10), 0x4a6fa5, 0, 0.1, 0, 0, 0, Z); add(cyl(0.06, 0.305, 10), 0x6f93c9, 0, 0.1, 0, 0, 0, Z); add(box(0.3, 0.012, 0.1), 0x5b80b8, 0, 0.0, 0.1, 0.3, 0, 0); break;
+    case "fleisch": add(sph(0.13), 0xd9736a, 0, 0.12, 0, 0, 0, 0, 1.2, 0.95, 1); add(cyl(0.025, 0.2, 6), 0xf1ead6, 0.2, 0.17, 0, 0, 0, 0.6); add(sph(0.04), 0xf1ead6, 0.27, 0.24, 0); add(sph(0.05), 0xf0a29a, -0.03, 0.2, 0.08); break;
+    default: add(box(0.22, 0.18, 0.22), LOADCOL[g] || 0x8a5e34, 0, 0.09, 0);
+  }
+  grp.traverse(o => { if(o.isMesh) o.castShadow = false; });
+  return LOADMODELS[g] = grp;
+}
+function setLoad(c, g){
+  if(c.loadG === g) return;
+  while(c.load.children.length) c.load.remove(c.load.children[0]);
+  c.load.add(loadModel(g).clone());   /* Geometrie und Material werden geteilt */
+  c.loadG = g;
+}
 function addCarrier(dp){
   const d = doorOf(dp), g = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.13,0.34,6), mat(0x3b5d8c)); body.position.y = 0.2; g.add(body);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.09,8,6), mat(0xe2b98f)); head.position.y = 0.46; g.add(head);
-  const load = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.18,0.22), mat(0x8a5e34)); load.position.set(0,0.62,0); load.visible = false; g.add(load);
+  const load = new THREE.Group(); load.position.set(0,0.64,0); load.visible = false; g.add(load);
   const c = {g, load, home:dp.id, cur:d, path:[], pos:new THREE.Vector3((d%N)+0.5+(Math.random()-0.5)*0.3, 0, ((d/N)|0)+0.5+(Math.random()-0.5)*0.3), job:null, carry:null, idleT:0};
   c.pos.y = groundH(c.pos.x, c.pos.z)+0.04; g.position.copy(c.pos);
   carriersGroup.add(g); S.carriers.push(c); return c;
@@ -2004,7 +2046,7 @@ function moveCarriers(dt){
         const src = j.src;
         if(!src || S.b[src.id] !== src){ releaseJob(j, false); c.job = null; continue; }
         if(src.isDepot){ src.stock[j.g]--; src.res[j.g]--; } else { src.outb[j.g]--; src.resOut[j.g]--; }
-        c.carry = j.g; c.load.material = mat(LOADCOL[j.g]); c.load.visible = true; j.stage = "toDst";
+        c.carry = j.g; setLoad(c, j.g); c.load.visible = true; j.stage = "toDst";
         const r = bfs(doorOf(j.dst));
         if(r.dist[c.cur] < 0){ releaseJob(j, true); c.job = null; c.carry = null; c.load.visible = false; continue; }
         c.path = routeFrom(c.cur, r);
@@ -2022,7 +2064,7 @@ function moveCarriers(dt){
             const r = bfs(doorOf(H));
             if(r.dist[c.cur] >= 0){
               dst.outb[og]--; if(H.isMarket) H.inc[og]++; S.backhaul = (S.backhaul || 0) + 1;
-              c.job = {src:dst, dst:H, g:og, stage:"toDst"}; c.carry = og; c.load.material = mat(LOADCOL[og]); c.load.visible = true; c.idleT = 0; c.idle = null;
+              c.job = {src:dst, dst:H, g:og, stage:"toDst"}; c.carry = og; setLoad(c, og); c.load.visible = true; c.idleT = 0; c.idle = null;
               c.path = routeFrom(c.cur, r);
             }
           }
@@ -3924,7 +3966,7 @@ if(window.innerWidth < 640){ document.getElementById("goals").classList.add("min
 if(!loadGame()) genWorld(20260 + Math.floor(Math.random()*100));
 checkGoals(); setTool("select"); updateCam();
 try{ if(!localStorage.getItem(HELP_KEY)) showHelp(); }catch(e){}
-window.__siedlung = {N, routeCreate, routeSetN, syncRoutes, runCheat, spawnTrader, showTrade, makeOffers, showExplorer, orderExplorer, explAuto, explRecall, planLanding, setTime:(v) => { timeOverride = v; }, fxCount:() => P.n, GFX, upgrade:(b) => upgradeBuilding(b), refreshFlow, select:(b) => selectBuilding(b), movePlace:(x,y) => { moveGhost({x:x+1,y:y+1}); placeAt(); }, saveGame, loadGame, setWall, setGate, wallWhy, refreshWalls, updateCult, cultNear, refreshBridges, refreshRoads, setBridge, bridgeWhy, removeBridge, rootDepots, showFleet, showStock, planExplore, routeQueue, statusOf, updateStatus, exploreCave, caveDepot, reveal, state:() => S, place:(t,x,y,rot) => placeBuilding(t,x,y,{rot:rot||0}), check:checkPlace, look:setBuildingLook, rotate:rotateGhost, rot:() => placeRot, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
+window.__siedlung = {N, cam, setLoad, addCarrier, loadModel, get carriersGroup(){ return carriersGroup; }, GOODS, routeCreate, routeSetN, syncRoutes, runCheat, spawnTrader, showTrade, makeOffers, showExplorer, orderExplorer, explAuto, explRecall, planLanding, setTime:(v) => { timeOverride = v; }, fxCount:() => P.n, GFX, upgrade:(b) => upgradeBuilding(b), refreshFlow, select:(b) => selectBuilding(b), movePlace:(x,y) => { moveGhost({x:x+1,y:y+1}); placeAt(); }, saveGame, loadGame, setWall, setGate, wallWhy, refreshWalls, updateCult, cultNear, refreshBridges, refreshRoads, setBridge, bridgeWhy, removeBridge, rootDepots, showFleet, showStock, planExplore, routeQueue, statusOf, updateStatus, exploreCave, caveDepot, reveal, state:() => S, place:(t,x,y,rot) => placeBuilding(t,x,y,{rot:rot||0}), check:checkPlace, look:setBuildingLook, rotate:rotateGhost, rot:() => placeRot, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
   toScreen:(x,y) => { updateCam(); camera.updateMatrixWorld(); const v = new THREE.Vector3(x+0.5, groundH(x+0.5, y+0.5), y+0.5).project(camera); return [(v.x+1)/2*window.innerWidth, (1-v.y)/2*window.innerHeight]; }};
 requestAnimationFrame(frame);
 </script>
