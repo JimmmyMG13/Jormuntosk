@@ -1526,6 +1526,7 @@ function needsOf(C){
       if(b.def.inn) for(const g in b.def.inn) need[g] += Math.max(0, b.def.inn[g]-b.inb[g]-b.transit[g]);
     }
   }
+  for(const c of S.caves) if(c.order && c.order.stage === "wait" && caveDepot(c) === C) for(const g in CAVE_COST) need[g] += CAVE_COST[g];
   return {need, local};
 }
 function shipPlan(C){
@@ -1774,7 +1775,7 @@ function saveGame(){
   try{
     const d = {v:3, seed:S.seed, t:S.t, stock:S.stock, made:S.made, won:S.won, colN:S.colN, shipId:S.shipId,
       hv:Array.from(S.hv, v => Math.round(v*1000)), seen:Array.from(S.seen).join(""), river:Array.from(S.river.keys()).filter(i => S.river[i]), ford:Array.from(S.ford.keys()).filter(i => S.ford[i] === 1), bridge:Array.from(S.ford.keys()).filter(i => S.ford[i] === 2),
-      caves:S.caves.map(c => [c.x, c.y, c.done ? 1 : 0, c.msg || ""]), wall:Array.from(S.wall.keys()).filter(i => S.wall[i]).map(i => i*3+S.wall[i]), dirt:Array.from(S.dirt.keys()).filter(i => S.dirt[i]),
+      caves:S.caves.map(c => [c.x, c.y, c.done ? 1 : 0, c.msg || "", c.order ? (c.order.stage === "run" ? Math.max(1, Math.round(c.order.t)) : 0) : -1]), wall:Array.from(S.wall.keys()).filter(i => S.wall[i]).map(i => i*3+S.wall[i]), dirt:Array.from(S.dirt.keys()).filter(i => S.dirt[i]),
       trees:S.trees.map(t => t ? [t.x, t.y, +t.g.toFixed(2), +t.jx.toFixed(2), +t.jz.toFixed(2), +t.s.toFixed(2), +t.c.toFixed(2), +t.yaw.toFixed(2)] : 0),
       rocks:S.rocks.map(r => r ? [r.x, r.y, r.amt, r.s, r.yaw, r.k, r.m] : 0),
       roads:Array.from(S.road.keys()).filter(i => S.road[i]),
@@ -1797,7 +1798,7 @@ function loadGame(){
     for(const k of d.wall || []) S.wall[Math.floor(k/3)] = k%3;
     if(d.seen) for(let i=0; i<d.seen.length; i++) S.seen[i] = d.seen.charCodeAt(i) === 49 ? 1 : 0;
     deriveMaps();
-    (d.caves || []).forEach((c,i) => { S.caves.push({x:c[0], y:c[1], done:!!c[2], msg:c[3] || ""}); S.caveAt[idx(c[0], c[1])] = i; });
+    (d.caves || []).forEach((c,i) => { S.caves.push({x:c[0], y:c[1], done:!!c[2], msg:c[3] || "", order:(c[4] == null || c[4] < 0) ? null : c[4] === 0 ? {stage:"wait"} : {stage:"run", t:c[4]}}); S.caveAt[idx(c[0], c[1])] = i; });
     d.trees.forEach((t,i) => { if(!t){ S.trees.push(null); return; } S.trees.push({x:t[0], y:t[1], g:t[2], jx:t[3], jz:t[4], s:t[5], c:t[6], yaw:t[7]}); S.treeAt[idx(t[0], t[1])] = i; });
     d.rocks.forEach((r,i) => { if(!r){ S.rocks.push(null); return; } S.rocks.push({x:r[0], y:r[1], amt:r[2], s:r[3], yaw:r[4], k:r[5] || "stein", m:r[6] || 6}); if(r[2] > 0) S.rockAt[idx(r[0], r[1])] = i; });
     for(const i of d.roads) S.road[i] = 1;
@@ -1833,7 +1834,7 @@ function update(dt){
   S.treeT += dt;
   if(S.treeT > 2 || S.treesDirty){ S.treeT = 0; refreshTrees(); }
   for(const b of S.b){ if(!b || b === S.b[0]) continue; if(b.status === "site") siteUpdate(b, dt); else produce(b, dt); }
-  updateShips(dt);
+  updateShips(dt); updateCaves(dt);
   S.logT += dt;
   if(S.logT >= 0.4){
     S.logT = 0; updateCult(); for(let i=0; i<S.flow.length; i++) if(S.flow[i]) S.flow[i] = S.flow[i] < 0.05 ? 0 : S.flow[i]*0.985; dispatch(); checkGoals(); ensureCarriers();
@@ -2074,23 +2075,44 @@ function caveDepot(c){
 function caveSources(c){ const dp = caveDepot(c), L = islandAt(c.x, c.y); return [dp].concat(S.b.filter(b => b && b !== dp && b.isDepot && b.status === "done" && islandAt(b.x, b.y) === L)).filter(Boolean); }
 const caveHave = (c, g) => caveSources(c).reduce((n, d) => n + Math.max(0, d.stock[g]), 0);
 function caveNear(c){ return S.b.some(b => b && b.status === "done" && b.type !== "hq" && Math.hypot(b.x+b.w/2-c.x, b.y+b.h/2-c.y) <= 14) || (caveDepot(c) && Math.hypot(caveDepot(c).x-c.x, caveDepot(c).y-c.y) <= 16); }
+const CAVE_TIME = 45;
+function caveAnywhere(c, g){ return S.b.reduce((n, d) => n + (d && d.isDepot && d.status === "done" ? Math.max(0, d.stock[g]) : 0), 0); }
 function showCave(c){
-  const dp = caveDepot(c); let body;
+  const dp = caveDepot(c), colony = dp && dp !== S.b[0]; let body;
+  const costTxt = Object.keys(CAVE_COST).map(g => GI[g] + " " + CAVE_COST[g]).join(", ");
   if(c.done) body = `<p>${c.msg}</p>`;
+  else if(c.order && c.order.stage === "run") body = `<p>Ein Trupp ist in der Höhle. Rückkehr in ca. ${Math.ceil(c.order.t)} s.</p>`;
+  else if(c.order) body = `<p>Die Verpflegung (${costTxt}) wird zum Hafen dieser Insel gebracht. Danach bricht der Trupp auf.</p>`;
   else if(!dp) body = "<p>Eine dunkle Höhle. Gründe zuerst einen Hafen auf dieser Insel, dann kann ein Trupp sie erkunden.</p>";
   else if(!caveNear(c)) body = "<p>Eine dunkle Höhle. Baue in der Nähe (bis ca. 14 Felder), damit ein Trupp den Weg findet.</p>";
   else {
-    const ok = Object.keys(CAVE_COST).every(g => caveHave(c, g) >= CAVE_COST[g]);
-    body = `<p>Eine dunkle Höhle. Ein Trupp nimmt Verpflegung mit (${GI.brot} 2, ${GI.bier} 1) und sieht nach, was darin liegt.</p>` + (ok ? '<button class="btn" id="caveGo">🔦 Höhle erkunden</button>' : "<p>Im Lager fehlen Brot oder Bier.</p>");
+    const ok = Object.keys(CAVE_COST).every(g => (colony ? caveAnywhere(c, g) : caveHave(c, g)) >= CAVE_COST[g]);
+    body = `<p>Eine dunkle Höhle. Ein Trupp nimmt Verpflegung mit (${costTxt}) und sieht nach, was darin liegt. Die Erkundung dauert etwa ${CAVE_TIME} s.${colony ? " Die Verpflegung kommt aus dem Hauptlager und wird zuerst per Schiff zum Hafen gebracht." : ""}</p>` + (ok ? '<button class="btn" id="caveGo">🔦 Höhle erkunden</button>' : "<p>Im Lager fehlen Brot oder Bier.</p>");
   }
   openModal(`<h3>🕳️ Höhle</h3>${body}<div class="row"><button class="btn" id="caveX">Schliessen</button></div>`);
   document.getElementById("caveX").onclick = closeModal;
   const go = document.getElementById("caveGo"); if(go) go.onclick = () => { exploreCave(c); closeModal(); };
 }
+/* Auftrag: erst Verpflegung am Hafen der Insel, dann läuft der Trupp */
 function exploreCave(c){
-  const dp = caveDepot(c); if(!dp || c.done) return;
-  if(!Object.keys(CAVE_COST).every(g => caveHave(c, g) >= CAVE_COST[g])) return;
-  for(const g in CAVE_COST){ let n = CAVE_COST[g]; for(const d of caveSources(c)){ const t = Math.min(n, Math.max(0, d.stock[g])); d.stock[g] -= t; n -= t; } }
+  const dp = caveDepot(c); if(!dp || c.done || c.order) return;
+  c.order = {stage:"wait"}; S.dirty = true; updateCaves(0); toast(c.order.stage === "run" ? "Der Trupp bricht auf." : "Verpflegung wird zum Hafen gebracht.");
+}
+function updateCaves(dt){
+  for(const c of S.caves){
+    if(!c.order || c.done) continue;
+    const dp = caveDepot(c); if(!dp) continue;
+    if(c.order.stage === "wait"){
+      if(!Object.keys(CAVE_COST).every(g => caveHave(c, g) >= CAVE_COST[g])) continue;
+      for(const g in CAVE_COST){ let n = CAVE_COST[g]; for(const d of caveSources(c)){ const t = Math.min(n, Math.max(0, d.stock[g])); d.stock[g] -= t; n -= t; } }
+      c.order = {stage:"run", t:CAVE_TIME}; toast("Ein Trupp bricht zur Höhle auf.");
+    } else {
+      c.order.t -= dt; if(c.order.t > 0) continue;
+      c.order = null; finishCave(c, dp);
+    }
+  }
+}
+function finishCave(c, dp){
   let tot = 0; for(const l of CAVE_LOOT) tot += l.w;
   let x = Math.random()*tot, loot = CAVE_LOOT[0]; for(const l of CAVE_LOOT){ if((x -= l.w) < 0){ loot = l; break; } }
   for(const g in loot.g) dp.stock[g] += loot.g[g];
@@ -2109,7 +2131,7 @@ function showHelp(){
    <li><b>Seefahrt:</b> Die Werft baut Langschiffe, der Hafen an der Heimatinsel ist ihr Anleger. Mit einem Schiff kannst du einen Hafen auf einer fremden Insel gründen. Dort entsteht ein eigenes Lager. Die Schiffe liefern Material hin und bringen Überschüsse zurück.</li>
    <li><b>Erz</b> gibt es in den Bergen der Nachbarinseln (dunkelrote Felsen).</li>
    <li><b>Nebel:</b> Das Meer und die Inseln sind zuerst unerforscht. Strassen und Gebäude decken das Land auf, Schiffe das Meer. Unter ⛵ stellst du ein Schiff auf <b>Erkunden</b>, <b>Handel</b> (Automatik) oder <b>Manuell</b> (Quelle, Ziel, Ware, Menge).</li>
-   <li><b>Gelände:</b> Furten führen durch Flüsse. Am Hang kostet ein Gebäude zusätzliche Steine (Terrasse). Höhlen (dunkle Hügel) kannst du anklicken, ein Trupp erkundet sie gegen Brot und Bier.</li>
+   <li><b>Gelände:</b> Furten führen durch Flüsse. Am Hang kostet ein Gebäude zusätzliche Steine (Terrasse). Höhlen (dunkle Hügel) kannst du anklicken, ein Trupp erkundet sie gegen Brot und Bier (ca. 45 s). Auf Kolonie-Inseln wird die Verpflegung aus dem Hauptlager zuerst per Schiff zum Hafen gebracht.</li>
    <li><b>Marktplatz &amp; Brücken:</b> Ein Marktplatz (Logistik) ist ein Verteilerknoten: Gebäude in der Nähe werden von ihm versorgt, er hat eigene Träger und holt fehlende Waren im Hauptlager. Brücken überspannen schmales Wasser (bis 5 Felder) auf derselben Insel.</li>
    <li><b>Verteidigung &amp; Kult:</b> Wachtürme erweitern die Sicht, Palisaden und Tore (Verteidigung) umgrenzen deine Siedlung. Kultstätten geben Boni: Thing-Platz (Träger schneller, Bewohner essen langsamer), Thor-Heiligtum (Rohstoff-Betriebe in der Nähe +25 %), Odin-Heiligtum (Schiffe und Werft +30 %). Angriffe gibt es noch nicht: Palisaden und Türme sind bisher Grenze und Aussicht.</li>
    <li><b>Ausbau &amp; Namen:</b> Im Info-Fenster kannst du Gebäude benennen und bis Stufe 3 ausbauen (Material aus dem Lager, +25 % Tempo je Stufe, Wohnhäuser und Hallen bringen mehr Träger). 🔥 oben rechts zeigt den Warenfluss: rote Strassen sind überlastet.</li>
