@@ -974,13 +974,12 @@ function needsOf(C){
   return {need, local};
 }
 function shipPlan(C){
-  const {need, local} = needsOf(C), imp = {}, exp = {}; let impN = 0, expN = 0;
+  /* Einfuhr: alles, was Baustellen und Werkstätten der Kolonie brauchen (samt Mindestvorrat), auch wenn sie selbst etwas davon herstellen */
+  const {need} = needsOf(C), imp = {}, exp = {}; let impN = 0, expN = 0;
   for(const g of GOODS){
-    const have = C.stock[g]-C.res[g];
-    if(!local.has(g)){
-      let w = need[g]-have-(C.pend[g]||0); w = Math.min(w, shipAvail(S.b[0], g), SHIP_CAP-impN);
-      if(w > 0){ imp[g] = w; impN += w; }
-    }
+    const have = C.stock[g]-C.res[g], keep = need[g] > 0 ? keepOf(C, g) : 0;
+    let w = need[g]+keep-have-(C.pend[g]||0); w = Math.min(w, shipAvail(S.b[0], g), SHIP_CAP-impN);
+    if(w > 0){ imp[g] = w; impN += w; }
     const sur = have-need[g]-2-keepOf(C, g); if(sur > 0){ exp[g] = sur; expN += sur; }
   }
   return {imp, exp, impN, expN};
