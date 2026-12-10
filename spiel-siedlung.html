@@ -1699,9 +1699,11 @@ function dispatchRoutes(){
           /* Standard: alles zuerst ins Lager. Nur wenn die Route «direkt» ist, geht die Ware an eine Station derselben Route, die sie braucht */
           let to = H;
           if(r.direct){ const t = stops.find(o => o !== b && o.def.inn && o.def.inn[og] && o.inb[og] + o.transit[og] < o.def.inn[og] && !(o.type === "shipyard" && S.ships.length >= maxShips() && !o.build)); if(t) to = t; }
-          const sc = 80 + sup(b, og)*10 - dist*0.1; if(sc > bs){ bs = sc; best = {src:b, dst:to, g:og}; } }
+          /* reihum: der Reihe nach erste, zweite, dritte Station … (r.rr = nächste Station an der Reihe) */
+          const rank = (stops.indexOf(b) - (r.rr || 0) + stops.length) % stops.length;
+          const sc = 80 - rank*5; if(sc > bs){ bs = sc; best = {src:b, dst:to, g:og, st:b}; } }
       }
-      if(best && createJob(best.src, best.dst, best.g, H, c)) c.idleT = 0;
+      if(best && createJob(best.src, best.dst, best.g, H, c)){ c.idleT = 0; if(best.st) r.rr = (stops.indexOf(best.st) + 1) % stops.length; }
     }
   }
 }
