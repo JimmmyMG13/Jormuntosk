@@ -2110,7 +2110,7 @@ function addExplorerVisual(){
   const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,0.025,8), mat(0x6b4a2b)); brim.position.y = 0.67; g.add(brim);
   const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.8,5), mat(0x5a3e24)); staff.position.set(0.2,0.4,0.05); g.add(staff);
   const pack = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.2,0.1), mat(0xa5432b)); pack.position.set(0,0.38,-0.15); g.add(pack);
-  g.scale.setScalar(1.35); explorersGroup.add(g); S.expl.vis = g;
+  g.scale.setScalar(0.85); explorersGroup.add(g); S.expl.vis = g;
 }
 const explHut = () => S.b.find(b => b && b.type === "explorerhut" && b.status === "done") || null;
 const explHome = () => doorOf(explHut() || S.b[0]);
