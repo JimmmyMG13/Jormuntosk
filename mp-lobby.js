@@ -22,7 +22,22 @@ css.textContent = `
 #duelLobby ul{list-style:none;padding:0;margin:8px 0}
 #duelLobby li{padding:5px 0;border-bottom:1px solid rgba(255,235,190,.1)}
 #duelLobby .count{font-size:48px;text-align:center;font-weight:700}
-#duelHud{position:fixed;right:8px;top:var(--toph,60px);z-index:40;padding:5px 10px;font-size:13px;pointer-events:none}
+#duelHud{position:fixed;right:8px;top:var(--toph,60px);z-index:40;padding:4px 6px 4px 10px;font-size:13px;pointer-events:none;display:flex;gap:6px;align-items:center}
+#duelHud[hidden]{display:none}
+#duelHud button{pointer-events:auto;border:0;border-radius:8px;background:rgba(255,235,190,.14);color:inherit;font-size:16px;padding:2px 7px;cursor:pointer;position:relative}
+#duelHud button .dot{position:absolute;right:-2px;top:-2px;width:9px;height:9px;border-radius:50%;background:#e2553f}
+#duelChat{position:fixed;right:8px;top:calc(var(--toph,60px) + 40px);z-index:44;width:min(320px,92vw);padding:8px 10px;font-size:14px}
+#duelChat[hidden]{display:none}
+#dcLog{max-height:180px;overflow:auto;margin:0 0 6px;padding:0;list-style:none}
+#dcLog li{margin:2px 0;word-wrap:break-word}
+#dcLog b{opacity:.85}
+#dcG{display:flex;gap:4px;margin-bottom:6px}
+#dcG button{flex:1;font-size:20px;border:0;border-radius:8px;background:rgba(255,235,190,.14);cursor:pointer;padding:3px 0}
+#dcRow{display:flex;gap:4px}
+#dcIn{flex:1;min-width:0;padding:5px 7px;border-radius:7px;border:1px solid rgba(255,235,190,.35);background:rgba(0,0,0,.25);color:inherit;font-size:14px}
+#duelBubble{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--toph,60px) + 4px);z-index:45;padding:6px 14px;font-size:15px;max-width:90vw;pointer-events:none;word-wrap:break-word}
+#duelBubble[hidden]{display:none}
+#duelBubble .g{font-size:30px;vertical-align:middle}
 #jtGateOverlay.jt-gate-overlay{background:#1b2a1e;z-index:4000}
 #jtGateOverlay .jt-gate-box h1{color:#eee6d2}
 #jtGateOverlay .jt-gate-box p.jt-gate-sub{color:#a89a80}
@@ -35,6 +50,45 @@ ov.innerHTML = `<div class="box"><h2>⚔️ Siedlung: Duell</h2><p class="muted"
 document.body.appendChild(ov);
 const box = ov.firstElementChild;
 const hud = document.createElement("div"); hud.id = "duelHud"; hud.className = "panel"; hud.hidden = true; document.body.appendChild(hud);
+hud.innerHTML = '<span id="dhTxt"></span><button id="dhTrade" title="Handel">🤝</button><button id="dhChat" title="Nachrichten und Gesten">💬</button>';
+const hudTxt = hud.querySelector("#dhTxt");
+hud.querySelector("#dhTrade").onclick = () => { if (game.showTrade) game.showTrade(); };
+/* Chat und Gesten: kurze Nachrichten über den Raum, max. 80 Zeichen, höchstens eine pro 1.5 s */
+const GESTEN = ["👍", "👎", "😂", "😮", "⚔️", "🍻"], CHAT_MAX = 80, CHAT_GAP = 1500;
+const chat = document.createElement("div"); chat.id = "duelChat"; chat.className = "panel"; chat.hidden = true;
+chat.innerHTML = '<ul id="dcLog"></ul><div id="dcG">' + GESTEN.map((g, i) => '<button data-g="' + i + '">' + g + "</button>").join("") + '</div><div id="dcRow"><input id="dcIn" maxlength="' + CHAT_MAX + '" placeholder="Nachricht …" autocomplete="off"><button class="btn" id="dcSend">Senden</button></div><div class="err" id="dcErr"></div>';
+document.body.appendChild(chat);
+const bubble = document.createElement("div"); bubble.id = "duelBubble"; bubble.className = "panel"; bubble.hidden = true; document.body.appendChild(bubble);
+const chatLog = [];
+let chatLast = 0, bubbleT = null, unread = false;
+function chatAdd(who, d){
+  const g = d && Number.isInteger(d.g) && GESTEN[d.g] ? GESTEN[d.g] : null, x = d && typeof d.x === "string" ? d.x.slice(0, CHAT_MAX) : "";
+  if (!g && !x.trim()) return null;
+  chatLog.push({ who, g, x }); if (chatLog.length > 40) chatLog.shift();
+  const ul = chat.querySelector("#dcLog"); ul.innerHTML = "";
+  for (const e of chatLog){ const li = document.createElement("li"), b = document.createElement("b"); b.textContent = e.who + ": "; li.appendChild(b); li.appendChild(document.createTextNode(e.g || e.x)); ul.appendChild(li); }
+  ul.scrollTop = ul.scrollHeight;
+  return { g, x };
+}
+function chatShow(who, e){
+  bubble.innerHTML = ""; const b = document.createElement("b"); b.textContent = who + ": "; bubble.appendChild(b);
+  if (e.g){ const s = document.createElement("span"); s.className = "g"; s.textContent = e.g; bubble.appendChild(s); } else bubble.appendChild(document.createTextNode(e.x));
+  bubble.hidden = false; clearTimeout(bubbleT); bubbleT = setTimeout(() => { bubble.hidden = true; }, 6000);
+}
+function setUnread(on){ unread = on; const b = hud.querySelector("#dhChat"); const d = b.querySelector(".dot"); if (on && !d){ const s = document.createElement("span"); s.className = "dot"; b.appendChild(s); } else if (!on && d) d.remove(); }
+function chatSend(d){
+  const err = chat.querySelector("#dcErr"); err.textContent = "";
+  if (!net || !net.code || ui !== "game"){ err.textContent = "Keine Verbindung zum Gegner."; return false; }
+  if (Date.now() - chatLast < CHAT_GAP){ err.textContent = "Nicht so schnell."; return false; }
+  chatLast = Date.now(); net.send("chat", d).catch(() => {}); chatAdd("Du", d); return true;
+}
+hud.querySelector("#dhChat").onclick = () => { chat.hidden = !chat.hidden; if (!chat.hidden){ setUnread(false); chat.querySelector("#dcIn").focus(); } };
+chat.querySelector("#dcG").onclick = (e) => { const b = e.target.closest("button"); if (b) chatSend({ g: +b.dataset.g }); };
+const chatIn = chat.querySelector("#dcIn");
+const sendText = () => { const x = chatIn.value.trim().slice(0, CHAT_MAX); if (x && chatSend({ x })) chatIn.value = ""; };
+chat.querySelector("#dcSend").onclick = sendText;
+for (const ev of ["keydown", "keyup", "keypress"]) chatIn.addEventListener(ev, (e) => { e.stopPropagation(); if (ev === "keydown" && e.key === "Enter") sendText(); if (ev === "keydown" && e.key === "Escape") chat.hidden = true; });
+window.__duelChat = { send: chatSend, get log(){ return chatLog.slice(); } };
 
 let net = null, member = null, store = null, lastStatus = { state: "aus" }, ui = "start", countT = null, rm = { mine: false, peer: false, busy: false };
 window.__duelLobby = { get net(){ return net; }, get ui(){ return ui; }, get status(){ return lastStatus; }, rematch, toLobby };
@@ -65,6 +119,7 @@ function bindNet(n){
   n.on("status", (s) => { if (n !== net) return; lastStatus = s; const el = document.getElementById("dlStat"); if (el) el.textContent = statusText(s); showHud(); });
   n.on("start", (info) => { if (n === net) startCountdown(info); });
   n.on("msg:rematch_ask", () => { if (n !== net) return; rm.peer = true; if (game.rematchState) game.rematchState({ peer: true }); tryRematch(); });
+  n.on("msg:chat", (m) => { if (n !== net) return; const who = (n.room && n.room[n.role === "host" ? "guest" : "host"] || {}).name || "Gegner", e = chatAdd(who, m.d); if (!e) return; chatShow(who, e); if (chat.hidden) setUnread(true); });
   n.on("msg:rematch_go", (m) => { if (n === net && n.role === "guest" && m.d && m.d.code) rematchJoin(m.d.code); });
 }
 
@@ -120,8 +175,8 @@ function statusText(s){
     verloren: "🔴 Verbindung zu " + n + " verloren.", verlassen: "🚪 " + n + " hat das Duell verlassen.", weg: "Der Raum wurde geschlossen." })[st] || "";
 }
 function showHud(){
-  if (ui !== "game"){ hud.hidden = true; return; }
-  hud.hidden = false; const x = game.hudExtra ? game.hudExtra() : "", t = "⚔️ " + statusText(lastStatus) + (x ? " · " + x : ""); if (hud.textContent !== t) hud.textContent = t;
+  if (ui !== "game"){ hud.hidden = true; chat.hidden = true; return; }
+  hud.hidden = false; const x = game.hudExtra ? game.hudExtra() : "", t = "⚔️ " + statusText(lastStatus) + (x ? " · " + x : ""); if (hudTxt.textContent !== t) hudTxt.textContent = t;
 }
 
 function startCountdown(info){

@@ -3505,7 +3505,7 @@ function updateRaid(dt){
     const en = nearestOf(u, ds, 1.6);
     if(en){ engage(u, en, RU.rSpeed, RU.rDps, dt); placeUnit(u); continue; }
     if(u.st === "walk"){
-      if(!tb){ u.st = "flee"; }
+      if(!tb || R.retreat){ u.st = "flee"; }
       else { const d = rectDist(tb, u.x, u.z); if(d <= 0.55){ u.st = "loot"; u.t = 5; } else stepTo(u, tb.x+tb.w/2, tb.y+tb.h/2, RU.rSpeed, dt); }
     } else if(u.st === "loot"){
       u.t -= dt;
@@ -4003,7 +4003,7 @@ function openModal(html){ const m = document.getElementById("modal"); document.g
 function closeModal(){ document.getElementById("modal").hidden = true; }
 function showHelp(){
   openModal(`<h2>Siedlung: Duell</h2>
-  <p><b>Im Aufbau:</b> Hier entsteht ein Echtzeit-Duell für zwei Spieler. Jeder baut seine eigene Insel auf, die Plünderer kommen später vom Gegner. Eröffne in der Lobby ein Duell und gib den Code deinem Gegner, oder tritt mit seinem Code bei. Beide starten auf derselben Karte, jeder auf seiner eigenen Insel: der Gastgeber im Westen, der Gegner im Osten. Auf der Insel des Gegners kann man nicht bauen. Im Duell läuft die Zeit immer mit 1×, es gibt keine Pause und keine Computer-Plünderer. Langhaus, Wachtürme, Häfen und Werften sehen gegnerische Schiffe in ihrer Nähe (dunkle Segel). Wo du die Gegnerinsel erkundet hast, siehst du seine Gebäude als Umrisse (rot: Kaserne und Wachturm, gelb: Langhaus). Für einen Angriff baust du eine Kriegswerft (Verteidigung) an der Küste: Sie baut Kriegsschiffe für je 6 Krieger. Über das Info-Fenster der Kriegswerft startest du eine Heerfahrt gegen ein erkundetes Gebäude des Gegners. Gekämpft wird auf seiner Insel, die Überlebenden bringen die Beute heim. <b>Sieg:</b> Halten deine Krieger das Langhaus des Gegners 30 s lang, ohne dass ein Verteidiger in der Nähe ist, gewinnst du sofort. Sonst entscheidet nach 60 Minuten der Ruhm: 1 Punkt je heimgebrachtem Beutegut, 5 je getötetem gegnerischem Krieger, 10 je erfülltem Auftrag. Im Menü kannst du aufgeben. Es wird nicht gespeichert.</p>
+  <p><b>Im Aufbau:</b> Hier entsteht ein Echtzeit-Duell für zwei Spieler. Jeder baut seine eigene Insel auf, die Plünderer kommen später vom Gegner. Eröffne in der Lobby ein Duell und gib den Code deinem Gegner, oder tritt mit seinem Code bei. Beide starten auf derselben Karte, jeder auf seiner eigenen Insel: der Gastgeber im Westen, der Gegner im Osten. Auf der Insel des Gegners kann man nicht bauen. Im Duell läuft die Zeit immer mit 1×, es gibt keine Pause und keine Computer-Plünderer. Langhaus, Wachtürme, Häfen und Werften sehen gegnerische Schiffe in ihrer Nähe (dunkle Segel). Wo du die Gegnerinsel erkundet hast, siehst du seine Gebäude als Umrisse (rot: Kaserne und Wachturm, gelb: Langhaus). Für einen Angriff baust du eine Kriegswerft (Verteidigung) an der Küste: Sie baut Kriegsschiffe für je 6 Krieger. Über das Info-Fenster der Kriegswerft startest du eine Heerfahrt gegen ein erkundetes Gebäude des Gegners. Gekämpft wird auf seiner Insel, die Überlebenden bringen die Beute heim. <b>Sieg:</b> Halten deine Krieger das Langhaus des Gegners 30 s lang, ohne dass ein Verteidiger in der Nähe ist, gewinnst du sofort. Sonst entscheidet nach 60 Minuten der Ruhm: 1 Punkt je heimgebrachtem Beutegut, 5 je getötetem gegnerischem Krieger, 10 je erfülltem Auftrag. Im Menü kannst du aufgeben. <b>Im Kampf:</b> Tippe oben auf ⚔️, um deinen Kriegern «Rückzug» oder ein neues Ziel zu befehlen. <b>Handel:</b> Über 🤝 oben rechts bietest du dem Gegner eine Ware gegen eine andere an (je höchstens 30, beide brauchen einen Hafen); Händlerschiffe bringen die Waren hinüber. Über 💬 schreibst du kurze Nachrichten oder schickst Gesten. Es wird nicht gespeichert.</p>
   <p>Baue aus dem Langhaus ein Dorf, das den Winter übersteht, und besiedle die Nachbarinseln. Wie in «Die Siedler» sorgen Träger auf deinen Strassen dafür, dass alles dort ankommt, wo es gebraucht wird.</p>
   <ul>
    <li><b>Bauen:</b> Wähle unten ein Gebäude. Das <span style="color:#ffd34a">gelbe Feld</span> ist der Eingang und muss über Strassen mit dem Lager verbunden sein.</li>
@@ -4554,6 +4554,9 @@ function duelAttach(net){
   duelOff.push(duelNet.on("msg:ships", m => duelGotShips(m.d || [])));
   duelOff.push(duelNet.on("msg:bld", m => duelGotBuildings(m.d || [])));
   duelOff.push(duelNet.on("msg:raid_landed", m => hfDefend(m.d)));
+  duelOff.push(duelNet.on("msg:raid_cmd", m => hfGotCmd(m.d)));
+  for(const t of ["trade_offer", "trade_accept", "trade_decline", "trade_cancel", "trade_fail", "trade_deliver"]) duelOff.push(duelNet.on("msg:" + t, m => tradeGot(m)));
+  TD.out = TD.inc = null; tradeBanner();
   duelOff.push(duelNet.on("msg:end", m => duelGotEnd(m.d)));
   duelOff.push(duelNet.on("msg:rematch_ask", () => { if(S.duel && S.duel.over){ S.duel.over.rm.peer = true; showDuelEnd(); } }));
   if(duelNet.setBeatExtra) duelNet.setBeatExtra(() => ({score:duelScore().total}));
@@ -4561,10 +4564,10 @@ function duelAttach(net){
 }
 function duelGotShips(list){
   const now = performance.now(), keep = new Set();
-  for(const [id, x, z, a] of list){
+  for(const [id, x, z, a, k] of list){
     keep.add(id);
     let g = DG.ships.get(id);
-    if(!g){ g = {vis:raidShipMesh(), x, z, ang:a}; ghostGroup.add(g.vis); DG.ships.set(id, g); }
+    if(!g){ g = {vis:k === "t" ? traderShip() : raidShipMesh(), x, z, ang:a}; ghostGroup.add(g.vis); DG.ships.set(id, g); }
     g.tx = x; g.tz = z; g.ta = a; g.at = now;
   }
   for(const [id, g] of DG.ships) if(!keep.has(id)){ ghostGroup.remove(g.vis); DG.ships.delete(id); }
@@ -4600,6 +4603,7 @@ function duelTick(now){
     g.vis.visible = now-g.at < 7000 && inCircles(mine, g.x, g.z, 1);
   }
   DG.visT -= 1; if(DG.visT <= 0 || S.fogDirty){ DG.visT = 30; duelGhostVisibility(); }
+  tradeTick(Date.now());
   if(!duelNet) return;
   /* Senden */
   const sj = JSON.stringify(mine);
@@ -4607,7 +4611,7 @@ function duelTick(now){
   const bl = duelMyBuildings(), bj = JSON.stringify(bl);
   if(bj !== DG.last.bld && now-DG.sent.bld >= DUEL_SEND.bld){ DG.last.bld = bj; DG.sent.bld = now; duelNet.send("bld", bl).catch(() => {}); }
   if(now-DG.sent.ships >= DUEL_SEND.ships){
-    const seen = S.ships.concat(S.hf && S.hf.state !== "wait" ? wships().filter(w => w.hf === S.hf.id) : []).filter(sh => inCircles(DG.peerSight, sh.x, sh.z, 2)).map(sh => [sh.id, Math.round(sh.x*10)/10, Math.round(sh.z*10)/10, Math.round((sh.tang||0)*100)/100]);
+    const seen = S.ships.concat(S.hf && S.hf.state !== "wait" ? wships().filter(w => w.hf === S.hf.id) : [], tships()).filter(sh => inCircles(DG.peerSight, sh.x, sh.z, 2)).map(sh => [sh.id, Math.round(sh.x*10)/10, Math.round(sh.z*10)/10, Math.round((sh.tang||0)*100)/100].concat(sh.tid ? ["t"] : []));
     if(seen.length || DG.last.shipsN){ DG.sent.ships = now; DG.last.shipsN = seen.length; duelNet.send("ships", seen).catch(() => {}); }
   }
 }
@@ -4678,9 +4682,50 @@ function hfLaunch(n, t){
   toast("⚔️ Die Heerfahrt legt ab: " + n + " Krieger" + (armed ? " (" + armed + " gerüstet)" : "") + " auf " + k + " Kriegsschiff" + (k > 1 ? "en" : "") + " gegen " + t.name + ".");
   return null;
 }
-function hfStateText(){ const H = S.hf; if(!H) return ""; return H.state === "out" ? "auf See" : H.state === "wait" ? "an Land, Kampf läuft" : "Heimfahrt"; }
-function hfMove(H, dt){
-  let rem = HF_SPEED*(odinOn() ? 1.3 : 1)*dt;
+function hfStateText(){ const H = S.hf; if(!H) return ""; return H.state === "out" ? "auf See" : H.state === "wait" ? (H.retreat ? "Rückzug" : "an Land, Kampf läuft") : "Heimfahrt"; }
+/* ---------- Duell: Befehle im Kampf (Etappe 7) ----------
+   Solange die Krieger an Land sind, kann der Angreifer «Rückzug» befehlen (alle laufen mit ihrer Beute zu den Schiffen)
+   oder ein anderes erkundetes Ziel wählen. Der Befehl geht als «raid_cmd» an den Verteidiger, der ihn in seiner Simulation ausführt. */
+const HF_CMD_GAP = 5;
+function hfCmdWhy(){
+  const H = S.hf;
+  if(!H || H.state !== "wait") return "Befehle gibt es nur, solange deine Krieger an Land kämpfen.";
+  if(H.retreat) return "Deine Krieger ziehen sich schon zurück.";
+  if(!duelNet) return "Keine Verbindung zum Gegner.";
+  return null;
+}
+function hfCommand(cmd, t){
+  const why = hfCmdWhy(); if(why) return why;
+  const H = S.hf;
+  if(cmd === "retreat"){
+    H.retreat = true; duelNet.send("raid_cmd", {id:H.id, cmd:"retreat"}).catch(() => {});
+    toast("↩️ Rückzug! Deine Krieger laufen mit ihrer Beute zu den Schiffen."); return null;
+  }
+  if(cmd === "target"){
+    if(!t) return "Wähle ein erkundetes Ziel.";
+    if(H.cmdT != null && H.t-H.cmdT < HF_CMD_GAP) return "Warte kurz: Deine Krieger haben eben erst ein neues Ziel bekommen.";
+    H.cmdT = H.t; H.target = {type:t.type, x:t.x, y:t.y, w:t.w, h:t.h, name:t.name};
+    duelNet.send("raid_cmd", {id:H.id, cmd:"target", target:H.target}).catch(() => {});
+    toast("⚔️ Neues Ziel: " + t.name + "."); return null;
+  }
+  return "Unbekannter Befehl.";
+}
+function hfGotCmd(d){
+  const R = S.rd; if(!d || !R || !R.ext || R.id !== d.id || R.retreat) return;
+  const pn = S.duel && S.duel.peer || "des Gegners";
+  if(d.cmd === "retreat"){
+    R.retreat = true; R.hold = 0;
+    for(const u of R.units) if(u.hp > 0 && (u.st === "walk" || u.st === "loot" || u.st === "hold")) u.st = "flee";
+    toast("↩️ Die Krieger von " + pn + " ziehen sich zurück!");
+  } else if(d.cmd === "target"){
+    const tb = hfFindTarget(d.target); if(!tb) return;
+    R.tb = tb.id; R.hold = 0;
+    for(const u of R.units) if(u.hp > 0 && (u.st === "walk" || u.st === "loot" || u.st === "hold")) u.st = "walk";
+    toast("⚔️ Die Angreifer ziehen jetzt auf " + (tb.isDepot ? "dein Lager" : tb.def.name) + " zu!");
+  }
+}
+function hfMove(H, dt, sp){
+  let rem = (sp || HF_SPEED)*(odinOn() ? 1.3 : 1)*dt;
   while(rem > 0 && H.path.length){
     const t = H.path[0], tx = (t%N)+0.5, tz = ((t/N)|0)+0.5, dx = tx-H.x, dz = tz-H.z, d = Math.hypot(dx, dz);
     if(d > 0.001) H.tang = Math.atan2(-dz, dx);
@@ -4714,6 +4759,7 @@ function hfHome(){
   if(!n) toast("⚓ Die Heerfahrt ist zurück" + (back < H.n ? ": " + (H.n-back) + " Krieger sind gefallen." : "."));
 }
 function updateHeerfahrt(dt){
+  tradeUpdate(dt);
   const H = S.hf; if(!H) return;
   H.t += dt;
   if(H.state === "out"){
@@ -4746,26 +4792,38 @@ function hfVisuals(tt){
   const hud = document.getElementById("hfHud"), txt = H ? hfStateText() : "";
   hud.style.display = H ? "" : "none"; if(H && document.getElementById("rHf").textContent !== txt) document.getElementById("rHf").textContent = txt;
 }
-document.getElementById("hfHud").onclick = () => { if(S.hf){ cam.tx = S.hf.x; cam.tz = S.hf.z; cam.dist = Math.min(cam.dist, 16); } };
+document.getElementById("hfHud").onclick = () => { if(S.hf){ cam.tx = S.hf.x; cam.tz = S.hf.z; cam.dist = Math.min(cam.dist, 16); if(S.hf.state === "wait" && !S.hf.retreat) showHeerfahrt(); } };
 function showHeerfahrt(){
   const ts = hfTargets(), ships = idleWarships().length, fw = freeWarriors(), max = Math.min(fw.n, ships*WARSHIP_CREW);
   const why = S.hf ? "Es ist schon eine Heerfahrt unterwegs: " + hfStateText() + "." : !S.duel ? "Heerfahrten gibt es nur im Duell." : null;
+  const cmd = !hfCmdWhy(), opts = ts.map((t, i) => `<option value="${i}">${TYPES[t.type] ? TYPES[t.type].icon : ""} ${t.name} (${t.x}, ${t.y})</option>`).join("");
+  const cmdHtml = cmd ? `<p><b>Befehle an deine Krieger</b> (Ziel jetzt: ${S.hf.target.name})</p>
+  <div class="row"><button class="btn" id="hfRet">↩️ Rückzug</button></div>
+  ${ts.length ? `<p>Neues Ziel: <select id="hfT2">${opts}</select> <button class="btn" id="hfTgo">Ziel wechseln</button></p>` : ""}` : "";
   openModal(`<h2>⚔️ Heerfahrt</h2>
   <p>Bereit: <b>${ships}</b> Kriegsschiff${ships === 1 ? "" : "e"} (je ${WARSHIP_CREW} Krieger), <b>${fw.n}</b> freie Krieger${fw.a ? ", davon " + fw.a + " gerüstet" : ""}.</p>
   ${why ? "<p>" + why + "</p>" : ts.length ? `<p>Ziel: <select id="hfT">${ts.map((t, i) => `<option value="${i}">${TYPES[t.type] ? TYPES[t.type].icon : ""} ${t.name} (${t.x}, ${t.y})</option>`).join("")}</select></p>
   <p>Krieger: <input type="number" id="hfN" min="1" max="${Math.max(1, max)}" value="${Math.max(1, max)}" style="width:70px"> von höchstens ${max}</p>` : "<p>Noch kein Ziel erkundet. Schicke den Entdecker oder ein Schiff zur Insel des Gegners: Was du dort siehst, kannst du angreifen.</p>"}
+  ${cmdHtml}
   <p id="hfErr" style="color:#ff8a7a"></p>
   <div class="row">${!why && ts.length ? '<button class="btn primary" id="hfGo">⚔️ Ablegen</button>' : ""}<button class="btn" id="hfClose">Schliessen</button></div>`);
   document.getElementById("hfClose").onclick = closeModal;
   const go = document.getElementById("hfGo");
+  const ret = document.getElementById("hfRet"), tgo = document.getElementById("hfTgo");
+  if(ret) ret.onclick = () => { const e = hfCommand("retreat"); if(e) document.getElementById("hfErr").textContent = e; else closeModal(); };
+  if(tgo) tgo.onclick = () => { const e = hfCommand("target", ts[+document.getElementById("hfT2").value]); if(e) document.getElementById("hfErr").textContent = e; else closeModal(); };
   if(go) go.onclick = () => { const e = hfLaunch(+document.getElementById("hfN").value, ts[+document.getElementById("hfT").value]); if(e) document.getElementById("hfErr").textContent = e; else closeModal(); };
 }
 /* Verteidiger: Landung annehmen, Ergebnis zurückschicken */
-function hfDefend(d){
-  if(!d || !d.id) return;
-  const t = d.target || {}, cand = S.b.filter(b => b && b.status === "done" && !b.dmg);
+function hfFindTarget(t){
+  t = t || {}; const cand = S.b.filter(b => b && b.status === "done" && !b.dmg);
   let tb = cand.find(b => b.type === t.type && b.x === t.x && b.y === t.y);
   if(!tb){ const cx = (t.x||0)+(t.w||2)/2, cy = (t.y||0)+(t.h||2)/2; tb = cand.slice().sort((a, b) => Math.hypot(a.x+a.w/2-cx, a.y+a.h/2-cy)-Math.hypot(b.x+b.w/2-cx, b.y+b.h/2-cy))[0]; }
+  return tb || null;
+}
+function hfDefend(d){
+  if(!d || !d.id) return;
+  const tb = hfFindTarget(d.target);
   const desc = {id:d.id, ext:true, n:d.n, armed:d.armed, from:d.from, target:{b:tb ? tb.id : -1, sea:d.sea}};
   let ok = !!tb && spawnRaid(desc);
   if(!ok && tb){ desc.from = null; ok = spawnRaid(desc); }
@@ -4778,6 +4836,141 @@ onRaidResult(r => {
   S.hfIn = null; S.dstat = S.dstat || {raids:0, lootIn:0, lootOut:0, killed:0, lost:0}; S.dstat.lootOut += r.stolen || 0; S.dstat.killed += r.killed || 0;
   if(duelNet) duelNet.send("raid_result", r).catch(() => {});
 });
+/* ---------- Duell: Handel zwischen den Spielern (Etappe 7) ----------
+   Ein Angebot: eine Ware geben, eine Ware verlangen (je 1 bis 30 Stück), nur ein offenes Angebot pro Spieler, verfällt nach 2 Minuten.
+   Beide brauchen einen Hafen an der Heimatinsel. Die angebotene Ware wird beim Anbieten zurückgelegt (bei Ablehnung oder Verfall zurück),
+   die verlangte Ware beim Annehmen abgezogen. Jede Seite schickt ihre Ware mit einem Händlerschiff hinüber; gutgeschrieben wird,
+   wenn das Schiff beim anderen ankommt («trade_deliver»), ins Langhaus-Lager. */
+const TRADE_MAX = 30, TRADE_TTL = 120, TRADE_SPEED = SHIP_SPEED*0.5;
+const TD = {out:null, inc:null, seq:0};
+const tships = () => S.tships || (S.tships = []);
+const gtxt = (g, n) => n + "× " + GI[g] + " " + GN[g];
+function tradeWhy(){
+  if(!S.duel) return "Handel gibt es nur im Duell.";
+  if(S.duel.over) return "Das Duell ist vorbei.";
+  if(!duelNet || duelNet.status !== "verbunden") return "Der Gegner ist gerade nicht erreichbar.";
+  if(!homeDock()) return "Du brauchst einen Hafen an der Heimatinsel, mit Strasse zum Langhaus.";
+  return null;
+}
+function tradeOffer(give, want){
+  const w = tradeWhy(); if(w) return w;
+  if(TD.out) return "Du hast schon ein offenes Angebot.";
+  if(!give || !want || !GOODS.includes(give.g) || !GOODS.includes(want.g)) return "Wähle die Waren.";
+  const gn = Math.floor(+give.n), wn = Math.floor(+want.n);
+  if(!(gn >= 1 && gn <= TRADE_MAX && wn >= 1 && wn <= TRADE_MAX)) return "Je Ware 1 bis " + TRADE_MAX + " Stück.";
+  if(give.g === want.g) return "Gib und verlange verschiedene Waren.";
+  const st = S.b[0].stock; if((st[give.g]||0) < gn) return "Im Langhaus-Lager sind nur " + gtxt(give.g, st[give.g]||0) + ".";
+  st[give.g] -= gn;
+  const id = "tr" + (++TD.seq) + "-" + duelNet.me.id;
+  TD.out = {id, give:{g:give.g, n:gn}, want:{g:want.g, n:wn}, at:Date.now()};
+  duelNet.send("trade_offer", {id, give:TD.out.give, want:TD.out.want, ttl:TRADE_TTL}).catch(() => {});
+  toast("🤝 Angebot an " + (S.duel.peer || "den Gegner") + ": " + gtxt(give.g, gn) + " gegen " + gtxt(want.g, wn) + ".");
+  return null;
+}
+function tradeRefundOut(){ const o = TD.out; if(!o) return; S.b[0].stock[o.give.g] += o.give.n; TD.out = null; }
+function tradeCancel(){
+  const o = TD.out; if(!o) return "Du hast kein offenes Angebot.";
+  tradeRefundOut(); if(duelNet) duelNet.send("trade_cancel", {id:o.id}).catch(() => {});
+  toast("🤝 Angebot zurückgezogen, die Ware liegt wieder im Lager."); return null;
+}
+function tradeAccept(){
+  const o = TD.inc; if(!o) return "Es liegt kein Angebot vor.";
+  const w = tradeWhy(); if(w) return w;
+  const st = S.b[0].stock; if((st[o.want.g]||0) < o.want.n) return "Im Langhaus-Lager sind nur " + gtxt(o.want.g, st[o.want.g]||0) + ".";
+  st[o.want.g] -= o.want.n; TD.inc = null; tradeBanner();
+  duelNet.send("trade_accept", {id:o.id}).catch(() => {});
+  tradeLaunch(o.id, {[o.want.g]:o.want.n});
+  toast("🤝 Handel abgeschlossen: Dein Händlerschiff bringt " + gtxt(o.want.g, o.want.n) + " hinüber, " + gtxt(o.give.g, o.give.n) + " sind unterwegs zu dir.");
+  return null;
+}
+function tradeDecline(){
+  const o = TD.inc; if(!o) return "Es liegt kein Angebot vor.";
+  TD.inc = null; tradeBanner(); if(duelNet) duelNet.send("trade_decline", {id:o.id}).catch(() => {}); return null;
+}
+function tradeLaunch(tid, goods){
+  const dock = homeDock(), c = S.homeC && S.homeC[1-S.side];
+  const lp = dock && c ? hfLandingFor({x:c.x-1, y:c.y-1, w:2, h:2}, dock.sea) : null;
+  if(!lp){ if(duelNet) duelNet.send("trade_deliver", {id:tid, goods}).catch(() => {}); return null; }
+  const sh = {id:"ts" + (S.tsId = (S.tsId || 0)+1), tid, goods, start:dock.sea, x:(dock.sea%N)+0.5, z:((dock.sea/N)|0)+0.5, path:lp.path, trail:[], state:"out", ang:0, tang:0, vis:traderShip()};
+  shipsGroup.add(sh.vis); tships().push(sh); return sh;
+}
+function tradeUpdate(dt){
+  const L = tships(); if(!L.length) return;
+  for(const sh of L.slice()){
+    hfMove(sh, dt, TRADE_SPEED);
+    if(sh.state === "out" && sh.path.length <= HF_BACK){
+      sh.state = "back"; sh.path = waterPath(cellOf(sh.x, sh.z), sh.start) || [];
+      if(duelNet) duelNet.send("trade_deliver", {id:sh.tid, goods:sh.goods}).catch(() => {});
+      toast("🤝 Dein Händlerschiff hat " + Object.entries(sh.goods).map(([g, n]) => gtxt(g, n)).join(", ") + " abgeliefert und segelt heim.");
+    } else if(sh.state === "back" && !sh.path.length){ shipsGroup.remove(sh.vis); L.splice(L.indexOf(sh), 1); continue; }
+    let da = sh.tang-sh.ang; while(da > Math.PI) da -= 2*Math.PI; while(da < -Math.PI) da += 2*Math.PI; sh.ang += da*0.08;
+    sh.vis.rotation.y = sh.ang; sh.vis.position.set(sh.x, 0.07+Math.sin(S.t*2+2)*0.03, sh.z); sh.vis.rotation.z = Math.sin(S.t*1.6+2)*0.03;
+  }
+}
+function tradeTick(now){
+  if(TD.out && now-TD.out.at > (TRADE_TTL+10)*1000){ const id = TD.out.id; tradeRefundOut(); if(duelNet) duelNet.send("trade_cancel", {id}).catch(() => {}); toast("🤝 Dein Angebot ist verfallen, die Ware liegt wieder im Lager."); }
+  if(TD.inc && now-TD.inc.at > TRADE_TTL*1000){ TD.inc = null; tradeBanner(); }
+  if(TD.inc) tradeBanner();
+}
+function tradeGot(m){
+  const d = m.d || {}, pn = S.duel && S.duel.peer || "Der Gegner";
+  if(m.type === "trade_offer"){
+    if(!d.id || !d.give || !d.want || !GOODS.includes(d.give.g) || !GOODS.includes(d.want.g)) return;
+    if(TD.inc || S.duel.over){ duelNet.send("trade_decline", {id:d.id, busy:true}).catch(() => {}); return; }
+    TD.inc = {id:d.id, give:{g:d.give.g, n:Math.min(TRADE_MAX, d.give.n|0)}, want:{g:d.want.g, n:Math.min(TRADE_MAX, d.want.n|0)}, at:Date.now()};
+    tradeBanner();
+  } else if(m.type === "trade_accept"){
+    const o = TD.out;
+    if(!o || o.id !== d.id){ duelNet.send("trade_fail", {id:d.id}).catch(() => {}); return; }
+    TD.out = null; tradeLaunch(o.id, {[o.give.g]:o.give.n});
+    toast("🤝 " + pn + " nimmt dein Angebot an! Dein Händlerschiff bringt " + gtxt(o.give.g, o.give.n) + " hinüber, " + gtxt(o.want.g, o.want.n) + " sind unterwegs zu dir.");
+  } else if(m.type === "trade_decline"){
+    if(!TD.out || TD.out.id !== d.id) return;
+    tradeRefundOut(); toast("🤝 " + pn + (d.busy ? " hat gerade schon ein anderes Angebot offen." : " lehnt dein Angebot ab.") + " Die Ware liegt wieder im Lager.");
+  } else if(m.type === "trade_cancel"){
+    if(TD.inc && TD.inc.id === d.id){ TD.inc = null; tradeBanner(); toast("🤝 " + pn + " hat das Angebot zurückgezogen."); }
+  } else if(m.type === "trade_fail"){
+    const sh = tships().find(x => x.tid === d.id && x.state === "out");
+    if(sh){ for(const g in sh.goods) S.b[0].stock[g] += sh.goods[g]; shipsGroup.remove(sh.vis); tships().splice(tships().indexOf(sh), 1); }
+    toast("🤝 Das Angebot war schon verfallen. Deine Ware liegt wieder im Lager.");
+  } else if(m.type === "trade_deliver"){
+    const goods = d.goods || {}, got = [];
+    for(const g in goods){ const n = Math.min(TRADE_MAX, Math.max(0, goods[g]|0)); if(GOODS.includes(g) && n){ S.b[0].stock[g] += n; got.push(gtxt(g, n)); } }
+    if(got.length) toast("🤝 Das Händlerschiff von " + pn + " bringt " + got.join(", ") + " ins Langhaus-Lager.");
+  }
+}
+const tradeIn = document.createElement("div"); tradeIn.id = "tradeIn"; tradeIn.className = "panel"; tradeIn.hidden = true;
+tradeIn.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--botH,150px) + 12px);z-index:46;padding:8px 12px;font-size:14px;max-width:92vw;text-align:center";
+document.body.appendChild(tradeIn);
+function tradeBanner(){
+  const o = TD.inc;
+  if(!o){ tradeIn.hidden = true; tradeIn.dataset.k = ""; return; }
+  const left = Math.max(0, Math.ceil(TRADE_TTL-(Date.now()-o.at)/1000));
+  if(tradeIn.dataset.k === o.id && !tradeIn.hidden){ const el = document.getElementById("tiLeft"); if(el && el.textContent !== left + " s") el.textContent = left + " s"; return; }
+  tradeIn.dataset.k = o.id; tradeIn.hidden = false;
+  tradeIn.innerHTML = `🤝 <b>${dEsc(S.duel && S.duel.peer || "Der Gegner")}</b> bietet <b>${gtxt(o.give.g, o.give.n)}</b> für <b>${gtxt(o.want.g, o.want.n)}</b> <span style="opacity:.7">(<span id="tiLeft">${left} s</span>)</span>
+  <div class="row" style="justify-content:center;margin-top:6px"><button class="btn primary" id="tiYes">Annehmen</button><button class="btn" id="tiNo">Ablehnen</button></div><div id="tiErr" style="color:#ff8a7a"></div>`;
+  document.getElementById("tiYes").onclick = () => { const e = tradeAccept(); if(e) document.getElementById("tiErr").textContent = e; };
+  document.getElementById("tiNo").onclick = () => tradeDecline();
+}
+function showTrade(){
+  const why = tradeWhy(), st = S.b[0].stock, o = TD.out;
+  const opt = (sel) => GOODS.map(g => `<option value="${g}" ${g === sel ? "selected" : ""}>${GI[g]} ${GN[g]} (${st[g]||0})</option>`).join("");
+  const way = tships().map(sh => `<li>⛵ ${Object.entries(sh.goods).map(([g, n]) => gtxt(g, n)).join(", ")}: ${sh.state === "out" ? "unterwegs" : "auf der Heimfahrt"}</li>`).join("");
+  openModal(`<h2>🤝 Handel mit ${dEsc(S.duel && S.duel.peer || "dem Gegner")}</h2>
+  <p class="muted" style="opacity:.8">Je Ware höchstens ${TRADE_MAX} Stück, ein offenes Angebot, verfällt nach 2 Minuten. Die Waren kommen mit dem Händlerschiff, beide brauchen einen Hafen.</p>
+  ${why ? "<p>" + why + "</p>" : o ? `<p>Dein Angebot: <b>${gtxt(o.give.g, o.give.n)}</b> gegen <b>${gtxt(o.want.g, o.want.n)}</b>, wartet auf Antwort.</p><div class="row"><button class="btn" id="trCancel">Angebot zurückziehen</button></div>`
+  : `<p>Ich gebe <input type="number" id="trGn" min="1" max="${TRADE_MAX}" value="10" style="width:60px"> <select id="trGg">${opt("holz")}</select></p>
+  <p>Ich will <input type="number" id="trWn" min="1" max="${TRADE_MAX}" value="5" style="width:60px"> <select id="trWg">${opt("eisen")}</select></p>
+  <div class="row"><button class="btn primary" id="trGo">Angebot senden</button></div>`}
+  ${way ? "<ul>" + way + "</ul>" : ""}
+  <p id="trErr" style="color:#ff8a7a"></p><div class="row"><button class="btn" id="trClose">Schliessen</button></div>`);
+  const $ = (id) => document.getElementById(id);
+  for(const id of ["trGn", "trWn"]) if($(id)) $(id).onkeydown = (e) => e.stopPropagation();
+  $("trClose").onclick = closeModal;
+  if($("trCancel")) $("trCancel").onclick = () => { tradeCancel(); showTrade(); };
+  if($("trGo")) $("trGo").onclick = () => { const e = tradeOffer({g:$("trGg").value, n:$("trGn").value}, {g:$("trWg").value, n:$("trWn").value}); if(e) $("trErr").textContent = e; else showTrade(); };
+}
 /* ---------- Duell: Sieg und Spielende (Etappe 6) ----------
    Ruhm = 1 je heimgebrachtem Beutegut + 5 je getötetem gegnerischem Krieger (Angriff und Verteidigung) + 10 je erfülltem Auftrag.
    Langhaus-Fall: Zielt eine Heerfahrt auf das Langhaus, bleiben die Angreifer nach dem Plündern dort. Ist 30 s lang kein lebender
@@ -4786,7 +4979,7 @@ onRaidResult(r => {
    kommt von ihm nichts, entscheidet der Gegner 10 s später selbst. Aufgabe oder Verbindungsverlust: der andere gewinnt. */
 const DUEL_MIN = 60, HOLD_NEED = 30, HOLD_MAX = 90, HOLD_R = 6;
 const dEsc = (t) => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const duelHoldsHq = (R, tb) => !!(R.ext && S.duel && !S.duel.over && tb && tb === S.b[0]);
+const duelHoldsHq = (R, tb) => !!(R.ext && !R.retreat && S.duel && !S.duel.over && tb && tb === S.b[0]);
 function duelHoldTick(R, tb, rs, ds, dt){
   if(!duelHoldsHq(R, tb)) return;
   const holders = rs.filter(u => u.hp > 0 && u.st === "hold" && rectDist(tb, u.x, u.z) <= 1.2);
@@ -4859,19 +5052,19 @@ function showDuelEnd(){
   document.getElementById("dLobby").onclick = () => { if(window.__duelLobby && window.__duelLobby.toLobby) window.__duelLobby.toLobby(); else location.reload(); };
 }
 /* Duell: Anbindung für die Lobby (mp-lobby.js). Etappe 2: beide Spieler starten auf derselben Karte (Startwert aus dem Raum). */
-const DUEL_VERSION = "duell-6";
+const DUEL_VERSION = "duell-7";
 /* Duell-Regeln: nur 1×, keine Pause (Knöpfe ausgeblendet). Beim Üben allein bleiben Pause und Tempo erlaubt. */
 function syncDuelRules(){
   const on = !!S.duel;
   if(on) S.speed = 1;
   document.querySelectorAll("#speed [data-sp]").forEach(b => { b.style.display = on && b.dataset.sp !== "1" ? "none" : ""; b.classList.toggle("on", +b.dataset.sp === S.speed); });
 }
-window.__duel = {version:DUEL_VERSION, hudExtra:duelHudExtra, rematchState(rm){ if(S.duel && S.duel.over){ Object.assign(S.duel.over.rm, rm); showDuelEnd(); } }, begin(info){
+window.__duel = {version:DUEL_VERSION, hudExtra:duelHudExtra, showTrade, rematchState(rm){ if(S.duel && S.duel.over){ Object.assign(S.duel.over.rm, rm); showDuelEnd(); } }, begin(info){
   genWorld(info.seed >>> 0, info.role === "guest" ? 1 : 0); checkGoals(); setTool("select"); updateCam();
   S.duel = {role:info.role, code:info.code, peer:info.peer ? info.peer.name : "", startAt:info.startAt || Date.now()}; S.dstat = {raids:0, lootIn:0, lootOut:0, killed:0, lost:0}; syncDuelRules(); closeModal(); duelAttach(info.net);
   toast("⚔️ Das Duell gegen " + (S.duel.peer || "den Gegner") + " beginnt! Seine Insel liegt " + (S.side ? "westlich" : "östlich") + " von dir, hinter dem Meer.");
 }};
-window.__siedlung = {duel:true, duelScore, duelEnd, duelLeft, showDuelEnd, spawnWarship, hfLaunch, hfWhy, hfTargets, showHeerfahrt, freeWarriors, idleWarships, wships, hf:() => S.hf, duelGhosts:() => ({ships:[...DG.ships.entries()].map(([id, g]) => ({id, x:g.x, z:g.z, visible:g.vis.visible})), blds:DG.blds.map(g => ({type:g.type, x:g.x, y:g.y, visible:g.vis.visible})), peerSight:DG.peerSight.slice()}), duelMySight, genWorld, islandsForDuel, syncDuelRules, garAdd, spawnRaid, makeRaidDesc, raidResult:() => S.raidLog && S.raidLog[S.raidLog.length-1] || null, onRaidResult, creditLoot, expectLoot, shipHome, raidEnd, repairBuilding, saveGame, N, cam, setLoad, addCarrier, loadModel, get carriersGroup(){ return carriersGroup; }, GOODS, routeCreate, routeSetN, syncRoutes, runCheat, spawnTrader, showTrade, makeOffers, showExplorer, orderExplorer, explAuto, explRecall, planLanding, setTime:(v) => { timeOverride = v; }, fxCount:() => P.n, GFX, upgrade:(b) => upgradeBuilding(b), refreshFlow, select:(b) => selectBuilding(b), movePlace:(x,y) => { moveGhost({x:x+1,y:y+1}); placeAt(); }, saveGame, loadGame, setWall, setGate, wallWhy, refreshWalls, updateCult, cultNear, refreshBridges, refreshRoads, setBridge, bridgeWhy, removeBridge, rootDepots, showFleet, showStock, planExplore, routeQueue, statusOf, updateStatus, exploreCave, caveDepot, reveal, state:() => S, place:(t,x,y,rot) => placeBuilding(t,x,y,{rot:rot||0}), check:checkPlace, look:setBuildingLook, rotate:rotateGhost, rot:() => placeRot, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
+window.__siedlung = {duel:true, hfCommand, hfCmdWhy, tradeOffer, tradeAccept, tradeDecline, tradeCancel, tradeWhy, showTrade, tships, trade:() => ({out:TD.out, inc:TD.inc}), tradeTTL:(o) => { if(TD.out) TD.out.at -= o*1000; if(TD.inc) TD.inc.at -= o*1000; }, duelScore, duelEnd, duelLeft, showDuelEnd, spawnWarship, hfLaunch, hfWhy, hfTargets, showHeerfahrt, freeWarriors, idleWarships, wships, hf:() => S.hf, duelGhosts:() => ({ships:[...DG.ships.entries()].map(([id, g]) => ({id, x:g.x, z:g.z, visible:g.vis.visible})), blds:DG.blds.map(g => ({type:g.type, x:g.x, y:g.y, visible:g.vis.visible})), peerSight:DG.peerSight.slice()}), duelMySight, genWorld, islandsForDuel, syncDuelRules, garAdd, spawnRaid, makeRaidDesc, raidResult:() => S.raidLog && S.raidLog[S.raidLog.length-1] || null, onRaidResult, creditLoot, expectLoot, shipHome, raidEnd, repairBuilding, saveGame, N, cam, setLoad, addCarrier, loadModel, get carriersGroup(){ return carriersGroup; }, GOODS, routeCreate, routeSetN, syncRoutes, runCheat, spawnTrader, showTrade, makeOffers, showExplorer, orderExplorer, explAuto, explRecall, planLanding, setTime:(v) => { timeOverride = v; }, fxCount:() => P.n, GFX, upgrade:(b) => upgradeBuilding(b), refreshFlow, select:(b) => selectBuilding(b), movePlace:(x,y) => { moveGhost({x:x+1,y:y+1}); placeAt(); }, saveGame, loadGame, setWall, setGate, wallWhy, refreshWalls, updateCult, cultNear, refreshBridges, refreshRoads, setBridge, bridgeWhy, removeBridge, rootDepots, showFleet, showStock, planExplore, routeQueue, statusOf, updateStatus, exploreCave, caveDepot, reveal, state:() => S, place:(t,x,y,rot) => placeBuilding(t,x,y,{rot:rot||0}), check:checkPlace, look:setBuildingLook, rotate:rotateGhost, rot:() => placeRot, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
   toScreen:(x,y) => { updateCam(); camera.updateMatrixWorld(); const v = new THREE.Vector3(x+0.5, groundH(x+0.5, y+0.5), y+0.5).project(camera); return [(v.x+1)/2*window.innerWidth, (1-v.y)/2*window.innerHeight]; }};
 requestAnimationFrame(frame);
 </script>

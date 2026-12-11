@@ -55,11 +55,11 @@ async function pair(n1, n2){
 
 /* ---------- 1. Uhr, Ruhm, Punkte des Gegners ---------- */
 const [A, B] = await pair("Alva", "Bjarki");
-const hud = await A.evaluate(() => document.getElementById("duelHud").textContent);
+const hud = await A.evaluate(() => document.getElementById("dhTxt").textContent);
 check(/⏳ (60:00|59:5\d)/.test(hud) && /Ruhm \d+ : \d+/.test(hud), "Anzeige mit Restzeit und Ruhm: " + hud);
 const scA = await A.evaluate(() => { const S = window.__siedlung.state(); S.dstat.lootIn = 7; S.dstat.killed = 2; return window.__siedlung.duelScore(); });
 check(scA.total === 7 + 10 + scA.goals * 10, `Ruhm = Beute 7 + 5×2 Getötete + 10×${scA.goals} Aufträge = ${scA.total}`);
-await B.waitForFunction((t) => new RegExp(" : " + t + "$").test(document.getElementById("duelHud").textContent), scA.total, { timeout: 15000 });
+await B.waitForFunction((t) => new RegExp(" : " + t + "$").test(document.getElementById("dhTxt").textContent), scA.total, { timeout: 15000 });
 check(true, "Bjarki sieht Alvas Ruhm (über den Herzschlag)");
 check(await A.evaluate(() => { document.getElementById("menuBtn").click(); const ok = !!document.getElementById("mGiveUp") && document.getElementById("mCode").style.display === "none"; document.getElementById("mBack").click(); return ok; }), "Menü im Duell: «Aufgeben» da, Codes ausgeblendet");
 
@@ -107,7 +107,7 @@ await A.context().close();
 const [C, D] = await pair("Cnut", "Dag");
 await D.evaluate(() => { window.__siedlung.state().dstat.lootIn = 25; });
 const dTot = await D.evaluate(() => window.__siedlung.duelScore().total);
-await C.waitForFunction((t) => new RegExp(" : " + t + "$").test(document.getElementById("duelHud").textContent), dTot, { timeout: 15000 });
+await C.waitForFunction((t) => new RegExp(" : " + t + "$").test(document.getElementById("dhTxt").textContent), dTot, { timeout: 15000 });
 const cTot = await C.evaluate(() => window.__siedlung.duelScore().total);
 await Promise.all([C, D].map((p) => p.evaluate(() => { window.__siedlung.state().duel.startAt -= 60 * 60000 + 1000; })));
 await Promise.all([C, D].map((p) => p.waitForFunction(() => window.__siedlung.state().duel.over, null, { timeout: 10000 })));
