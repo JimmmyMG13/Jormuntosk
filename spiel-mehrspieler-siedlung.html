@@ -3978,7 +3978,7 @@ function openModal(html){ const m = document.getElementById("modal"); document.g
 function closeModal(){ document.getElementById("modal").hidden = true; }
 function showHelp(){
   openModal(`<h2>Siedlung: Duell</h2>
-  <p><b>Im Aufbau:</b> Hier entsteht ein Echtzeit-Duell für zwei Spieler. Jeder baut seine eigene Insel auf, die Plünderer kommen später vom Gegner. Eröffne in der Lobby ein Duell und gib den Code deinem Gegner, oder tritt mit seinem Code bei. Beide starten auf derselben Karte, jeder auf seiner eigenen Insel: der Gastgeber im Westen, der Gegner im Osten. Auf der Insel des Gegners kann man nicht bauen. Im Duell läuft die Zeit immer mit 1×, es gibt keine Pause und keine Computer-Plünderer. Heerfahrten zum Gegner folgen noch. Es wird nicht gespeichert.</p>
+  <p><b>Im Aufbau:</b> Hier entsteht ein Echtzeit-Duell für zwei Spieler. Jeder baut seine eigene Insel auf, die Plünderer kommen später vom Gegner. Eröffne in der Lobby ein Duell und gib den Code deinem Gegner, oder tritt mit seinem Code bei. Beide starten auf derselben Karte, jeder auf seiner eigenen Insel: der Gastgeber im Westen, der Gegner im Osten. Auf der Insel des Gegners kann man nicht bauen. Im Duell läuft die Zeit immer mit 1×, es gibt keine Pause und keine Computer-Plünderer. Langhaus, Wachtürme, Häfen und Werften sehen gegnerische Schiffe in ihrer Nähe (dunkle Segel). Wo du die Gegnerinsel erkundet hast, siehst du seine Gebäude als Umrisse (rot: Kaserne und Wachturm, gelb: Langhaus). Heerfahrten zum Gegner folgen noch. Es wird nicht gespeichert.</p>
   <p>Baue aus dem Langhaus ein Dorf, das den Winter übersteht, und besiedle die Nachbarinseln. Wie in «Die Siedler» sorgen Träger auf deinen Strassen dafür, dass alles dort ankommt, wo es gebraucht wird.</p>
   <ul>
    <li><b>Bauen:</b> Wähle unten ein Gebäude. Das <span style="color:#ffd34a">gelbe Feld</span> ist der Eingang und muss über Strassen mit dem Lager verbunden sein.</li>
@@ -4481,6 +4481,7 @@ function frame(now){
   if(kd("q")) cam.yaw += dt*1.6; if(kd("e")) cam.yaw -= dt*1.6;
   if(S.speed > 0 && (S.duel || document.getElementById("modal").hidden)){ const steps = S.speed; for(let i=0; i<steps; i++) update(dt); }
   updateRouteViz(now/1000);
+  duelTick(now);
   const tt = now/1000;
   for(const b of S.b) if(b && b.warn && b.warn.visible){ b.warn.position.y = 2.1 + Math.sin(tt*3)*0.1; b.warn.rotation.y = tt*2; }
   hudT += dt; if(hudT > 0.25){ hudT = 0; updateHud(); }
@@ -4497,8 +4498,87 @@ if(window.innerWidth < 640){ document.getElementById("goals").classList.add("min
 if(!loadGame()) genWorld(20260 + Math.floor(Math.random()*100));
 checkGoals(); setTool("select"); updateCam();
 try{ if(!localStorage.getItem(HELP_KEY)) showHelp(); }catch(e){}
+/* ---------- Duell: Spähen (Etappe 4) ----------
+   Sicht = Gebäude: Langhaus 30, Wachturm 20, Hafen 11, Werft 9 Felder. Jeder meldet dem Gegner seine Sichtkreise (bei Änderung).
+   Eigene Schiffe in den Sichtkreisen des Gegners werden alle 2 s gemeldet (sonst nichts, wegen des Firestore-Kontingents).
+   Die eigenen Gebäude werden bei jeder Änderung gemeldet (höchstens alle 5 s); beim Gegner erscheinen sie als Umrisse, sobald er die Stelle erkundet hat. */
+const DUEL_SIGHT = {hq:REVEAL.hq, tower:20, harbor:REVEAL.harbor, shipyard:REVEAL.shipyard};
+const DUEL_SEND = {ships:2000, sight:3000, bld:5000};
+let duelNet = null, duelOff = [];
+const ghostGroup = new THREE.Group(); scene.add(ghostGroup);
+const DG = {peerSight:[], ships:new Map(), blds:[], sent:{ships:0, sight:0, bld:0}, last:{sight:"", bld:"", shipsN:0}, visT:0};
+function duelMySight(){
+  const out = [];
+  for(const b of S.b){ if(!b || b.status !== "done") continue; const r = DUEL_SIGHT[b.type]; if(r) out.push([Math.round(b.x+b.w/2), Math.round(b.y+b.h/2), r]); }
+  return out;
+}
+const inCircles = (cs, x, z, pad) => cs.some(c => Math.hypot(x-c[0], z-c[1]) <= c[2]+(pad||0));
+function duelMyBuildings(){ return S.b.filter(b => b).map(b => [b.type, b.x, b.y, b.w, b.h, b.status === "done" ? 1 : 0]); }
+function duelReset(){
+  for(const u of duelOff) u(); duelOff = [];
+  for(const g of DG.ships.values()) ghostGroup.remove(g.vis);
+  for(const g of DG.blds) ghostGroup.remove(g.vis);
+  DG.ships.clear(); DG.blds = []; DG.peerSight = []; DG.sent = {ships:0, sight:0, bld:0}; DG.last = {sight:"", bld:"", shipsN:0};
+}
+function duelAttach(net){
+  duelReset(); duelNet = net || null; if(!duelNet) return;
+  duelOff.push(duelNet.on("msg:sight", m => { DG.peerSight = Array.isArray(m.d) ? m.d : []; }));
+  duelOff.push(duelNet.on("msg:ships", m => duelGotShips(m.d || [])));
+  duelOff.push(duelNet.on("msg:bld", m => duelGotBuildings(m.d || [])));
+}
+function duelGotShips(list){
+  const now = performance.now(), keep = new Set();
+  for(const [id, x, z, a] of list){
+    keep.add(id);
+    let g = DG.ships.get(id);
+    if(!g){ g = {vis:raidShipMesh(), x, z, ang:a}; ghostGroup.add(g.vis); DG.ships.set(id, g); }
+    g.tx = x; g.tz = z; g.ta = a; g.at = now;
+  }
+  for(const [id, g] of DG.ships) if(!keep.has(id)){ ghostGroup.remove(g.vis); DG.ships.delete(id); }
+}
+const GHOST_MAT = {hq:new THREE.MeshBasicMaterial({color:0xd9b45a, transparent:true, opacity:0.5}), war:new THREE.MeshBasicMaterial({color:0xb04a3a, transparent:true, opacity:0.5}), any:new THREE.MeshBasicMaterial({color:0x9aa0a6, transparent:true, opacity:0.45})};
+const GHOST_LINE = new THREE.LineBasicMaterial({color:0x2a2a2a, transparent:true, opacity:0.7});
+function duelGotBuildings(list){
+  for(const g of DG.blds) ghostGroup.remove(g.vis);
+  DG.blds = [];
+  for(const [type, x, y, w, h, done] of list){
+    if(!inb(x, y) || !(w > 0) || !(h > 0) || w > 8 || h > 8) continue;
+    const T = TYPES[type], ht = done ? (type === "tower" ? 1.6 : type === "hq" ? 1.1 : 0.7) : 0.25;
+    const m = type === "hq" ? GHOST_MAT.hq : (type === "tower" || (T && T.barracks)) ? GHOST_MAT.war : GHOST_MAT.any;
+    const geo = new THREE.BoxGeometry(w*0.92, ht, h*0.92), box = new THREE.Mesh(geo, m), vis = new THREE.Group();
+    box.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), GHOST_LINE)); vis.add(box);
+    vis.position.set(x+w/2, groundH(x+w/2, y+h/2)+ht/2, y+h/2); vis.visible = false;
+    ghostGroup.add(vis); DG.blds.push({type, x, y, w, h, done, vis, name:T ? T.name : type});
+  }
+  DG.visT = 0;
+}
+function duelGhostVisibility(){
+  for(const g of DG.blds){ let v = false; for(let yy=g.y; yy<g.y+g.h && !v; yy++) for(let xx=g.x; xx<g.x+g.w && !v; xx++) if(inb(xx, yy) && S.seen[idx(xx, yy)]) v = true; g.vis.visible = v; }
+}
+function duelTick(now){
+  if(!S.duel) return;
+  const tt = now/1000, mine = duelMySight();
+  /* Geisterschiffe: weich nachführen, nur in eigener Sicht, nach 7 s ohne Meldung ausblenden */
+  for(const g of DG.ships.values()){
+    g.x += (g.tx-g.x)*0.06; g.z += (g.tz-g.z)*0.06;
+    let da = g.ta-g.ang; while(da > Math.PI) da -= 2*Math.PI; while(da < -Math.PI) da += 2*Math.PI; g.ang += da*0.08;
+    g.vis.position.set(g.x, 0.07+Math.sin(tt*2)*0.03, g.z); g.vis.rotation.y = g.ang;
+    g.vis.visible = now-g.at < 7000 && inCircles(mine, g.x, g.z, 1);
+  }
+  DG.visT -= 1; if(DG.visT <= 0 || S.fogDirty){ DG.visT = 30; duelGhostVisibility(); }
+  if(!duelNet) return;
+  /* Senden */
+  const sj = JSON.stringify(mine);
+  if(sj !== DG.last.sight && now-DG.sent.sight >= DUEL_SEND.sight){ DG.last.sight = sj; DG.sent.sight = now; duelNet.send("sight", mine).catch(() => {}); }
+  const bl = duelMyBuildings(), bj = JSON.stringify(bl);
+  if(bj !== DG.last.bld && now-DG.sent.bld >= DUEL_SEND.bld){ DG.last.bld = bj; DG.sent.bld = now; duelNet.send("bld", bl).catch(() => {}); }
+  if(now-DG.sent.ships >= DUEL_SEND.ships){
+    const seen = S.ships.filter(sh => inCircles(DG.peerSight, sh.x, sh.z, 2)).map(sh => [sh.id, Math.round(sh.x*10)/10, Math.round(sh.z*10)/10, Math.round((sh.tang||0)*100)/100]);
+    if(seen.length || DG.last.shipsN){ DG.sent.ships = now; DG.last.shipsN = seen.length; duelNet.send("ships", seen).catch(() => {}); }
+  }
+}
 /* Duell: Anbindung für die Lobby (mp-lobby.js). Etappe 2: beide Spieler starten auf derselben Karte (Startwert aus dem Raum). */
-const DUEL_VERSION = "duell-3";
+const DUEL_VERSION = "duell-4";
 /* Duell-Regeln: nur 1×, keine Pause (Knöpfe ausgeblendet). Beim Üben allein bleiben Pause und Tempo erlaubt. */
 function syncDuelRules(){
   const on = !!S.duel;
@@ -4507,10 +4587,10 @@ function syncDuelRules(){
 }
 window.__duel = {version:DUEL_VERSION, begin(info){
   genWorld(info.seed >>> 0, info.role === "guest" ? 1 : 0); checkGoals(); setTool("select"); updateCam();
-  S.duel = {role:info.role, code:info.code, peer:info.peer ? info.peer.name : ""}; syncDuelRules(); closeModal();
+  S.duel = {role:info.role, code:info.code, peer:info.peer ? info.peer.name : ""}; syncDuelRules(); closeModal(); duelAttach(info.net);
   toast("⚔️ Das Duell gegen " + (S.duel.peer || "den Gegner") + " beginnt! Seine Insel liegt " + (S.side ? "westlich" : "östlich") + " von dir, hinter dem Meer.");
 }};
-window.__siedlung = {duel:true, genWorld, islandsForDuel, syncDuelRules, garAdd, spawnRaid, makeRaidDesc, raidResult:() => S.raidLog && S.raidLog[S.raidLog.length-1] || null, onRaidResult, creditLoot, expectLoot, shipHome, raidEnd, repairBuilding, saveGame, N, cam, setLoad, addCarrier, loadModel, get carriersGroup(){ return carriersGroup; }, GOODS, routeCreate, routeSetN, syncRoutes, runCheat, spawnTrader, showTrade, makeOffers, showExplorer, orderExplorer, explAuto, explRecall, planLanding, setTime:(v) => { timeOverride = v; }, fxCount:() => P.n, GFX, upgrade:(b) => upgradeBuilding(b), refreshFlow, select:(b) => selectBuilding(b), movePlace:(x,y) => { moveGhost({x:x+1,y:y+1}); placeAt(); }, saveGame, loadGame, setWall, setGate, wallWhy, refreshWalls, updateCult, cultNear, refreshBridges, refreshRoads, setBridge, bridgeWhy, removeBridge, rootDepots, showFleet, showStock, planExplore, routeQueue, statusOf, updateStatus, exploreCave, caveDepot, reveal, state:() => S, place:(t,x,y,rot) => placeBuilding(t,x,y,{rot:rot||0}), check:checkPlace, look:setBuildingLook, rotate:rotateGhost, rot:() => placeRot, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
+window.__siedlung = {duel:true, duelGhosts:() => ({ships:[...DG.ships.entries()].map(([id, g]) => ({id, x:g.x, z:g.z, visible:g.vis.visible})), blds:DG.blds.map(g => ({type:g.type, x:g.x, y:g.y, visible:g.vis.visible})), peerSight:DG.peerSight.slice()}), duelMySight, genWorld, islandsForDuel, syncDuelRules, garAdd, spawnRaid, makeRaidDesc, raidResult:() => S.raidLog && S.raidLog[S.raidLog.length-1] || null, onRaidResult, creditLoot, expectLoot, shipHome, raidEnd, repairBuilding, saveGame, N, cam, setLoad, addCarrier, loadModel, get carriersGroup(){ return carriersGroup; }, GOODS, routeCreate, routeSetN, syncRoutes, runCheat, spawnTrader, showTrade, makeOffers, showExplorer, orderExplorer, explAuto, explRecall, planLanding, setTime:(v) => { timeOverride = v; }, fxCount:() => P.n, GFX, upgrade:(b) => upgradeBuilding(b), refreshFlow, select:(b) => selectBuilding(b), movePlace:(x,y) => { moveGhost({x:x+1,y:y+1}); placeAt(); }, saveGame, loadGame, setWall, setGate, wallWhy, refreshWalls, updateCult, cultNear, refreshBridges, refreshRoads, setBridge, bridgeWhy, removeBridge, rootDepots, showFleet, showStock, planExplore, routeQueue, statusOf, updateStatus, exploreCave, caveDepot, reveal, state:() => S, place:(t,x,y,rot) => placeBuilding(t,x,y,{rot:rot||0}), check:checkPlace, look:setBuildingLook, rotate:rotateGhost, rot:() => placeRot, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
   toScreen:(x,y) => { updateCam(); camera.updateMatrixWorld(); const v = new THREE.Vector3(x+0.5, groundH(x+0.5, y+0.5), y+0.5).project(camera); return [(v.x+1)/2*window.innerWidth, (1-v.y)/2*window.innerHeight]; }};
 requestAnimationFrame(frame);
 </script>

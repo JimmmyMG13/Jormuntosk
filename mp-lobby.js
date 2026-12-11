@@ -101,7 +101,7 @@ function startCountdown(info){
     const left = Math.ceil((info.startAt - Date.now()) / 1000);
     if (left > 0 && left < 10){ box.innerHTML = `<h2>⚔️ Das Duell beginnt</h2><p>gegen <b>${esc(info.peer && info.peer.name)}</b></p><div class="count">${left}</div>`; return; }
     clearInterval(countT); ui = "game"; ov.hidden = true;
-    try { game.begin({ seed: info.seed, role: info.role, me: info.me, peer: info.peer, code: net.code }); } catch (e) { console.error(e); }
+    try { game.begin({ seed: info.seed, role: info.role, me: info.me, peer: info.peer, code: net.code, net }); } catch (e) { console.error(e); }
     showHud();
   };
   tick(); countT = setInterval(tick, 250);
