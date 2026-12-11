@@ -48,7 +48,7 @@ check(await page.evaluate(() => !document.getElementById("mRaid") && !!document.
 await page.evaluate(() => document.getElementById("mBack").click());
 
 /* ---------- Etappe 1: Beschreibung erzeugen ---------- */
-const desc = await page.evaluate(() => window.__siedlung.makeRaidDesc());
+const desc = await page.evaluate(() => { const S = window.__siedlung.state(); S.raid = "mittel"; const d = window.__siedlung.makeRaidDesc(); S.raid = "aus"; return d; });
 check(!!desc && desc.n > 0 && desc.armed === 0 && desc.from >= 0 && desc.target && desc.target.b >= 0 && desc.target.sea >= 0, "makeRaidDesc liefert {n, armed, from, target}: " + JSON.stringify(desc));
 check(await page.evaluate(() => window.__siedlung.spawnRaid({ n: 3, armed: 0, target: { b: 99999, sea: 0 } })) === false, "spawnRaid mit ungültigem Ziel startet nichts");
 
@@ -110,11 +110,12 @@ else {
 /* ---------- Computer-Plünderer: spawnRaid() ohne Beschreibung, Abbruch liefert Ergebnis ---------- */
 const cpu = await page.evaluate(() => {
   const A = window.__siedlung, S = A.state();
-  const ok = A.spawnRaid(); const id = S.rd && S.rd.id, ext = S.rd && S.rd.ext;
+  const off = A.spawnRaid() === false && A.makeRaidDesc() === null; S.raid = "mittel";
+  const ok = off && A.spawnRaid(); const id = S.rd && S.rd.id, ext = S.rd && S.rd.ext; S.raid = "aus";
   A.raidEnd(true);
   return { ok, id, ext, res: A.raidResult(), rd: S.rd };
 });
-check(cpu.ok && cpu.ext === false && cpu.rd === null, "Computer-Plünderer über makeRaidDesc() startet");
+check(cpu.ok && cpu.ext === false && cpu.rd === null, "Computer-Plünderer im Duell aus; zum Testen eingeschaltet starten sie über makeRaidDesc()");
 check(cpu.res && cpu.res.id === cpu.id && cpu.res.why === "abort" && cpu.res.landed === false && cpu.res.survivors === cpu.res.n, "Abbruch vor der Landung: alle überleben, keine Beute");
 
 /* ---------- Beute-Gutschrift bei Heimkehr ---------- */
