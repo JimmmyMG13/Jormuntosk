@@ -40,6 +40,7 @@ export function createLoopbackStore(channel = "siedlung-duell-lokal"){
     bc.onmessage = (e) => {
       const m = e.data || {};
       if (m.op === "set") local.set(m.code, m.data);
+      else if (m.op === "patch"){ const cur = rooms.get(m.code); if (cur) local.set(m.code, applyPatch(clone(cur), m.patch)); }
       else if (m.op === "msg") local.msg(m.code, m.msg);
       else if (m.op === "sync?") bc.postMessage({ op: "state", rooms: [...rooms], msgs: [...msgs] });
       else if (m.op === "state"){
@@ -56,8 +57,10 @@ export function createLoopbackStore(channel = "siedlung-duell-lokal"){
     kind: "lokal",
     async getRoom(code){ await ready; return clone(rooms.get(code) || null); },
     async createRoom(code, data, canReplace){ await ready; const old = rooms.get(code); if (old && !canReplace(old)) return false; put(code, data); return true; },
-    async updateRoom(code, fn){ await ready; const cur = clone(rooms.get(code) || null); const patch = fn(cur); if (!patch) return null; const nd = applyPatch(cur || {}, patch); put(code, nd); return clone(nd); },
-    async patchRoom(code, patch){ await ready; const cur = rooms.get(code); if (!cur) return; put(code, applyPatch(clone(cur), patch)); },
+    async updateRoom(code, fn){ await ready; const cur = clone(rooms.get(code) || null); const patch = fn(cur); if (!patch) return null; const nd = applyPatch(cur || {}, patch);
+      local.set(code, nd); if (bc) bc.postMessage(cur ? { op: "patch", code, patch: clone(patch) } : { op: "set", code, data: clone(nd) }); return clone(nd); },
+    // wie Firestore updateDoc: nur die genannten Felder ändern (sonst überschreibt eine veraltete Kopie fremde Änderungen)
+    async patchRoom(code, patch){ await ready; const cur = rooms.get(code); if (!cur) return; local.set(code, applyPatch(clone(cur), patch)); if (bc) bc.postMessage({ op: "patch", code, patch: clone(patch) }); },
     async deleteRoom(code){ await ready; put(code, null); },
     watchRoom(code, cb){ const l = roomW.get(code) || []; l.push(cb); roomW.set(code, l); ready.then(() => cb(clone(rooms.get(code) || null))); return () => roomW.set(code, (roomW.get(code) || []).filter((f) => f !== cb)); },
     async addMsg(code, m){ await ready; const msg = Object.assign({ id: m.from + "-" + m.seq }, clone(m)); local.msg(code, msg); if (bc) bc.postMessage({ op: "msg", code, msg }); },
@@ -131,7 +134,13 @@ export function createNet(opts){
     unRoom = store.watchRoom(code, onRoom); unMsg = store.watchMsgs(code, onMsgs);
     hbT = setInterval(beat, HB_MS); tickT = setInterval(computeStatus, 1000);
   }
-  function beat(){ if (code && room) store.patchRoom(code, { [role + ".hb"]: now(), [role + ".paused"]: paused_self }).catch(() => {}); }
+  let extraFn = null;
+  function beat(){
+    if (!code || !room) return;
+    const p = { [role + ".hb"]: now(), [role + ".paused"]: paused_self };
+    if (extraFn) { try { const x = extraFn() || {}; for (const k in x) p[role + "." + k] = x[k]; } catch (e) {} }
+    store.patchRoom(code, p).catch(() => {});
+  }
   let paused_self = false;
   const seat = () => ({ id: me.id, name: me.name, ready: false, hb: now(), paused: false });
 
@@ -163,6 +172,8 @@ export function createNet(opts){
     },
     async ready(on = true){ if (code) await store.patchRoom(code, { [role + ".ready"]: !!on }); },
     send(type, d){ if (!code) return Promise.resolve(); seq++; return store.addMsg(code, { from: me.id, type: String(type), d: d == null ? null : d, seq, t: now() }); },
+    setBeatExtra(fn){ extraFn = typeof fn === "function" ? fn : null; },   // z. B. Punkte, gehen mit dem Herzschlag mit (keine zusätzlichen Schreibvorgänge)
+    beat,
     setPaused(p){ if (paused_self === !!p) return; paused_self = !!p; beat(); },
     tick: computeStatus,
     async leave(){

@@ -98,10 +98,10 @@ await A.evaluate(() => window.__siedlung.showHeerfahrt());
 check(await A.evaluate(() => !!document.getElementById("hfGo") && document.getElementById("hfT").options.length >= 2), "Heerfahrt-Fenster mit Zielauswahl");
 await A.evaluate(() => document.getElementById("hfClose").click());
 
-/* ---------- Heerfahrt: 8 Krieger auf 2 Schiffen gegen Bjarkis Langhaus ---------- */
+/* ---------- Heerfahrt: 8 Krieger auf 2 Schiffen gegen Bjarkis Kaserne (Langhaus-Fall: siehe siedlung-duell-ende.mjs) ---------- */
 const before = await B.evaluate(() => { const st = window.__siedlung.state().b[0].stock; return Object.values(st).reduce((a, c) => a + c, 0); });
 const launch = await A.evaluate(() => {
-  const A = window.__siedlung, t = A.hfTargets().find((x) => x.type === "hq");
+  const A = window.__siedlung, t = A.hfTargets().find((x) => x.type === "barracks");
   const rk = A.state().b.find((b) => b && b.def.barracks); rk.war = 20; const tooMany = A.hfWhy(13, t); rk.war = 10;
   const e = A.hfLaunch(8, t), H = A.hf(), r = A.state().b.find((b) => b && b.def.barracks);
   return { tooMany, e, n: H && H.n, armed: H && H.armed, ships: H && H.ships.length, away: r.away, state: H && H.state };
@@ -117,7 +117,7 @@ check(st === "wait", "Flotte erreicht die Küste (Kampf wartet auf den Verteidig
 /* Bjarki: Landung kommt an, Kampf läuft auf seiner Insel */
 await B.waitForFunction(() => { const S = window.__siedlung.state(); return S.rd && S.rd.ext; }, null, { timeout: 15000 });
 const rdB = await B.evaluate(() => { const R = window.__siedlung.state().rd; return { n: R.n, armed: R.armed, tb: R.tb }; });
-check(rdB.n === 8 && rdB.armed === 3 && rdB.tb === 0, "Bei Bjarki landen 8 Plünderer (3 gerüstet), Ziel Langhaus");
+check(rdB.n === 8 && rdB.armed === 3 && rdB.tb === rakB, "Bei Bjarki landen 8 Plünderer (3 gerüstet), Ziel Kaserne");
 let done = false;
 for (let i = 0; i < 80 && !done; i++) done = await B.evaluate(() => { window.__siedlung.step(5); return !window.__siedlung.state().rd || window.__siedlung.state().rd.state === "out"; });
 const resB = await B.evaluate(() => window.__siedlung.raidResult());

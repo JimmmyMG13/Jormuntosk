@@ -36,8 +36,37 @@ document.body.appendChild(ov);
 const box = ov.firstElementChild;
 const hud = document.createElement("div"); hud.id = "duelHud"; hud.className = "panel"; hud.hidden = true; document.body.appendChild(hud);
 
-let net = null, member = null, lastStatus = { state: "aus" }, ui = "start", countT = null;
-window.__duelLobby = { get net(){ return net; }, get ui(){ return ui; }, get status(){ return lastStatus; } };
+let net = null, member = null, store = null, lastStatus = { state: "aus" }, ui = "start", countT = null, rm = { mine: false, peer: false, busy: false };
+window.__duelLobby = { get net(){ return net; }, get ui(){ return ui; }, get status(){ return lastStatus; }, rematch, toLobby };
+
+/* Revanche: beide drücken «Revanche»; der Gastgeber eröffnet einen neuen Raum und schickt den Code über den alten Raum. */
+function rematch(){ rm.mine = true; net.send("rematch_ask").catch(() => {}); tryRematch(); }
+async function tryRematch(){
+  if (!rm.mine || !rm.peer || rm.busy || net.role !== "host") return;
+  rm.busy = true;
+  const old = net, nn = makeNet();
+  try {
+    const code = await nn.host((Math.random() * 0xffffffff) >>> 0);
+    await old.send("rematch_go", { code });
+    await old.leave(); bindNet(nn); await nn.ready(true);
+  } catch (e) { rm.busy = false; console.error(e); }
+}
+async function rematchJoin(code){
+  if (rm.busy) return; rm.busy = true;
+  const old = net, nn = makeNet();
+  try { await old.leave(); await nn.join(code); bindNet(nn); await nn.ready(true); }
+  catch (e) { rm.busy = false; console.error(e); }
+}
+async function toLobby(){ try { await net.leave(); } catch (e) {} location.reload(); }
+function makeNet(){ return createNet({ store, name: member.name, id: member.id, version: game.version }); }
+function bindNet(n){
+  net = n; rm = { mine: false, peer: false, busy: false };
+  n.on("room", (r) => { if (n !== net) return; if (ui === "room"){ if (!r) showStart("Der Gastgeber hat den Raum geschlossen."); else showRoom(); } });
+  n.on("status", (s) => { if (n !== net) return; lastStatus = s; const el = document.getElementById("dlStat"); if (el) el.textContent = statusText(s); showHud(); });
+  n.on("start", (info) => { if (n === net) startCountdown(info); });
+  n.on("msg:rematch_ask", () => { if (n !== net) return; rm.peer = true; if (game.rematchState) game.rematchState({ peer: true }); tryRematch(); });
+  n.on("msg:rematch_go", (m) => { if (n === net && n.role === "guest" && m.d && m.d.code) rematchJoin(m.d.code); });
+}
 
 async function setup(){
   if (LOCAL){
@@ -92,27 +121,25 @@ function statusText(s){
 }
 function showHud(){
   if (ui !== "game"){ hud.hidden = true; return; }
-  hud.hidden = false; hud.textContent = "⚔️ " + statusText(lastStatus);
+  hud.hidden = false; const x = game.hudExtra ? game.hudExtra() : "", t = "⚔️ " + statusText(lastStatus) + (x ? " · " + x : ""); if (hud.textContent !== t) hud.textContent = t;
 }
 
 function startCountdown(info){
-  ui = "count"; clearInterval(countT);
+  ui = "count"; clearInterval(countT); ov.hidden = false;
   const tick = () => {
     const left = Math.ceil((info.startAt - Date.now()) / 1000);
     if (left > 0 && left < 10){ box.innerHTML = `<h2>⚔️ Das Duell beginnt</h2><p>gegen <b>${esc(info.peer && info.peer.name)}</b></p><div class="count">${left}</div>`; return; }
     clearInterval(countT); ui = "game"; ov.hidden = true;
-    try { game.begin({ seed: info.seed, role: info.role, me: info.me, peer: info.peer, code: net.code, net }); } catch (e) { console.error(e); }
+    try { game.begin({ seed: info.seed, role: info.role, me: info.me, peer: info.peer, code: net.code, net, startAt: info.startAt }); } catch (e) { console.error(e); }
     showHud();
   };
   tick(); countT = setInterval(tick, 250);
 }
 
 try {
-  const store = await setup();
-  net = createNet({ store, name: member.name, id: member.id, version: game.version });
-  net.on("room", (r) => { if (ui === "room"){ if (!r) showStart("Der Gastgeber hat den Raum geschlossen."); else showRoom(); } });
-  net.on("status", (s) => { lastStatus = s; const el = document.getElementById("dlStat"); if (el) el.textContent = statusText(s); showHud(); });
-  net.on("start", startCountdown);
+  store = await setup();
+  bindNet(makeNet());
+  setInterval(showHud, 1000);
   document.addEventListener("visibilitychange", () => net.setPaused(document.hidden));
   window.addEventListener("pagehide", () => { net.leave(); });
   showStart();

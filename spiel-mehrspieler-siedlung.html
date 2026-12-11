@@ -2872,7 +2872,7 @@ function updateHud(){
   updateGoodsBar();
   f("rTraeger", S.carriers.filter(c => !c.job).length + "/" + S.carriers.length); f("rPop", population()); f("rShips", S.ships.length + "/" + maxShips()); f("rRoutes", S.routes.length);
   { const tb = document.getElementById("tradeBtn"), on = !!(S.trader && S.trader.state === "dock"); tb.style.display = on ? "" : "none"; if(on) f("rTrade", Math.ceil(S.trader.t) + " s"); }
-  { const rh = document.getElementById("raidHud"); rh.style.display = S.rd ? "" : "none"; if(S.rd) f("rRaid", S.rd.state === "in" ? "Segel!" : S.rd.state === "land" ? "Kampf!" : "Abzug"); }
+  { const rh = document.getElementById("raidHud"); rh.style.display = S.rd ? "" : "none"; if(S.rd) f("rRaid", S.rd.state === "in" ? "Segel!" : S.rd.hold > 0 ? "Langhaus! " + Math.ceil(HOLD_NEED-S.rd.hold) + " s" : S.rd.state === "land" ? "Kampf!" : "Abzug"); }
   { const wt = warTotal(), wh = document.getElementById("warHud"); wh.style.display = wt > 0 ? "" : "none"; f("rWar", wt); }
   { const fb = document.getElementById("feastBtn"), on = S.feastCd > 0; fb.style.display = on ? "" : "none"; if(on){ const t = Math.ceil(S.feast > 0 ? S.feast : S.feastCd); f("rFeast", Math.floor(t/60) + ":" + String(t%60).padStart(2, "0")); fb.style.opacity = S.feast > 0 ? 1 : 0.55; fb.title = S.feast > 0 ? "Gelage läuft: Träger +30 % Tempo" : "Abkühlzeit bis zum nächsten Gelage"; } }
   const m = Math.floor(S.t/60), s = Math.floor(S.t%60); f("rTime", m + ":" + String(s).padStart(2, "0"));
@@ -3515,8 +3515,11 @@ function updateRaid(dt){
         u.loot = n ? loot : null; R.stolen += n;
         if(tb.isDepot){ if(!R.dmg){ R.dmg = -1; toast("🔥 Die Plünderer räubern dein Lager aus!"); } }
         else if(!tb.dmg){ tb.dmg = true; tb.rep = 0; R.dmg++; R.dmgB.push(tb.id); syncDamage(tb); toast("🔥 " + tb.def.name + " wurde geplündert und ist ausser Betrieb!"); }
-        u.st = "flee";
+        u.st = duelHoldsHq(R, tb) ? "hold" : "flee";
       }
+    } else if(u.st === "hold"){
+      if((R.holdAll || 0) >= HOLD_MAX || !tb) u.st = "flee";
+      else if(rectDist(tb, u.x, u.z) > 0.6) stepTo(u, tb.x+tb.w/2, tb.y+tb.h/2, RU.rSpeed, dt);
     } else if(u.st === "flee"){
       const d = stepTo(u, (R.sea%N)+0.5, ((R.sea/N)|0)+0.5, RU.rSpeed*1.15, dt);
       if(d < 0.6){ u.st = "gone"; R.escaped++; shipsGroup.remove(u.mesh); continue; }
@@ -3546,6 +3549,7 @@ function updateRaid(dt){
     R.dead.push({mesh:u.mesh, t:1.3, x:u.x, z:u.z}); rs.splice(rs.indexOf(u), 1); R.killed++;
     if(u.loot){ const dp = tb && tb.isDepot ? tb : S.b[tb && tb.dep] && S.b[tb.dep].isDepot ? S.b[tb.dep] : S.b[0]; for(const g in u.loot) dp.stock[g] += u.loot[g]; R.stolen -= Object.values(u.loot).reduce((a,c) => a+c, 0); }
   }
+  duelHoldTick(R, tb, rs, ds, dt);
   /* Ende: alle Plünderer tot oder geflohen -> Schiff fährt ab */
   if(R.state === "land" && !rs.some(u => u.st !== "gone")){
     R.state = "out"; sh.path = waterPath(sh.cur, R.from) || [];
@@ -3999,7 +4003,7 @@ function openModal(html){ const m = document.getElementById("modal"); document.g
 function closeModal(){ document.getElementById("modal").hidden = true; }
 function showHelp(){
   openModal(`<h2>Siedlung: Duell</h2>
-  <p><b>Im Aufbau:</b> Hier entsteht ein Echtzeit-Duell für zwei Spieler. Jeder baut seine eigene Insel auf, die Plünderer kommen später vom Gegner. Eröffne in der Lobby ein Duell und gib den Code deinem Gegner, oder tritt mit seinem Code bei. Beide starten auf derselben Karte, jeder auf seiner eigenen Insel: der Gastgeber im Westen, der Gegner im Osten. Auf der Insel des Gegners kann man nicht bauen. Im Duell läuft die Zeit immer mit 1×, es gibt keine Pause und keine Computer-Plünderer. Langhaus, Wachtürme, Häfen und Werften sehen gegnerische Schiffe in ihrer Nähe (dunkle Segel). Wo du die Gegnerinsel erkundet hast, siehst du seine Gebäude als Umrisse (rot: Kaserne und Wachturm, gelb: Langhaus). Für einen Angriff baust du eine Kriegswerft (Verteidigung) an der Küste: Sie baut Kriegsschiffe für je 6 Krieger. Über das Info-Fenster der Kriegswerft startest du eine Heerfahrt gegen ein erkundetes Gebäude des Gegners. Gekämpft wird auf seiner Insel, die Überlebenden bringen die Beute heim. Es wird nicht gespeichert.</p>
+  <p><b>Im Aufbau:</b> Hier entsteht ein Echtzeit-Duell für zwei Spieler. Jeder baut seine eigene Insel auf, die Plünderer kommen später vom Gegner. Eröffne in der Lobby ein Duell und gib den Code deinem Gegner, oder tritt mit seinem Code bei. Beide starten auf derselben Karte, jeder auf seiner eigenen Insel: der Gastgeber im Westen, der Gegner im Osten. Auf der Insel des Gegners kann man nicht bauen. Im Duell läuft die Zeit immer mit 1×, es gibt keine Pause und keine Computer-Plünderer. Langhaus, Wachtürme, Häfen und Werften sehen gegnerische Schiffe in ihrer Nähe (dunkle Segel). Wo du die Gegnerinsel erkundet hast, siehst du seine Gebäude als Umrisse (rot: Kaserne und Wachturm, gelb: Langhaus). Für einen Angriff baust du eine Kriegswerft (Verteidigung) an der Küste: Sie baut Kriegsschiffe für je 6 Krieger. Über das Info-Fenster der Kriegswerft startest du eine Heerfahrt gegen ein erkundetes Gebäude des Gegners. Gekämpft wird auf seiner Insel, die Überlebenden bringen die Beute heim. <b>Sieg:</b> Halten deine Krieger das Langhaus des Gegners 30 s lang, ohne dass ein Verteidiger in der Nähe ist, gewinnst du sofort. Sonst entscheidet nach 60 Minuten der Ruhm: 1 Punkt je heimgebrachtem Beutegut, 5 je getötetem gegnerischem Krieger, 10 je erfülltem Auftrag. Im Menü kannst du aufgeben. Es wird nicht gespeichert.</p>
   <p>Baue aus dem Langhaus ein Dorf, das den Winter übersteht, und besiedle die Nachbarinseln. Wie in «Die Siedler» sorgen Träger auf deinen Strassen dafür, dass alles dort ankommt, wo es gebraucht wird.</p>
   <ul>
    <li><b>Bauen:</b> Wähle unten ein Gebäude. Das <span style="color:#ffd34a">gelbe Feld</span> ist der Eingang und muss über Strassen mit dem Lager verbunden sein.</li>
@@ -4177,6 +4181,9 @@ function showMenu(){
   document.getElementById("mHelp").onclick = showHelp;
   document.getElementById("mUi").onclick = () => { const k = UI_STEPS.indexOf(UI_SCALE); setUiScale(UI_STEPS[(k+1) % UI_STEPS.length]); showMenu(); };
   document.getElementById("mCode").onclick = showCheat;
+  if(S.duel){ document.getElementById("mCode").style.display = "none"; document.getElementById("mNew").style.display = "none";
+    if(!S.duel.over){ const gu = document.createElement("button"); gu.className = "btn"; gu.id = "mGiveUp"; gu.textContent = "🏳️ Aufgeben"; document.getElementById("mBack").parentNode.appendChild(gu);
+      gu.onclick = () => { if(confirm("Das Duell wirklich aufgeben? " + (S.duel.peer || "Der Gegner") + " gewinnt.")) duelEnd({why:"aufgabe", winner:"peer", send:true}); }; } }
   document.getElementById("mGfx").onclick = () => { try{ localStorage.setItem("siedlung-gfx", GFX === "high" ? "low" : "high"); }catch(e){} saveGame(); location.reload(); };
   document.getElementById("mDay").onclick = () => { try{ localStorage.setItem("siedlung-day", DAYCYCLE ? "off" : "on"); }catch(e){} location.reload(); };
   document.getElementById("mNew").onclick = () => { if(confirm("Einen neuen Spielstand auf einer neuen Insel beginnen?")){ closeModal(); startNew(); } };
@@ -4547,6 +4554,9 @@ function duelAttach(net){
   duelOff.push(duelNet.on("msg:ships", m => duelGotShips(m.d || [])));
   duelOff.push(duelNet.on("msg:bld", m => duelGotBuildings(m.d || [])));
   duelOff.push(duelNet.on("msg:raid_landed", m => hfDefend(m.d)));
+  duelOff.push(duelNet.on("msg:end", m => duelGotEnd(m.d)));
+  duelOff.push(duelNet.on("msg:rematch_ask", () => { if(S.duel && S.duel.over){ S.duel.over.rm.peer = true; showDuelEnd(); } }));
+  if(duelNet.setBeatExtra) duelNet.setBeatExtra(() => ({score:duelScore().total}));
   duelOff.push(duelNet.on("msg:raid_result", m => { if(S.hf && m.d && m.d.id === S.hf.id && S.hf.state === "wait") hfReturn(m.d); }));
 }
 function duelGotShips(list){
@@ -4580,6 +4590,7 @@ function duelGhostVisibility(){
 }
 function duelTick(now){
   if(!S.duel) return;
+  duelCheckEnd();
   const tt = now/1000, mine = duelMySight();
   /* Geisterschiffe: weich nachführen, nur in eigener Sicht, nach 7 s ohne Meldung ausblenden */
   for(const g of DG.ships.values()){
@@ -4764,23 +4775,103 @@ function hfDefend(d){
 }
 onRaidResult(r => {
   if(!r.ext || r.id !== S.hfIn) return;
-  S.hfIn = null; S.dstat = S.dstat || {raids:0, lootIn:0, lootOut:0, killed:0, lost:0}; S.dstat.lootOut += r.stolen || 0;
+  S.hfIn = null; S.dstat = S.dstat || {raids:0, lootIn:0, lootOut:0, killed:0, lost:0}; S.dstat.lootOut += r.stolen || 0; S.dstat.killed += r.killed || 0;
   if(duelNet) duelNet.send("raid_result", r).catch(() => {});
 });
+/* ---------- Duell: Sieg und Spielende (Etappe 6) ----------
+   Ruhm = 1 je heimgebrachtem Beutegut + 5 je getötetem gegnerischem Krieger (Angriff und Verteidigung) + 10 je erfülltem Auftrag.
+   Langhaus-Fall: Zielt eine Heerfahrt auf das Langhaus, bleiben die Angreifer nach dem Plündern dort. Ist 30 s lang kein lebender
+   Verteidiger innerhalb von 6 Feldern, gewinnt der Angreifer; nach 90 s ziehen sie ab. Der Verteidiger stellt das fest und meldet «end».
+   Zeitende nach 60 Minuten: Der Gastgeber entscheidet (eigene Punkte und die letzten Punkte des Gegners aus dem Herzschlag);
+   kommt von ihm nichts, entscheidet der Gegner 10 s später selbst. Aufgabe oder Verbindungsverlust: der andere gewinnt. */
+const DUEL_MIN = 60, HOLD_NEED = 30, HOLD_MAX = 90, HOLD_R = 6;
+const dEsc = (t) => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const duelHoldsHq = (R, tb) => !!(R.ext && S.duel && !S.duel.over && tb && tb === S.b[0]);
+function duelHoldTick(R, tb, rs, ds, dt){
+  if(!duelHoldsHq(R, tb)) return;
+  const holders = rs.filter(u => u.hp > 0 && u.st === "hold" && rectDist(tb, u.x, u.z) <= 1.2);
+  if(!holders.length){ R.hold = 0; return; }
+  R.holdAll = (R.holdAll || 0)+dt;
+  const cx = tb.x+tb.w/2, cz = tb.y+tb.h/2, reach = HOLD_R+Math.max(tb.w, tb.h)/2;
+  const guard = ds.some(u => u.hp > 0 && Math.hypot(u.x-cx, u.z-cz) <= reach);
+  if(guard){ R.hold = 0; return; }
+  if(!(R.hold > 0)) toast("🔥 Die Angreifer besetzen dein Langhaus! Schick Krieger hin, sonst fällt es in " + HOLD_NEED + " s.");
+  R.hold = (R.hold || 0)+dt;
+  if(R.hold >= HOLD_NEED) duelEnd({why:"langhaus", winner:"peer", send:true});
+}
+function duelScore(){
+  const d = S.dstat || {}, goals = goalState.filter(Boolean).length, loot = d.lootIn || 0, killed = d.killed || 0;
+  return {loot, killed, goals, total:loot + 5*killed + 10*goals};
+}
+const duelPeerSeat = () => duelNet && duelNet.room ? duelNet.room[duelNet.role === "host" ? "guest" : "host"] : null;
+const duelPeerScore = () => { const p = duelPeerSeat(); return p && typeof p.score === "number" ? p.score : 0; };
+function duelLeft(){ return S.duel && S.duel.startAt ? DUEL_MIN*60000-(Date.now()-S.duel.startAt) : null; }
+const mmss = (ms) => { const t = Math.max(0, Math.ceil(ms/1000)); return Math.floor(t/60) + ":" + String(t%60).padStart(2, "0"); };
+function duelHudExtra(){
+  if(!S.duel || !S.duel.startAt) return "";
+  return "⏳ " + mmss(duelLeft()) + " · Ruhm " + duelScore().total + " : " + duelPeerScore();
+}
+function duelEnd(o){
+  if(!S.duel || S.duel.over) return;
+  const my = duelScore(), peer = o.peerScore != null ? o.peerScore : duelPeerScore();
+  S.duel.over = {why:o.why, winner:o.winner, my, peer:peer, rm:{mine:false, peer:false}};
+  S.speed = 0;
+  if(o.send && duelNet){
+    const me = duelNet.me.id, other = (duelPeerSeat() || {}).id || "?";
+    duelNet.send("end", {why:o.why, winner:o.winner === "me" ? me : o.winner === "peer" ? other : "draw", scores:{[me]:my.total, [other]:peer}}).catch(() => {});
+  }
+  showDuelEnd();
+}
+function duelGotEnd(d){
+  if(!d || !S.duel || S.duel.over || !duelNet) return;
+  const me = duelNet.me.id, peerSc = Object.entries(d.scores || {}).find(([k]) => k !== me);
+  duelEnd({why:d.why, winner:d.winner === "draw" ? "draw" : d.winner === me ? "me" : "peer", peerScore:peerSc ? peerSc[1] : undefined, send:false});
+}
+function duelCheckEnd(){
+  if(!S.duel || S.duel.over || !duelNet) return;
+  const st = duelNet.status;
+  if(st === "verlassen"){ duelEnd({why:"verlassen", winner:"me", send:false}); return; }
+  if(st === "verloren"){ duelEnd({why:"verbindung", winner:"me", send:false}); return; }
+  const left = duelLeft(); if(left == null) return;
+  if(left <= 0 && duelNet.role === "host" || left <= -10000){
+    const a = duelScore().total, b = duelPeerScore();
+    duelEnd({why:"zeit", winner:a > b ? "me" : a < b ? "peer" : "draw", send:true});
+  }
+}
+function showDuelEnd(){
+  const E = S.duel && S.duel.over; if(!E) return;
+  const pn = dEsc(S.duel.peer || "Der Gegner"), win = E.winner === "me", draw = E.winner === "draw";
+  const why = {langhaus: win ? "Deine Krieger haben das Langhaus von " + pn + " gehalten." : pn + " hat dein Langhaus eingenommen.",
+    zeit:"Die 60 Minuten sind um, es entscheidet der Ruhm.", aufgabe: win ? pn + " hat aufgegeben." : "Du hast aufgegeben.",
+    verbindung:"Die Verbindung zu " + pn + " ist abgebrochen. Der Sieg geht an dich.", verlassen:pn + " hat das Duell verlassen."}[E.why] || "";
+  const rmt = E.rm.mine && E.rm.peer ? "Revanche wird vorbereitet …" : E.rm.mine ? "Warte auf " + pn + " …" : E.rm.peer ? pn + " möchte eine Revanche!" : "";
+  openModal(`<h2>${draw ? "🤝 Unentschieden" : win ? "🏆 Sieg!" : "⚔️ Niederlage"}</h2><p>${why}</p>
+  <table style="width:100%;border-collapse:collapse;font-size:14px;margin:8px 0">
+   <tr><td>Beute heimgebracht</td><td style="text-align:right">${E.my.loot} × 1</td></tr>
+   <tr><td>Getötete gegnerische Krieger</td><td style="text-align:right">${E.my.killed} × 5</td></tr>
+   <tr><td>Erfüllte Aufträge</td><td style="text-align:right">${E.my.goals} × 10</td></tr>
+   <tr style="border-top:1px solid rgba(255,235,190,.3)"><td><b>Dein Ruhm</b></td><td style="text-align:right"><b>${E.my.total}</b></td></tr>
+   <tr><td>Ruhm von ${pn}</td><td style="text-align:right">${E.peer}</td></tr></table>
+  <p id="dRm" style="color:#ffd34a">${rmt}</p>
+  <div class="row">${E.why === "verbindung" || E.why === "verlassen" ? "" : `<button class="btn primary" id="dRe" ${E.rm.mine ? "disabled" : ""}>⚔️ ${E.rm.peer && !E.rm.mine ? "Revanche annehmen" : "Revanche"}</button>`}<button class="btn" id="dLobby">Zur Lobby</button></div>`);
+  const re = document.getElementById("dRe");
+  if(re) re.onclick = () => { E.rm.mine = true; if(window.__duelLobby && window.__duelLobby.rematch) window.__duelLobby.rematch(); showDuelEnd(); };
+  document.getElementById("dLobby").onclick = () => { if(window.__duelLobby && window.__duelLobby.toLobby) window.__duelLobby.toLobby(); else location.reload(); };
+}
 /* Duell: Anbindung für die Lobby (mp-lobby.js). Etappe 2: beide Spieler starten auf derselben Karte (Startwert aus dem Raum). */
-const DUEL_VERSION = "duell-5";
+const DUEL_VERSION = "duell-6";
 /* Duell-Regeln: nur 1×, keine Pause (Knöpfe ausgeblendet). Beim Üben allein bleiben Pause und Tempo erlaubt. */
 function syncDuelRules(){
   const on = !!S.duel;
   if(on) S.speed = 1;
   document.querySelectorAll("#speed [data-sp]").forEach(b => { b.style.display = on && b.dataset.sp !== "1" ? "none" : ""; b.classList.toggle("on", +b.dataset.sp === S.speed); });
 }
-window.__duel = {version:DUEL_VERSION, begin(info){
+window.__duel = {version:DUEL_VERSION, hudExtra:duelHudExtra, rematchState(rm){ if(S.duel && S.duel.over){ Object.assign(S.duel.over.rm, rm); showDuelEnd(); } }, begin(info){
   genWorld(info.seed >>> 0, info.role === "guest" ? 1 : 0); checkGoals(); setTool("select"); updateCam();
-  S.duel = {role:info.role, code:info.code, peer:info.peer ? info.peer.name : ""}; syncDuelRules(); closeModal(); duelAttach(info.net);
+  S.duel = {role:info.role, code:info.code, peer:info.peer ? info.peer.name : "", startAt:info.startAt || Date.now()}; S.dstat = {raids:0, lootIn:0, lootOut:0, killed:0, lost:0}; syncDuelRules(); closeModal(); duelAttach(info.net);
   toast("⚔️ Das Duell gegen " + (S.duel.peer || "den Gegner") + " beginnt! Seine Insel liegt " + (S.side ? "westlich" : "östlich") + " von dir, hinter dem Meer.");
 }};
-window.__siedlung = {duel:true, spawnWarship, hfLaunch, hfWhy, hfTargets, showHeerfahrt, freeWarriors, idleWarships, wships, hf:() => S.hf, duelGhosts:() => ({ships:[...DG.ships.entries()].map(([id, g]) => ({id, x:g.x, z:g.z, visible:g.vis.visible})), blds:DG.blds.map(g => ({type:g.type, x:g.x, y:g.y, visible:g.vis.visible})), peerSight:DG.peerSight.slice()}), duelMySight, genWorld, islandsForDuel, syncDuelRules, garAdd, spawnRaid, makeRaidDesc, raidResult:() => S.raidLog && S.raidLog[S.raidLog.length-1] || null, onRaidResult, creditLoot, expectLoot, shipHome, raidEnd, repairBuilding, saveGame, N, cam, setLoad, addCarrier, loadModel, get carriersGroup(){ return carriersGroup; }, GOODS, routeCreate, routeSetN, syncRoutes, runCheat, spawnTrader, showTrade, makeOffers, showExplorer, orderExplorer, explAuto, explRecall, planLanding, setTime:(v) => { timeOverride = v; }, fxCount:() => P.n, GFX, upgrade:(b) => upgradeBuilding(b), refreshFlow, select:(b) => selectBuilding(b), movePlace:(x,y) => { moveGhost({x:x+1,y:y+1}); placeAt(); }, saveGame, loadGame, setWall, setGate, wallWhy, refreshWalls, updateCult, cultNear, refreshBridges, refreshRoads, setBridge, bridgeWhy, removeBridge, rootDepots, showFleet, showStock, planExplore, routeQueue, statusOf, updateStatus, exploreCave, caveDepot, reveal, state:() => S, place:(t,x,y,rot) => placeBuilding(t,x,y,{rot:rot||0}), check:checkPlace, look:setBuildingLook, rotate:rotateGhost, rot:() => placeRot, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
+window.__siedlung = {duel:true, duelScore, duelEnd, duelLeft, showDuelEnd, spawnWarship, hfLaunch, hfWhy, hfTargets, showHeerfahrt, freeWarriors, idleWarships, wships, hf:() => S.hf, duelGhosts:() => ({ships:[...DG.ships.entries()].map(([id, g]) => ({id, x:g.x, z:g.z, visible:g.vis.visible})), blds:DG.blds.map(g => ({type:g.type, x:g.x, y:g.y, visible:g.vis.visible})), peerSight:DG.peerSight.slice()}), duelMySight, genWorld, islandsForDuel, syncDuelRules, garAdd, spawnRaid, makeRaidDesc, raidResult:() => S.raidLog && S.raidLog[S.raidLog.length-1] || null, onRaidResult, creditLoot, expectLoot, shipHome, raidEnd, repairBuilding, saveGame, N, cam, setLoad, addCarrier, loadModel, get carriersGroup(){ return carriersGroup; }, GOODS, routeCreate, routeSetN, syncRoutes, runCheat, spawnTrader, showTrade, makeOffers, showExplorer, orderExplorer, explAuto, explRecall, planLanding, setTime:(v) => { timeOverride = v; }, fxCount:() => P.n, GFX, upgrade:(b) => upgradeBuilding(b), refreshFlow, select:(b) => selectBuilding(b), movePlace:(x,y) => { moveGhost({x:x+1,y:y+1}); placeAt(); }, saveGame, loadGame, setWall, setGate, wallWhy, refreshWalls, updateCult, cultNear, refreshBridges, refreshRoads, setBridge, bridgeWhy, removeBridge, rootDepots, showFleet, showStock, planExplore, routeQueue, statusOf, updateStatus, exploreCave, caveDepot, reveal, state:() => S, place:(t,x,y,rot) => placeBuilding(t,x,y,{rot:rot||0}), check:checkPlace, look:setBuildingLook, rotate:rotateGhost, rot:() => placeRot, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
   toScreen:(x,y) => { updateCam(); camera.updateMatrixWorld(); const v = new THREE.Vector3(x+0.5, groundH(x+0.5, y+0.5), y+0.5).project(camera); return [(v.x+1)/2*window.innerWidth, (1-v.y)/2*window.innerHeight]; }};
 requestAnimationFrame(frame);
 </script>
