@@ -66,6 +66,8 @@ check(await A.evaluate(() => { document.getElementById("menuBtn").click(); const
 /* ---------- 2. Langhaus-Fall ---------- */
 await A.evaluate(() => { const S = window.__siedlung.state(), k = S.b[window.__build("waryard")]; window.__siedlung.spawnWarship(k); const r = S.b[window.__build("barracks")]; r.war = 6; r.arm = 0; });
 await A.waitForFunction(() => window.__siedlung.hfTargets().some((t) => t.type === "hq"), null, { timeout: 40000 });
+check(/Schutzzeit/.test(await A.evaluate(() => window.__siedlung.hfWhy(6, window.__siedlung.hfTargets()[0])) || ""), "Schutzzeit: in den ersten 10 Minuten keine Heerfahrt");
+await A.evaluate(() => { window.__siedlung.state().duel.startAt -= 11 * 60000; });
 const e = await A.evaluate(() => window.__siedlung.hfLaunch(6, window.__siedlung.hfTargets().find((t) => t.type === "hq")));
 check(!e, "Heerfahrt mit 6 Kriegern gegen Bjarkis Langhaus (Bjarki hat keine Krieger)");
 for (let i = 0; i < 60; i++) if ((await A.evaluate(() => { window.__siedlung.step(5); return window.__siedlung.hf().state; })) === "wait") break;

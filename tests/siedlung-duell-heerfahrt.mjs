@@ -93,13 +93,17 @@ await A.waitForFunction(() => { const t = window.__siedlung.hfTargets(); return 
 const targets = await A.evaluate(() => window.__siedlung.hfTargets());
 check(targets[0].type === "hq" && targets.some((t) => t.type === "barracks"), "Nach dem Erkunden: Langhaus und Kaserne als Ziele");
 
+/* Schutzzeit (erste 10 Minuten), dann die Uhr vorstellen */
+await A.evaluate(() => window.__siedlung.showHeerfahrt());
+check(await A.evaluate(() => !document.getElementById("hfGo") && /Schutzzeit/.test(document.getElementById("modalBox").textContent)), "Schutzzeit: in den ersten 10 Minuten kein «Ablegen», Restzeit angezeigt");
+await A.evaluate(() => { document.getElementById("hfClose").click(); window.__siedlung.state().duel.startAt -= 11 * 60000; });
 /* Dialog öffnet sich */
 await A.evaluate(() => window.__siedlung.showHeerfahrt());
 check(await A.evaluate(() => !!document.getElementById("hfGo") && document.getElementById("hfT").options.length >= 2), "Heerfahrt-Fenster mit Zielauswahl");
 await A.evaluate(() => document.getElementById("hfClose").click());
 
 /* ---------- Heerfahrt: 8 Krieger auf 2 Schiffen gegen Bjarkis Kaserne (Langhaus-Fall: siehe siedlung-duell-ende.mjs) ---------- */
-const before = await B.evaluate(() => { const st = window.__siedlung.state().b[0].stock; return Object.values(st).reduce((a, c) => a + c, 0); });
+const beforeG = await B.evaluate(() => ({ ...window.__siedlung.state().b[0].stock })), before = Object.values(beforeG).reduce((a, c) => a + c, 0);
 const launch = await A.evaluate(() => {
   const A = window.__siedlung, t = A.hfTargets().find((x) => x.type === "barracks");
   const rk = A.state().b.find((b) => b && b.def.barracks); rk.war = 20; const tooMany = A.hfWhy(13, t); rk.war = 10;
@@ -143,6 +147,12 @@ check(after.arm === 4 - (3 - resB.survivorsArmed), `Gerüstete: ${after.arm} (3 
 const lootOk = Object.entries(resB.loot).every(([g, k]) => (after.gain[g] || 0) >= k);
 check(lootOk, "Beute wird bei der Heimkehr gutgeschrieben: " + JSON.stringify(resB.loot));
 check(after.idle === 2, "Kriegsschiffe wieder bereit");
+const capOk = Object.entries(resB.loot).every(([g, k]) => k <= Math.floor((beforeG[g] + 3) * 0.25));
+check(capOk && resB.stolen > 0, "Beute höchstens ein Viertel je Gut: " + Object.entries(resB.loot).map(([g, k]) => g + " " + k + "/" + beforeG[g]).join(", "));
+const cool = await A.evaluate(() => window.__siedlung.hfWhy(1, window.__siedlung.hfTargets()[0]));
+check(/erholen/.test(cool || ""), "Nach der Heimkehr 3 Minuten Ruhe: " + cool);
+await A.evaluate(() => window.__siedlung.step(181));
+check(!(await A.evaluate(() => window.__siedlung.hfWait())), "Nach 3 Minuten wieder bereit");
 const afterB = await B.evaluate(() => { const st = window.__siedlung.state().b[0].stock; return Object.values(st).reduce((a, c) => a + c, 0); });
 console.log(`       Bjarkis Langhaus-Lager: vorher ${before}, nachher ${afterB} Güter (Produktion läuft mit)`);
 

@@ -3511,7 +3511,7 @@ function updateRaid(dt){
       u.t -= dt;
       if(u.t <= 0){
         const dp = tb.isDepot ? tb : S.b[tb.dep] && S.b[tb.dep].isDepot ? S.b[tb.dep] : S.b[0], loot = {}; let n = 0;
-        for(let k=0; k<(tb.isDepot ? 6 : 4); k++){ const gs = GOODS.filter(g => dp.stock[g] > 0); if(!gs.length) break; const g = gs[Math.floor(Math.random()*gs.length)]; dp.stock[g]--; loot[g] = (loot[g]||0)+1; n++; }
+        for(let k=0; k<(tb.isDepot ? 6 : 4); k++){ const gs = GOODS.filter(g => dp.stock[g] > 0 && duelLootOk(R, dp, g)); if(!gs.length) break; const g = gs[Math.floor(Math.random()*gs.length)]; dp.stock[g]--; duelLootTook(R, dp, g); loot[g] = (loot[g]||0)+1; n++; }
         u.loot = n ? loot : null; R.stolen += n;
         if(tb.isDepot){ if(!R.dmg){ R.dmg = -1; toast("🔥 Die Plünderer räubern dein Lager aus!"); } }
         else if(!tb.dmg){ tb.dmg = true; tb.rep = 0; R.dmg++; R.dmgB.push(tb.id); syncDamage(tb); toast("🔥 " + tb.def.name + " wurde geplündert und ist ausser Betrieb!"); }
@@ -4003,7 +4003,7 @@ function openModal(html){ const m = document.getElementById("modal"); document.g
 function closeModal(){ document.getElementById("modal").hidden = true; }
 function showHelp(){
   openModal(`<h2>Siedlung: Duell</h2>
-  <p><b>Im Aufbau:</b> Hier entsteht ein Echtzeit-Duell für zwei Spieler. Jeder baut seine eigene Insel auf, die Plünderer kommen später vom Gegner. Eröffne in der Lobby ein Duell und gib den Code deinem Gegner, oder tritt mit seinem Code bei. Beide starten auf derselben Karte, jeder auf seiner eigenen Insel: der Gastgeber im Westen, der Gegner im Osten. Auf der Insel des Gegners kann man nicht bauen. Im Duell läuft die Zeit immer mit 1×, es gibt keine Pause und keine Computer-Plünderer. Langhaus, Wachtürme, Häfen und Werften sehen gegnerische Schiffe in ihrer Nähe (dunkle Segel). Wo du die Gegnerinsel erkundet hast, siehst du seine Gebäude als Umrisse (rot: Kaserne und Wachturm, gelb: Langhaus). Für einen Angriff baust du eine Kriegswerft (Verteidigung) an der Küste: Sie baut Kriegsschiffe für je 6 Krieger. Über das Info-Fenster der Kriegswerft startest du eine Heerfahrt gegen ein erkundetes Gebäude des Gegners. Gekämpft wird auf seiner Insel, die Überlebenden bringen die Beute heim. <b>Sieg:</b> Halten deine Krieger das Langhaus des Gegners 30 s lang, ohne dass ein Verteidiger in der Nähe ist, gewinnst du sofort. Sonst entscheidet nach 60 Minuten der Ruhm: 1 Punkt je heimgebrachtem Beutegut, 5 je getötetem gegnerischem Krieger, 10 je erfülltem Auftrag. Im Menü kannst du aufgeben. <b>Im Kampf:</b> Tippe oben auf ⚔️, um deinen Kriegern «Rückzug» oder ein neues Ziel zu befehlen. <b>Handel:</b> Über 🤝 oben rechts bietest du dem Gegner eine Ware gegen eine andere an (je höchstens 30, beide brauchen einen Hafen); Händlerschiffe bringen die Waren hinüber. Über 💬 schreibst du kurze Nachrichten oder schickst Gesten. Es wird nicht gespeichert.</p>
+  <p><b>Im Aufbau:</b> Hier entsteht ein Echtzeit-Duell für zwei Spieler. Jeder baut seine eigene Insel auf, die Plünderer kommen später vom Gegner. Eröffne in der Lobby ein Duell und gib den Code deinem Gegner, oder tritt mit seinem Code bei. Beide starten auf derselben Karte, jeder auf seiner eigenen Insel: der Gastgeber im Westen, der Gegner im Osten. Auf der Insel des Gegners kann man nicht bauen. Im Duell läuft die Zeit immer mit 1×, es gibt keine Pause und keine Computer-Plünderer. Langhaus, Wachtürme, Häfen und Werften sehen gegnerische Schiffe in ihrer Nähe (dunkle Segel). Wo du die Gegnerinsel erkundet hast, siehst du seine Gebäude als Umrisse (rot: Kaserne und Wachturm, gelb: Langhaus). Für einen Angriff baust du eine Kriegswerft (Verteidigung) an der Küste: Sie baut Kriegsschiffe für je 6 Krieger. Über das Info-Fenster der Kriegswerft startest du eine Heerfahrt gegen ein erkundetes Gebäude des Gegners. Gekämpft wird auf seiner Insel, die Überlebenden bringen die Beute heim. <b>Sieg:</b> Halten deine Krieger das Langhaus des Gegners 30 s lang, ohne dass ein Verteidiger in der Nähe ist, gewinnst du sofort. Sonst entscheidet nach 60 Minuten der Ruhm: 1 Punkt je heimgebrachtem Beutegut, 5 je getötetem gegnerischem Krieger, 10 je erfülltem Auftrag. Im Menü kannst du aufgeben. In den ersten 10 Minuten herrscht Frieden, nach jeder Heerfahrt brauchen deine Krieger 3 Minuten Ruhe. Eine Heerfahrt erbeutet aus einem Lager höchstens ein Viertel jedes Gutes. <b>Im Kampf:</b> Tippe oben auf ⚔️, um deinen Kriegern «Rückzug» oder ein neues Ziel zu befehlen. <b>Handel:</b> Über 🤝 oben rechts bietest du dem Gegner eine Ware gegen eine andere an (je höchstens 30, beide brauchen einen Hafen); Händlerschiffe bringen die Waren hinüber. Über 💬 schreibst du kurze Nachrichten oder schickst Gesten. Es wird nicht gespeichert.</p>
   <p>Baue aus dem Langhaus ein Dorf, das den Winter übersteht, und besiedle die Nachbarinseln. Wie in «Die Siedler» sorgen Träger auf deinen Strassen dafür, dass alles dort ankommt, wo es gebraucht wird.</p>
   <ul>
    <li><b>Bauen:</b> Wähle unten ein Gebäude. Das <span style="color:#ffd34a">gelbe Feld</span> ist der Eingang und muss über Strassen mit dem Lager verbunden sein.</li>
@@ -4651,8 +4651,27 @@ function hfLandingFor(t, from){
   for(const [, i] of cands.slice(0, 40)){ const p = waterPath(from, i); if(p && p.length) return {land:i, path:p}; }
   return null;
 }
+/* ---------- Duell: Ausgleich (Etappe 8) ----------
+   Schutzzeit: in den ersten 10 Minuten keine Heerfahrt. Wartezeit: 3 Minuten nach der Heimkehr bis zur nächsten.
+   Beute: Eine Heerfahrt nimmt aus einem Lager höchstens ein Viertel jedes Gutes (gemessen, wenn sie dort zu plündern beginnt). */
+const HF_PROTECT = 600, HF_COOL = 180, LOOT_SHARE = 0.25;
+function hfWait(){
+  if(!S.duel) return null;
+  const el = S.duel.startAt ? (Date.now()-S.duel.startAt)/1000 : HF_PROTECT;
+  if(el < HF_PROTECT) return "Schutzzeit: Heerfahrten sind erst ab Minute " + HF_PROTECT/60 + " erlaubt (noch " + mmss((HF_PROTECT-el)*1000) + ").";
+  if(S.hfCool > S.t) return "Deine Krieger erholen sich noch von der letzten Heerfahrt (noch " + mmss((S.hfCool-S.t)*1000) + ").";
+  return null;
+}
+function duelLootOk(R, dp, g){
+  if(!R.ext) return true;
+  const c = R.cap || (R.cap = {});
+  if(!c[dp.id]){ c[dp.id] = {}; for(const x of GOODS) c[dp.id][x] = Math.floor((dp.stock[x]||0)*LOOT_SHARE); }
+  return c[dp.id][g] > 0;
+}
+function duelLootTook(R, dp, g){ if(R.ext && R.cap && R.cap[dp.id]) R.cap[dp.id][g]--; }
 function hfWhy(n, t){
   if(!S.duel) return "Heerfahrten gibt es nur im Duell.";
+  { const w = hfWait(); if(w) return w; }
   if(!duelNet) return "Keine Verbindung zum Gegner.";
   if(duelNet.status !== "verbunden") return "Der Gegner ist gerade nicht erreichbar.";
   if(S.hf) return "Es ist schon eine Heerfahrt unterwegs.";
@@ -4755,7 +4774,7 @@ function hfHome(){
   const yard = S.b[(wships().find(w => w.id === H.ships[0]) || {}).yard], dp = yard && S.b[yard.dep] && S.b[yard.dep].isDepot ? S.b[yard.dep] : S.b[0];
   const n = shipHome(H.id, dp); S.dstat.lootIn += n;
   for(const w of wships()) if(w.hf === H.id){ w.hf = null; w.x = (w.sea%N)+0.5; w.z = ((w.sea/N)|0)+0.5; }
-  S.hf = null;
+  S.hf = null; S.hfCool = S.t+HF_COOL;
   if(!n) toast("⚓ Die Heerfahrt ist zurück" + (back < H.n ? ": " + (H.n-back) + " Krieger sind gefallen." : "."));
 }
 function updateHeerfahrt(dt){
@@ -4795,7 +4814,7 @@ function hfVisuals(tt){
 document.getElementById("hfHud").onclick = () => { if(S.hf){ cam.tx = S.hf.x; cam.tz = S.hf.z; cam.dist = Math.min(cam.dist, 16); if(S.hf.state === "wait" && !S.hf.retreat) showHeerfahrt(); } };
 function showHeerfahrt(){
   const ts = hfTargets(), ships = idleWarships().length, fw = freeWarriors(), max = Math.min(fw.n, ships*WARSHIP_CREW);
-  const why = S.hf ? "Es ist schon eine Heerfahrt unterwegs: " + hfStateText() + "." : !S.duel ? "Heerfahrten gibt es nur im Duell." : null;
+  const why = S.hf ? "Es ist schon eine Heerfahrt unterwegs: " + hfStateText() + "." : !S.duel ? "Heerfahrten gibt es nur im Duell." : hfWait();
   const cmd = !hfCmdWhy(), opts = ts.map((t, i) => `<option value="${i}">${TYPES[t.type] ? TYPES[t.type].icon : ""} ${t.name} (${t.x}, ${t.y})</option>`).join("");
   const cmdHtml = cmd ? `<p><b>Befehle an deine Krieger</b> (Ziel jetzt: ${S.hf.target.name})</p>
   <div class="row"><button class="btn" id="hfRet">↩️ Rückzug</button></div>
@@ -5052,7 +5071,7 @@ function showDuelEnd(){
   document.getElementById("dLobby").onclick = () => { if(window.__duelLobby && window.__duelLobby.toLobby) window.__duelLobby.toLobby(); else location.reload(); };
 }
 /* Duell: Anbindung für die Lobby (mp-lobby.js). Etappe 2: beide Spieler starten auf derselben Karte (Startwert aus dem Raum). */
-const DUEL_VERSION = "duell-7";
+const DUEL_VERSION = "duell-8";
 /* Duell-Regeln: nur 1×, keine Pause (Knöpfe ausgeblendet). Beim Üben allein bleiben Pause und Tempo erlaubt. */
 function syncDuelRules(){
   const on = !!S.duel;
@@ -5064,7 +5083,7 @@ window.__duel = {version:DUEL_VERSION, hudExtra:duelHudExtra, showTrade, rematch
   S.duel = {role:info.role, code:info.code, peer:info.peer ? info.peer.name : "", startAt:info.startAt || Date.now()}; S.dstat = {raids:0, lootIn:0, lootOut:0, killed:0, lost:0}; syncDuelRules(); closeModal(); duelAttach(info.net);
   toast("⚔️ Das Duell gegen " + (S.duel.peer || "den Gegner") + " beginnt! Seine Insel liegt " + (S.side ? "westlich" : "östlich") + " von dir, hinter dem Meer.");
 }};
-window.__siedlung = {duel:true, hfCommand, hfCmdWhy, tradeOffer, tradeAccept, tradeDecline, tradeCancel, tradeWhy, showTrade, tships, trade:() => ({out:TD.out, inc:TD.inc}), tradeTTL:(o) => { if(TD.out) TD.out.at -= o*1000; if(TD.inc) TD.inc.at -= o*1000; }, duelScore, duelEnd, duelLeft, showDuelEnd, spawnWarship, hfLaunch, hfWhy, hfTargets, showHeerfahrt, freeWarriors, idleWarships, wships, hf:() => S.hf, duelGhosts:() => ({ships:[...DG.ships.entries()].map(([id, g]) => ({id, x:g.x, z:g.z, visible:g.vis.visible})), blds:DG.blds.map(g => ({type:g.type, x:g.x, y:g.y, visible:g.vis.visible})), peerSight:DG.peerSight.slice()}), duelMySight, genWorld, islandsForDuel, syncDuelRules, garAdd, spawnRaid, makeRaidDesc, raidResult:() => S.raidLog && S.raidLog[S.raidLog.length-1] || null, onRaidResult, creditLoot, expectLoot, shipHome, raidEnd, repairBuilding, saveGame, N, cam, setLoad, addCarrier, loadModel, get carriersGroup(){ return carriersGroup; }, GOODS, routeCreate, routeSetN, syncRoutes, runCheat, spawnTrader, showTrade, makeOffers, showExplorer, orderExplorer, explAuto, explRecall, planLanding, setTime:(v) => { timeOverride = v; }, fxCount:() => P.n, GFX, upgrade:(b) => upgradeBuilding(b), refreshFlow, select:(b) => selectBuilding(b), movePlace:(x,y) => { moveGhost({x:x+1,y:y+1}); placeAt(); }, saveGame, loadGame, setWall, setGate, wallWhy, refreshWalls, updateCult, cultNear, refreshBridges, refreshRoads, setBridge, bridgeWhy, removeBridge, rootDepots, showFleet, showStock, planExplore, routeQueue, statusOf, updateStatus, exploreCave, caveDepot, reveal, state:() => S, place:(t,x,y,rot) => placeBuilding(t,x,y,{rot:rot||0}), check:checkPlace, look:setBuildingLook, rotate:rotateGhost, rot:() => placeRot, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
+window.__siedlung = {duel:true, hfWait, hfCommand, hfCmdWhy, tradeOffer, tradeAccept, tradeDecline, tradeCancel, tradeWhy, showTrade, tships, trade:() => ({out:TD.out, inc:TD.inc}), tradeTTL:(o) => { if(TD.out) TD.out.at -= o*1000; if(TD.inc) TD.inc.at -= o*1000; }, duelScore, duelEnd, duelLeft, showDuelEnd, spawnWarship, hfLaunch, hfWhy, hfTargets, showHeerfahrt, freeWarriors, idleWarships, wships, hf:() => S.hf, duelGhosts:() => ({ships:[...DG.ships.entries()].map(([id, g]) => ({id, x:g.x, z:g.z, visible:g.vis.visible})), blds:DG.blds.map(g => ({type:g.type, x:g.x, y:g.y, visible:g.vis.visible})), peerSight:DG.peerSight.slice()}), duelMySight, genWorld, islandsForDuel, syncDuelRules, garAdd, spawnRaid, makeRaidDesc, raidResult:() => S.raidLog && S.raidLog[S.raidLog.length-1] || null, onRaidResult, creditLoot, expectLoot, shipHome, raidEnd, repairBuilding, saveGame, N, cam, setLoad, addCarrier, loadModel, get carriersGroup(){ return carriersGroup; }, GOODS, routeCreate, routeSetN, syncRoutes, runCheat, spawnTrader, showTrade, makeOffers, showExplorer, orderExplorer, explAuto, explRecall, planLanding, setTime:(v) => { timeOverride = v; }, fxCount:() => P.n, GFX, upgrade:(b) => upgradeBuilding(b), refreshFlow, select:(b) => selectBuilding(b), movePlace:(x,y) => { moveGhost({x:x+1,y:y+1}); placeAt(); }, saveGame, loadGame, setWall, setGate, wallWhy, refreshWalls, updateCult, cultNear, refreshBridges, refreshRoads, setBridge, bridgeWhy, removeBridge, rootDepots, showFleet, showStock, planExplore, routeQueue, statusOf, updateStatus, exploreCave, caveDepot, reveal, state:() => S, place:(t,x,y,rot) => placeBuilding(t,x,y,{rot:rot||0}), check:checkPlace, look:setBuildingLook, rotate:rotateGhost, rot:() => placeRot, road:laneRoad, step:(sec) => { for(let i=0; i<sec*10; i++) update(0.1); }, tool:setTool, cam, goals:() => goalState, depots, waterPath, homeDock, spawnShip, remove:(b) => { removeBuilding(b, false); refreshTerrain(); },
   toScreen:(x,y) => { updateCam(); camera.updateMatrixWorld(); const v = new THREE.Vector3(x+0.5, groundH(x+0.5, y+0.5), y+0.5).project(camera); return [(v.x+1)/2*window.innerWidth, (1-v.y)/2*window.innerHeight]; }};
 requestAnimationFrame(frame);
 </script>

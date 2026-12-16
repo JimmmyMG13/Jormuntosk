@@ -120,6 +120,7 @@ check(/nur, solange/.test(await A.evaluate(() => window.__siedlung.hfCommand("re
 await A.evaluate(() => { const S = window.__siedlung.state(), k = S.b[window.__build("waryard")]; window.__siedlung.spawnWarship(k); const r = S.b[window.__build("barracks")]; r.war = 6; r.arm = 0; });
 const farB = await B.evaluate(() => { const id = window.__build("barracks"); const S = window.__siedlung.state(); return { id, x: S.b[id].x, y: S.b[id].y }; });
 await A.waitForFunction((fb) => window.__siedlung.hfTargets().some((t) => t.type === "barracks" && t.x === fb.x && t.y === fb.y), farB, { timeout: 40000 });
+await A.evaluate(() => { window.__siedlung.state().duel.startAt -= 11 * 60000; });
 const e = await A.evaluate((fb) => window.__siedlung.hfLaunch(6, window.__siedlung.hfTargets().find((t) => t.type === "barracks" && t.x === fb.x && t.y === fb.y)), farB);
 check(!e, "Heerfahrt mit 6 Kriegern gegen Bjarkis Kaserne");
 for (let i = 0; i < 60; i++) if ((await A.evaluate(() => { window.__siedlung.step(5); return window.__siedlung.hf().state; })) === "wait") break;
