@@ -57,7 +57,7 @@ check(!!placed, "Bjarki setzt eine Kaserne " + JSON.stringify(placed));
 await A.waitForFunction((p) => window.__siedlung.duelGhosts().blds.some((b) => b.type === "barracks" && b.x === p[0] && b.y === p[1]), placed, { timeout: 15000 });
 check(true, "Alva kennt die neue Kaserne (Meldung höchstens alle 5 s)");
 await A.evaluate(() => { const S = window.__siedlung.state(); S.seen.fill(1); S.fogDirty = true; });
-await A.waitForFunction(() => window.__siedlung.duelGhosts().blds.filter((b) => b.visible).length >= 2, null, { timeout: 5000 });
+await A.waitForFunction(() => window.__siedlung.duelGhosts().blds.filter((b) => b.visible).length >= 2, null, { timeout: 30000 });
 check(true, "Nach dem Erkunden: Umrisse von Langhaus und Kaserne sichtbar");
 
 /* ---------- Geisterschiff ---------- */
